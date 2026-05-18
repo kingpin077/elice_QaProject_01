@@ -1,0 +1,1 @@
+[32mINFO    [0m test_login:test_login.py:45 기존 계정: 약관 동의 화면을 건너뛰고 메인으로 진입합니다.
