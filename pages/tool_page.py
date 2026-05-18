@@ -31,8 +31,3 @@ class ToolPage(BasePage):
         except TimeoutException:
             return False
 
-    def click_tool_by_ident(self, tool_ident):
-        """data-ai-tool-ident 속성으로 도구 카드 클릭"""
-        locator = (By.CSS_SELECTOR, f"a:has(svg[data-ai-tool-ident='{tool_ident}'])")
-        self.click(locator)
-
