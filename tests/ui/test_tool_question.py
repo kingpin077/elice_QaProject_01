@@ -113,4 +113,4 @@ class TestToolQuestion:
         quiz_page.enter_topic("소프트웨어 QA의 기본 개념")
         assert quiz_page.is_generate_button_enabled(), \
             "[실패] 주제를 입력했으나 [생성] 버튼이 비활성화 상태입니다."
-        logger.info("Step 3 통과: 주제 입력 후 [생성] 버튼 활성화 확인")
+        logger.info("Step 3 통과: 주제 입력 후 [생성]버튼 활성화 확인")
