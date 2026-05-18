@@ -37,7 +37,7 @@ class TestSignup:
         fa_page.click_create_account()
 
         error_msg = fa_page.get_error_message()
-        assert "올바르지 않" in error_msg or "invalid" in error_msg.lower(), \
+        assert "올바르지 않" in error_msg , \
             f"예상 오류 메시지가 출력되지 않았습니다. 실제 메시지: {error_msg}"
         logger.info(f"[SI-001] 출력된 오류 메시지: {error_msg}")
 
@@ -57,7 +57,7 @@ class TestSignup:
         
 
         error_messages = fa_page.wait_for_error_containing("이미 가입")
-        assert any("이미 가입" in msg or "already" in msg.lower() for msg in error_messages), \
+        assert any("이미 가입" in msg for msg in error_messages), \
             f"중복 이메일 오류 메시지가 출력되지 않았습니다. 실제 메시지: {error_messages}"
         logger.info(f"[SI-002] 출력된 오류 메시지 목록: {error_messages}")
 
@@ -78,7 +78,7 @@ class TestSignup:
         fa_page.check_all_terms()
         fa_page.click_create_account()
         error_msg = fa_page.get_error_message()
-        assert ("공백" in error_msg or "space" in error_msg.lower()
+        assert ("공백" in error_msg
                 or "올바르지 않" in error_msg), \
             f"'@' 앞 공백 오류 메시지가 출력되지 않았습니다. 실제 메시지: {error_msg}"
         logger.info(f"[SI-003] 케이스 1 오류 메시지: {error_msg}")
@@ -237,7 +237,7 @@ class TestSignup:
         fa_page.enter_email(VALID_EMAIL)                      # 다른 필드 클릭 → blur 발생
 
         error_messages = fa_page.wait_for_error_containing("이름")
-        assert any("이름" in msg or "name" in msg.lower() for msg in error_messages), \
+        assert any("이름" in msg for msg in error_messages), \
             f"이름 미입력 오류 메시지가 출력되지 않았습니다. 실제 메시지: {error_messages}"
         logger.info(f"[SI-009] 출력된 오류 메시지 목록: {error_messages}")
 
