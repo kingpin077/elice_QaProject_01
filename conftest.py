@@ -288,9 +288,12 @@ def pytest_runtest_makereport(item, call):
                 #f"📊 *Allure - 자세한 화면 캡처 및 로그 확인:* [{report_url}|{report_url}]"
             )
             
-            # 5. Jira 티켓 먼저 생성
-            issue_key = create_jira_bug_ticket(summary, description)
-            
-            # 6. 티켓 생성이 성공했다면, 방금 찍어둔 스크린샷을 그 티켓에 바로 업로드
-            if issue_key:
-                attach_image_to_jira(issue_key, screenshot_bytes)
+            # 5. Jira 환경변수가 설정된 경우에만 티켓 생성
+            if all([JIRA_URL, JIRA_EMAIL, JIRA_API_TOKEN, JIRA_PROJECT_KEY]):
+                issue_key = create_jira_bug_ticket(summary, description)
+
+                # 6. 티켓 생성이 성공했다면 스크린샷 첨부
+                if issue_key:
+                    attach_image_to_jira(issue_key, screenshot_bytes)
+            else:
+                logger.info("[JIRA 스킵] 환경변수 미설정 - 로컬 실행으로 간주하여 티켓을 생성하지 않습니다.")
