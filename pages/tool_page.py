@@ -13,7 +13,7 @@ class ToolPage(BasePage):
     """AI Helpy Chat 도구 목록 탐색 클래스"""
 
     # 도구 목록 페이지 Locators
-    TOOLS_PAGE_TITLE = (By.XPATH, "//h2[contains(text(), '도구 목록')]")
+    TOOLS_PAGE_TITLE = (By.CSS_SELECTOR, "h2.MuiTypography-root.MuiTypography-body1")
 
     def __init__(self, driver, base_url):
         super().__init__(driver)
@@ -26,8 +26,8 @@ class ToolPage(BasePage):
     def is_tools_page_loaded(self):
         """도구 목록 페이지 로드 여부 확인"""
         try:
-            self.wait.until(EC.visibility_of_element_located(self.TOOLS_PAGE_TITLE))
-            return True
+            element = self.wait.until(EC.visibility_of_element_located(self.TOOLS_PAGE_TITLE))
+            return element.text == "도구 목록"
         except TimeoutException:
             return False
 
