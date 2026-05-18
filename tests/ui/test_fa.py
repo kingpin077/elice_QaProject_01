@@ -30,7 +30,7 @@ class TestSignup:
         fa_page.click_FA_button()
 
         
-        fa_page.enter_email("invalidemail")
+        fa_page.enter_email("testemail")
         fa_page.enter_password(VALID_PASSWORD)
         fa_page.enter_name(VALID_NAME)
         fa_page.check_all_terms()
