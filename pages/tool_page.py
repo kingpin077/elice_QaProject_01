@@ -14,13 +14,18 @@ class ToolPage(BasePage):
 
     # 도구 목록 페이지 Locators
     TOOLS_PAGE_TITLE = (By.XPATH, "//h2[contains(text(), '도구 목록')]")
-
     # 도구 상세 페이지 Locators (채팅 인터페이스와 동일한 구조 사용)
     TOOL_INPUT = (By.CSS_SELECTOR, "textarea[name='input']")
     # SVG 태그 특성을 고려한 XPATH 로케이터 적용
     SEND_BUTTON = (By.XPATH, "//button[.//*[local-name()='svg' and @data-testid='arrow-upIcon']]")
     # AI 생성이 완료된(data-status='complete') 응답 요소
     TOOL_RESPONSE = (By.CSS_SELECTOR, "div.elice-aichat__markdown[data-status='complete']")
+
+    # 퀴즈 생성 도구 ID
+    QUIZ_TOOL_ID = "98b00265-c2fb-43cc-8785-5330e18f8c28"
+
+    # 퀴즈 생성 페이지 Locators
+    BREADCRUMB_TOOLS = (By.XPATH, "//a[normalize-space()='도구 목록']")
 
     def __init__(self, driver, base_url):
         super().__init__(driver)
@@ -31,6 +36,14 @@ class ToolPage(BasePage):
     def open(self):
         """도구 목록 페이지로 직접 이동"""
         self.driver.get(f"{self.base_url}/ai-helpy-chat/tools")
+
+    def open_quiz_tool(self):
+        """퀴즈 생성 도구 페이지로 직접 이동"""
+        self.driver.get(f"{self.base_url}/ai-helpy-chat/tools/{self.QUIZ_TOOL_ID}")
+
+    def click_breadcrumb_tools(self):
+        """브레드크럼의 '도구 목록' 링크 클릭"""
+        self.click(self.BREADCRUMB_TOOLS)
 
     def is_tools_page_loaded(self):
         """도구 목록 페이지가 정상적으로 로드되었는지 확인"""
