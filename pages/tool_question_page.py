@@ -12,15 +12,18 @@ from .base_page import BasePage
 
 class ToolQuestionPage(BasePage):
     """퀴즈 생성 도구 페이지 조작 클래스"""
-
     TOOL_ID = "98b00265-c2fb-43cc-8785-5330e18f8c28"
 
     # Locators (실제 HTML 기반)
-    BREADCRUMB_TOOLS = (By.CSS_SELECTOR, "a[href='/ai-helpy-chat/tools']")
-    TYPE_COMBOBOX     = (By.ID, "mui-component-select-quiz_configs.0.option_type")
+    BREADCRUMB_TOOLS   = (By.CSS_SELECTOR, "a[href='/ai-helpy-chat/tools']")
+    TYPE_COMBOBOX      = (By.ID, "mui-component-select-quiz_configs.0.option_type")
     DIFFICULTY_COMBOBOX = (By.ID, "mui-component-select-quiz_configs.0.difficulty")
-    TOPIC_INPUT       = (By.CSS_SELECTOR, "textarea[name='content']")
-    GENERATE_BTN      = (By.CSS_SELECTOR, "button[form='tool-factory-create_quiz_from_context']")
+    TOPIC_INPUT        = (By.CSS_SELECTOR, "textarea[name='content']")
+    GENERATE_BTN       = (By.CSS_SELECTOR, "button[form='tool-factory-create_quiz_from_context']")
+    # 퀴즈 생성 완료 시 나타나는 성공 메시지
+    RESULT_SUCCESS_MSG = (By.XPATH, "//p[contains(., '입력하신 내용 기반으로 퀴즈를 생성했습니다')]")
+    # 생성된 문제 텍스트 영역
+    QUESTION_TEXT      = (By.CSS_SELECTOR, "div.elice-aichat__markdown")
 
     def __init__(self, driver, base_url):
         super().__init__(driver)
@@ -67,7 +70,27 @@ class ToolQuestionPage(BasePage):
         """생성 버튼 클릭"""
         self.click(self.GENERATE_BTN)
 
+    def click_regenerate(self):
+        """다시 생성 버튼 클릭 후 확인 모달이 뜨면 모달의 '다시 생성'까지 클릭.
+        이전 결과가 없어 모달이 뜨지 않으면 바로 생성 시작."""
+        WebDriverWait(self.driver, 60).until(EC.element_to_be_clickable(self.GENERATE_BTN)).click()
+        try:
+            confirm_btn = (By.XPATH, "//*[@role='dialog']//button[normalize-space()='다시 생성']")
+            WebDriverWait(self.driver, 10).until(EC.element_to_be_clickable(confirm_btn)).click()
+        except Exception:
+            pass
+
     def wait_for_response(self):
-        """퀴즈 생성 완료(data-status='complete') 대기 후 텍스트 반환"""
-        locator = (By.CSS_SELECTOR, "div.elice-aichat__markdown[data-status='complete']")
-        return self.long_wait.until(EC.visibility_of_element_located(locator)).text
+        """퀴즈 생성 완료 메시지 대기 후 문제 텍스트 반환"""
+        self.long_wait.until(EC.visibility_of_element_located(self.RESULT_SUCCESS_MSG))
+        return self.driver.find_element(*self.QUESTION_TEXT).text
+
+    def wait_for_new_response(self):
+        """다시 생성 후 이전 결과 사라짐 대기 → 새 결과 나타남 대기 후 문제 텍스트 반환"""
+        self.long_wait.until(EC.invisibility_of_element_located(self.RESULT_SUCCESS_MSG))
+        self.long_wait.until(EC.visibility_of_element_located(self.RESULT_SUCCESS_MSG))
+        return self.driver.find_element(*self.QUESTION_TEXT).text
+
+    def capture_screenshot(self):
+        """현재 화면을 PNG 바이트로 캡처하여 반환"""
+        return self.driver.get_screenshot_as_png()

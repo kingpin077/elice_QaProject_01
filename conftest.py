@@ -295,5 +295,3 @@ def pytest_runtest_makereport(item, call):
                 # 6. 티켓 생성이 성공했다면 스크린샷 첨부
                 if issue_key:
                     attach_image_to_jira(issue_key, screenshot_bytes)
-            else:
-                logger.info("[JIRA 스킵] 환경변수 미설정 - 로컬 실행으로 간주하여 티켓을 생성하지 않습니다.")
