@@ -8,11 +8,12 @@ from selenium.webdriver.common.keys import Keys
 from selenium.webdriver.support import expected_conditions as EC
 from selenium.webdriver.support.ui import WebDriverWait
 from .base_page import BasePage
+from .tool_page import ToolPage
 
 
 class ToolQuestionPage(BasePage):
     """퀴즈 생성 도구 페이지 조작 클래스"""
-    TOOL_ID = "98b00265-c2fb-43cc-8785-5330e18f8c28"
+    TOOL_INDEX = 4
 
     # Locators (실제 HTML 기반)
     BREADCRUMB_TOOLS   = (By.CSS_SELECTOR, "a[href='/ai-helpy-chat/tools']")
@@ -31,8 +32,10 @@ class ToolQuestionPage(BasePage):
         self.long_wait = WebDriverWait(driver, 60)
 
     def open(self):
-        """퀴즈 생성 도구 페이지로 직접 이동"""
-        self.driver.get(f"{self.base_url}/ai-helpy-chat/tools/{self.TOOL_ID}")
+        """도구 목록 페이지에서 data-index로 퀴즈 생성 도구 진입"""
+        tool_page = ToolPage(self.driver, self.base_url)
+        tool_page.open()
+        tool_page.click_tool_by_index(self.TOOL_INDEX)
 
     def click_breadcrumb_tools(self):
         """브레드크럼 '도구 목록' 클릭 → 목록 페이지로 이동"""

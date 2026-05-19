@@ -17,7 +17,7 @@ logger = logging.getLogger(__name__)
 
 FIXED_TOPIC = "세계사 문제를 만들어줘"
 QUIZ_TYPE = "객관식 (단일 선택)"
-SCREENSHOT_DIR = os.path.join(os.path.dirname(__file__), "screenshots")
+SCREENSHOT_DIR = os.path.join(os.path.dirname(__file__), "..", "..", "screenshots")
 # 파일명용 유형 접두사: "객관식 (단일 선택)" → "객관식_단일_선택"
 TYPE_PREFIX = QUIZ_TYPE.replace(" (", "_").replace(")", "").replace(" ", "_")
 
