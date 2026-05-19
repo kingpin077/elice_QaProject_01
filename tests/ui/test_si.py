@@ -4,7 +4,7 @@
 
 import pytest
 import logging
-from pages.fa_page import FAPage
+from pages.si_page import FAPage
 
 logger = logging.getLogger(__name__)
 
@@ -25,18 +25,18 @@ class TestSignup:
         '이메일 주소가 올바르지 않습니다.' 오류 메시지가 출력되어야 한다.
         """
         
-        fa_page = FAPage(driver)
-        fa_page.open()
-        fa_page.click_FA_button()
+        si_page = FAPage(driver)
+        si_page.open()
+        si_page.click_FA_button()
 
         
-        fa_page.enter_email("testemail")
-        fa_page.enter_password(VALID_PASSWORD)
-        fa_page.enter_name(VALID_NAME)
-        fa_page.check_all_terms()
-        fa_page.click_create_account()
+        si_page.enter_email("testemail")
+        si_page.enter_password(VALID_PASSWORD)
+        si_page.enter_name(VALID_NAME)
+        si_page.check_all_terms()
+        si_page.click_create_account()
 
-        error_msg = fa_page.get_error_message()
+        error_msg = si_page.get_error_message()
         assert "올바르지 않" in error_msg , \
             f"[BUG] 예상 오류 메시지가 출력되지 않았습니다. 실제 메시지: {error_msg}"
         logger.info(f"[SI-001] 출력된 오류 메시지: {error_msg}")
@@ -48,15 +48,15 @@ class TestSignup:
         이미 가입된 계정과 동일한 이메일 입력 시
         '이미 가입된 이메일 주소입니다.' 오류 메시지가 출력되어야 한다.
         """
-        fa_page = FAPage(driver)
-        fa_page.open()
-        fa_page.click_FA_button()
+        si_page = FAPage(driver)
+        si_page.open()
+        si_page.click_FA_button()
 
-        fa_page.enter_email("qa5team2-01@elicer.com")
-        fa_page.enter_name("") #다른 필드 클릭으로 오류 메세지 불러오기
+        si_page.enter_email("qa5team2-01@elicer.com")
+        si_page.enter_name("") #다른 필드 클릭으로 오류 메세지 불러오기
         
 
-        error_messages = fa_page.wait_for_error_containing("이미 가입")
+        error_messages = si_page.wait_for_error_containing("이미 가입")
         assert any("이미 가입" in msg for msg in error_messages), \
             f"[BUG] 중복 이메일 오류 메시지가 출력되지 않았습니다. 실제 메시지: {error_messages}"
         logger.info(f"[SI-002] 출력된 오류 메시지 목록: {error_messages}")
@@ -68,25 +68,25 @@ class TestSignup:
         케이스 1: '@' 앞뒤 공백 입력 → 공백 관련 오류 메시지 출력
         케이스 2: 이메일 앞뒤 공백 입력 → 자동으로 공백 제거 후 정상 처리
         """
-        fa_page = FAPage(driver)
-        fa_page.open()
-        fa_page.click_FA_button()
+        si_page = FAPage(driver)
+        si_page.open()
+        si_page.click_FA_button()
 
-        fa_page.enter_email("test @example.com")
-        fa_page.enter_password(VALID_PASSWORD)
-        fa_page.enter_name(VALID_NAME)
-        fa_page.check_all_terms()
-        fa_page.click_create_account()
-        error_msg = fa_page.get_error_message()
+        si_page.enter_email("test @example.com")
+        si_page.enter_password(VALID_PASSWORD)
+        si_page.enter_name(VALID_NAME)
+        si_page.check_all_terms()
+        si_page.click_create_account()
+        error_msg = si_page.get_error_message()
         assert ("공백" in error_msg
                 or "올바르지 않" in error_msg), \
             f"'@' 앞 공백 오류 메시지가 출력되지 않았습니다. 실제 메시지: {error_msg}"
         logger.info(f"[SI-003] 케이스 1 오류 메시지: {error_msg}")
 
-        fa_page.open()
-        fa_page.click_FA_button()
-        fa_page.enter_email("  qa_testuser@mailtest.com  ")
-        actual_value = fa_page.get_email_input_value()
+        si_page.open()
+        si_page.click_FA_button()
+        si_page.enter_email("  qa_testuser@mailtest.com  ")
+        actual_value = si_page.get_email_input_value()
         assert actual_value == actual_value.strip(), \
             f"[BUG] 이메일 앞뒤 공백이 자동으로 제거되지 않았습니다. 실제 값: '{actual_value}'"
         logger.info(f"[SI-003] 케이스 2 공백 제거 후 값: '{actual_value}'")
@@ -98,37 +98,37 @@ class TestSignup:
         이메일, 비밀번호, 이름을 비웠을 시 각 필드에 '이 입력란을 작성하세요'
         토스트 메세지 알림이 떠야한다.
         """
-        fa_page = FAPage(driver)
+        si_page = FAPage(driver)
 
-        fa_page.open()
-        fa_page.click_FA_button()
-        fa_page.enter_password(VALID_PASSWORD)
-        fa_page.enter_name(VALID_NAME)
-        fa_page.check_all_terms()
-        fa_page.click_create_account()
-        msg = fa_page.get_field_validation_message(fa_page.EMAIL_INPUT)
+        si_page.open()
+        si_page.click_FA_button()
+        si_page.enter_password(VALID_PASSWORD)
+        si_page.enter_name(VALID_NAME)
+        si_page.check_all_terms()
+        si_page.click_create_account()
+        msg = si_page.get_field_validation_message(si_page.EMAIL_INPUT)
         assert "작성하세요" in msg or len(msg) > 0, \
             f"[BUG] 이메일 미입력 메시지가 없습니다. 실제: {msg}"
         logger.info(f"[SI-004] 이메일 미입력 메시지: {msg}")
 
-        fa_page.open()
-        fa_page.click_FA_button()
-        fa_page.enter_email(VALID_EMAIL)
-        fa_page.enter_name(VALID_NAME)
-        fa_page.check_all_terms()
-        fa_page.click_create_account()
-        msg = fa_page.get_field_validation_message(fa_page.PASSWORD_INPUT)
+        si_page.open()
+        si_page.click_FA_button()
+        si_page.enter_email(VALID_EMAIL)
+        si_page.enter_name(VALID_NAME)
+        si_page.check_all_terms()
+        si_page.click_create_account()
+        msg = si_page.get_field_validation_message(si_page.PASSWORD_INPUT)
         assert "작성하세요" in msg or len(msg) > 0, \
             f"[BUG] 비밀번호 미입력 메시지가 없습니다. 실제: {msg}"
         logger.info(f"[SI-004] 비밀번호 미입력 메시지: {msg}")
 
-        fa_page.open()
-        fa_page.click_FA_button()
-        fa_page.enter_email(VALID_EMAIL)
-        fa_page.enter_password(VALID_PASSWORD)
-        fa_page.check_all_terms()
-        fa_page.click_create_account()
-        msg = fa_page.get_field_validation_message(fa_page.NAME_INPUT)
+        si_page.open()
+        si_page.click_FA_button()
+        si_page.enter_email(VALID_EMAIL)
+        si_page.enter_password(VALID_PASSWORD)
+        si_page.check_all_terms()
+        si_page.click_create_account()
+        msg = si_page.get_field_validation_message(si_page.NAME_INPUT)
         assert "작성하세요" in msg or len(msg) > 0, \
             f"[BUG] 이름 미입력 메시지가 없습니다. 실제: {msg}"
         logger.info(f"[SI-004] 이름 미입력 메시지: {msg}")
@@ -140,19 +140,19 @@ class TestSignup:
         8자 미만 또는 영문/숫자/특수문자 조합이 아닌 비밀번호 입력 시
         가입 버튼이 비활성화되거나 오류 메시지가 출력되어야 한다.
         """
-        fa_page = FAPage(driver)
-        fa_page.open()
-        fa_page.click_FA_button()
+        si_page = FAPage(driver)
+        si_page.open()
+        si_page.click_FA_button()
 
-        fa_page.enter_email(VALID_EMAIL)
-        fa_page.enter_password("Ab1!")
-        fa_page.enter_name(VALID_NAME)
-        fa_page.check_all_terms()
+        si_page.enter_email(VALID_EMAIL)
+        si_page.enter_password("Ab1!")
+        si_page.enter_name(VALID_NAME)
+        si_page.check_all_terms()
 
-        is_enabled = fa_page.is_create_account_button_enabled()
+        is_enabled = si_page.is_create_account_button_enabled()
         if is_enabled:
-            fa_page.click_create_account()
-            error_msg = fa_page.get_error_message()
+            si_page.click_create_account()
+            error_msg = si_page.get_error_message()
             assert error_msg and len(error_msg.strip()) > 0, \
                 "[BUG] 유효하지 않은 비밀번호 입력 시 오류 메시지가 출력되지 않았습니다."
             logger.info(f"[SI-005] 오류 메시지: {error_msg}")
@@ -165,16 +165,16 @@ class TestSignup:
         [SI-006] 약관동의 확인
         필수 약관에 동의하지 않은 채 [회원가입] 버튼이 비활성화 상태여야 한다.
         """
-        fa_page = FAPage(driver)
-        fa_page.open()
-        fa_page.click_FA_button()
+        si_page = FAPage(driver)
+        si_page.open()
+        si_page.click_FA_button()
 
-        fa_page.enter_email(VALID_EMAIL)
-        fa_page.enter_password(VALID_PASSWORD)
-        fa_page.enter_name(VALID_NAME)
+        si_page.enter_email(VALID_EMAIL)
+        si_page.enter_password(VALID_PASSWORD)
+        si_page.enter_name(VALID_NAME)
 
         # 약관 미동의 상태에서 버튼 비활성화 여부
-        is_enabled = fa_page.is_create_account_button_enabled()
+        is_enabled = si_page.is_create_account_button_enabled()
         assert not is_enabled, "[BUG] 약관 미동의 상태에서 [회원가입] 버튼이 활성화되어 있습니다."
         logger.info("[SI-006] 약관 미동의 시 가입 버튼 비활성화 확인 (정상)")
 
@@ -185,18 +185,18 @@ class TestSignup:
         [14세 이상] 항목만 체크 해제 시
         하단 버튼이 [회원가입] → [보호자 인증하기]으로 변경되어야 한다.
         """
-        fa_page = FAPage(driver)
-        fa_page.open()
-        fa_page.click_FA_button()
+        si_page = FAPage(driver)
+        si_page.open()
+        si_page.click_FA_button()
 
-        fa_page.enter_email(VALID_EMAIL)
-        fa_page.enter_password(VALID_PASSWORD)
-        fa_page.enter_name(VALID_NAME)
-        fa_page.check_all_terms()
+        si_page.enter_email(VALID_EMAIL)
+        si_page.enter_password(VALID_PASSWORD)
+        si_page.enter_name(VALID_NAME)
+        si_page.check_all_terms()
 
-        fa_page.uncheck_age_checkbox()
+        si_page.uncheck_age_checkbox()
 
-        button_text = fa_page.get_submit_button_text()
+        button_text = si_page.get_submit_button_text()
         assert button_text == "보호자 인증하기", \
             f"[BUG] 14세 미만 선택 시 버튼 텍스트가 변경되지 않았습니다. 실제 텍스트: {button_text}"
         logger.info(f"[SI-007] 버튼 텍스트 변경 확인: {button_text}")
@@ -208,13 +208,13 @@ class TestSignup:
         비밀번호 입력란 아래 ⓘ 아이콘에 마우스 커서를 올렸을 때
         사용 가능한 특수문자 목록이 포함된 툴팁 박스가 노출되어야 한다.
         """
-        fa_page = FAPage(driver)
-        fa_page.open()
-        fa_page.click_FA_button()
+        si_page = FAPage(driver)
+        si_page.open()
+        si_page.click_FA_button()
 
-        fa_page.hover_password_info_icon()
+        si_page.hover_password_info_icon()
 
-        tooltip_text = fa_page.get_tooltip_text()
+        tooltip_text = si_page.get_tooltip_text()
         assert tooltip_text and len(tooltip_text.strip()) > 0, \
             "[BUG] 툴팁 박스가 노출되지 않았거나 내용이 비어있습니다."
         logger.info(f"[SI-008] 툴팁 내용: {tooltip_text}")
@@ -226,17 +226,17 @@ class TestSignup:
         이름 입력칸에서 아무 문자열이나 썼다가 지웠을시
         '이름을 입력해주세요.' 알림창이 노출되어야 한다.
         """
-        fa_page = FAPage(driver)
-        fa_page.open()
-        fa_page.click_FA_button()
+        si_page = FAPage(driver)
+        si_page.open()
+        si_page.click_FA_button()
 
         # 이름 필드 클릭 후 다른 필드로 이동하여 blur 유도
         
-        fa_page.enter_name("아무거나")                        # 텍스트 입력
-        fa_page.clear_field_with_keyboard(fa_page.NAME_INPUT) # 키보드로 전체 삭제
-        fa_page.enter_email(VALID_EMAIL)                      # 다른 필드 클릭 → blur 발생
+        si_page.enter_name("아무거나")                        # 텍스트 입력
+        si_page.clear_field_with_keyboard(si_page.NAME_INPUT) # 키보드로 전체 삭제
+        si_page.enter_email(VALID_EMAIL)                      # 다른 필드 클릭 → blur 발생
 
-        error_messages = fa_page.wait_for_error_containing("이름")
+        error_messages = si_page.wait_for_error_containing("이름")
         assert any("이름" in msg for msg in error_messages), \
             f"[BUG] 이름 미입력 오류 메시지가 출력되지 않았습니다. 실제 메시지: {error_messages}"
         logger.info(f"[SI-009] 출력된 오류 메시지 목록: {error_messages}")
@@ -247,13 +247,13 @@ class TestSignup:
         [SI-010] 이메일 대문자 입력
         이메일 입력칸에 대문자를 입력하면 자동으로 소문자로 변환되어야 한다.
         """
-        fa_page = FAPage(driver)
-        fa_page.open()
-        fa_page.click_FA_button()
+        si_page = FAPage(driver)
+        si_page.open()
+        si_page.click_FA_button()
 
-        fa_page.enter_email("TESTUSER@EXAMPLE.COM")
+        si_page.enter_email("TESTUSER@EXAMPLE.COM")
 
-        actual_value = fa_page.get_email_input_value()
+        actual_value = si_page.get_email_input_value()
         assert actual_value == actual_value.lower(), \
             f"[BUG] 이메일이 소문자로 변환되지 않았습니다. 실제 값: {actual_value}"
         logger.info(f"[SI-010] 변환된 이메일 값: {actual_value}")
@@ -264,13 +264,13 @@ class TestSignup:
         [SI-011] 로그인 버튼 이동 확인
         회원가입 페이지의 로그인 링크 클릭 시 로그인 페이지로 이동해야 한다.
         """
-        fa_page = FAPage(driver)
-        fa_page.open()
-        fa_page.click_FA_button()
+        si_page = FAPage(driver)
+        si_page.open()
+        si_page.click_FA_button()
 
-        fa_page.click_login_link()
+        si_page.click_login_link()
 
-        assert fa_page.is_on_login_page(), \
+        assert si_page.is_on_login_page(), \
             f"[BUG] 로그인 링크 클릭 후 로그인 페이지로 이동하지 않았습니다. 현재 URL: {driver.current_url}"
         logger.info(f"[SI-011] 이동된 URL: {driver.current_url}")
 
@@ -280,45 +280,45 @@ class TestSignup:
         [SI-012] 이메일, 비밀번호, 이름이 길어도 상관 없는지
         각 입력 필드에 500자 이상 입력 시 '길이가 너무 깁니다' 안내 메시지가 출력되어야 한다.
         """
-        fa_page = FAPage(driver)
+        si_page = FAPage(driver)
 
         # 500자 이상 테스트 데이터 (유효한 형식 유지)
         long_email    = "a" * 490 + "@test.com"   # 499자, 유효한 이메일 형식
         long_password = "A1!" + "a" * 497          # 500자, 비밀번호 형식 충족
         long_name     = "테" * 500                  # 500자
 
-        fa_page.open()
-        fa_page.click_FA_button()
-        fa_page.enter_email(long_email)
-        fa_page.enter_password(VALID_PASSWORD)
-        fa_page.enter_name(VALID_NAME)
-        fa_page.check_all_terms()
-        fa_page.click_create_account()
-        actual_msg = fa_page.get_alert_message()
+        si_page.open()
+        si_page.click_FA_button()
+        si_page.enter_email(long_email)
+        si_page.enter_password(VALID_PASSWORD)
+        si_page.enter_name(VALID_NAME)
+        si_page.check_all_terms()
+        si_page.click_create_account()
+        actual_msg = si_page.get_alert_message()
         assert "길이" in actual_msg, \
             f"[BUG] 500자 초과 이메일 입력 시 길이 안내 메시지가 아닌 서버 오류 발생. 실제 메시지: {actual_msg}"
         logger.info(f"[SI-012] 이메일 길이 초과 메시지: {actual_msg}")
 
-        fa_page.open()
-        fa_page.click_FA_button()
-        fa_page.enter_email(VALID_EMAIL)
-        fa_page.enter_password(long_password)
-        fa_page.enter_name(VALID_NAME)
-        fa_page.check_all_terms()
-        fa_page.click_create_account()
-        actual_msg = fa_page.get_alert_message()
+        si_page.open()
+        si_page.click_FA_button()
+        si_page.enter_email(VALID_EMAIL)
+        si_page.enter_password(long_password)
+        si_page.enter_name(VALID_NAME)
+        si_page.check_all_terms()
+        si_page.click_create_account()
+        actual_msg = si_page.get_alert_message()
         assert "길이" in actual_msg, \
             f"[BUG] 500자 초과 비밀번호 입력 시 길이 안내 메시지가 아닌 서버 오류 발생. 실제 메시지: {actual_msg}"
         logger.info(f"[SI-012] 비밀번호 길이 초과 메시지: {actual_msg}")
 
-        fa_page.open()
-        fa_page.click_FA_button()
-        fa_page.enter_email(VALID_EMAIL)
-        fa_page.enter_password(VALID_PASSWORD)
-        fa_page.enter_name(long_name)
-        fa_page.check_all_terms()
-        fa_page.click_create_account()
-        actual_msg = fa_page.get_alert_message()
+        si_page.open()
+        si_page.click_FA_button()
+        si_page.enter_email(VALID_EMAIL)
+        si_page.enter_password(VALID_PASSWORD)
+        si_page.enter_name(long_name)
+        si_page.check_all_terms()
+        si_page.click_create_account()
+        actual_msg = si_page.get_alert_message()
         assert "길이" in actual_msg, \
             f"[BUG] 500자 초과 이름 입력 시 길이 안내 메시지가 아닌 서버 오류 발생. 실제 메시지: {actual_msg}"
         logger.info(f"[SI-012] 이름 길이 초과 메시지: {actual_msg}")
