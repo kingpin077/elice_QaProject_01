@@ -4,3 +4,4 @@ README2.md
 **/allure-results/
 __pycache__/
 allure-results/
+.pytest_cache/
