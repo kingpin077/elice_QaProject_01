@@ -1,1 +1,0 @@
-[32mINFO    [0m test_si:test_si.py:275 [SI-011] 이동된 URL: https://accounts.elice.io/accounts/signin/me?continue_to=https%3A%2F%2Fqaproject.elice.io%2Fai-helpy-chat&lang=ko-KR&org=qaproject

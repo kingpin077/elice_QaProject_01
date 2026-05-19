@@ -1,3 +1,0 @@
-[32mINFO    [0m test_fa:test_fa.py:112 [SI-004] 이메일 미입력 메시지: 이 입력란을 작성하세요.
-[32mINFO    [0m test_fa:test_fa.py:123 [SI-004] 비밀번호 미입력 메시지: 이 입력란을 작성하세요.
-[32mINFO    [0m test_fa:test_fa.py:134 [SI-004] 이름 미입력 메시지: 이 입력란을 작성하세요.

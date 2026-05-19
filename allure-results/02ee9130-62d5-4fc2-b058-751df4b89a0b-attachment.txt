@@ -1,1 +1,0 @@
-[32mINFO    [0m test_si:test_si.py:259 [SI-010] 변환된 이메일 값: testuser@example.com
