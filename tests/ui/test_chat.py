@@ -41,62 +41,13 @@ class TestChat:
         
         logger.info(f"전송한 메시지: {QA_TEST_MESSAGE}")
         logger.info(f"AI 응답 내용: {response_text}")
-
-
-
-    @allure.title("[CH-015] 검색했던 질문 불러오기")
-    def test_find_history_by_clicking_history_item(self, logged_in_driver):
-        """
-        [CH-015] 검색탭에서 질문을 검색했을 때 “QA에 대해 30자 이내로 설명해줘“가 존재해야 한다.
-        """
-
-        chat_page = ChatPage(logged_in_driver)
-
-        chat_page.send_message(QA_TEST_MESSAGE)
-
-        chat_page.wait_for_ai_response()
-
-        chat_page.click_search_button()
-
-        # 검색 도구 내 기록들
-        history_items = chat_page.wait.until(
-        EC.presence_of_all_elements_located(
-            (By.CSS_SELECTOR, "div[role='dialog'] a[href*='/ai-helpy-chat/chats/']")
-        )
-        )
-
-        for item in history_items:
-            if QA_TEST_MESSAGE in item.text:
-
-                # 클릭할 기록의 URL 저장
-                target_url = item.get_attribute("href")
-
-                # 검색 기록 클릭
-                logged_in_driver.execute_script("arguments[0].click();", item)
-
-                # 클릭한 기록의 URL로 이동했는지 확인
-                chat_page.wait.until(
-                    lambda driver: driver.current_url == target_url
-                )
-
-                current_url = logged_in_driver.current_url
-
-                assert current_url == target_url, (
-                    f"대화 기록 상세 페이지로 이동하지 않았습니다. "
-                    f"현재 URL: {current_url}, 기대 URL: {target_url}"
-                )
-
-                print("\n✅ [CH-015] 검색 기록 조회 및 페이지 이동 확인 완료")
-
-                break
-        else:
-            raise NoSuchElementException("'QA'가 포함된 검색 기록을 찾을 수 없습니다.")
         
 
     
-    @allure.title("[CH-016] 검색 기능의 정확도")
+    @allure.title("[CH-015],[CH-016] 검색 기능의 정확도 및 불러오기")
     def test_find_history_by_search_keyword(self, logged_in_driver):
         """
+        [CH-015] 검색탭에서 질문을 검색했을 때 “QA에 대해 30자 이내로 설명해줘“가 존재해야 한다.
         [CH-016] 검색탭에서 질문을 검색했을 때 “QA에 대해 설명해줘“가 존재해야 한다.
         """
 
@@ -143,7 +94,7 @@ class TestChat:
                     f"현재 URL: {current_url}, 기대 URL: {target_url}"
                 )
 
-                print("\n✅ [CH-016] 검색어 입력 후 검색 결과 클릭 및 페이지 이동 확인 완료")
+                print("\n✅ [CH-015], [CH-016] 검색어 입력 후 검색 결과 클릭 및 페이지 이동 확인 완료")
 
                 break
         else:
@@ -153,14 +104,11 @@ class TestChat:
 
 
 
+    @allure.title("[CH-017] 채팅 바로가기")
+    def test_find_history_by_clicking_sidebar_item(self, logged_in_driver):
+        """
+        [CH-017] 좌측 사이트탭에 대화 기록이 존재하고 클릭하면 이전에 했던 대화 내용과 일치한다.
+        """
 
-
-
-    # @allure.title("[CH-017] 채팅 바로가기")
-    # def test_find_history_by_clicking_sidebar_item(self, logged_in_driver):
-    #     """
-    #     [CH-017] 좌측 사이트탭에 대화 기록이 존재하고 클릭하면 이전에 했던 대화 내용과 일치한다.
-    #     """
-
-    #     chat_page = ChatPage(logged_in_driver)
+        chat_page = ChatPage(logged_in_driver)
     
