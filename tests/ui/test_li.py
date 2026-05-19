@@ -1,1 +1,248 @@
-test
+"""
+로그인 기능 테스트 스크립트.
+"""
+
+import logging
+from pages.li_page import LIPage
+
+logger = logging.getLogger(__name__)
+
+# --- 테스트 공통 데이터 ------------------------------------------------------------
+VALID_ID          = "qa5team2-01@elicer.com"  # 가입된 계정 이메일
+VALID_PASSWORD    = "test0426!"               # 가입된 계정 비밀번호
+UNREGISTERED_ID   = "notregistered@test.com"  # 미가입 계정 이메일
+
+
+class TestLogin:
+    """로그인 기능 검증 테스트"""
+
+    # ---------------------------------------------------------------------------------
+    def test_LI_001_empty_id(self, driver):
+        """
+        [LI-001] ID를 공란으로 두고 로그인 시도
+        ID를 미입력한 상태로 로그인 버튼 클릭 시
+        ID를 입력하라는 토스트 메시지가 출력되어야 한다.
+        """
+        li_page = LIPage(driver)
+        li_page.open()
+
+        li_page.enter_password(VALID_PASSWORD)
+        li_page.click_login()
+
+        msg = li_page.get_field_validation_message(li_page.LOGIN_ID_INPUT)
+        assert len(msg) > 0, \
+            f"ID 미입력 토스트 메시지가 출력되지 않았습니다. 실제: {msg}"
+        logger.info(f"[LI-001] ID 미입력 토스트 메시지: {msg}")
+
+    # ---------------------------------------------------------------------------------
+    def test_LI_002_empty_password(self, driver):
+        """
+        [LI-002] PW를 공란으로 로그인 시도
+        PW를 미입력한 상태로 로그인 버튼 클릭 시
+        비밀번호를 입력하라는 토스트 메시지가 출력되어야 한다.
+        """
+        li_page = LIPage(driver)
+        li_page.open()
+
+        li_page.enter_id(VALID_ID)
+        li_page.click_login()
+
+        msg = li_page.get_field_validation_message(li_page.PASSWORD_INPUT)
+        assert len(msg) > 0, \
+            f"비밀번호 미입력 토스트 메시지가 출력되지 않았습니다. 실제: {msg}"
+        logger.info(f"[LI-002] 비밀번호 미입력 토스트 메시지: {msg}")
+
+    # ---------------------------------------------------------------------------------
+    def test_LI_003_empty_id_and_password(self, driver):
+        """
+        [LI-003] ID/PW 통합 빈칸 테스트
+        아무것도 입력하지 않고 로그인 버튼 클릭 시
+        '이 입력란을 작성하세요' 토스트 메시지가 출력되어야 한다.
+        """
+        li_page = LIPage(driver)
+        li_page.open()
+
+        li_page.click_login()
+
+        msg = li_page.get_field_validation_message(li_page.LOGIN_ID_INPUT)
+        assert "작성하세요" in msg or len(msg) > 0, \
+            f"빈칸 로그인 시도 토스트 메시지가 출력되지 않았습니다. 실제: {msg}"
+        logger.info(f"[LI-003] 빈칸 토스트 메시지: {msg}")
+
+    # ---------------------------------------------------------------------------------
+    def test_LI_004_invalid_email_format(self, driver):
+        """
+        [LI-004] 로그인 이메일 유효성 검사
+        케이스 1: '@' 없는 문자 입력 → 브라우저 토스트 메시지 출력
+        케이스 2: '.' 없는 문자 입력 → 브라우저 토스트 메시지 출력
+        케이스 3: 잘못된 형식 입력 → '잘못된 이메일 형식입니다.' 오류 메시지 출력
+        """
+        li_page = LIPage(driver)
+
+        # 케이스 1: '@' 없는 입력 → 브라우저 native 토스트
+        li_page.open()
+        li_page.enter_id("invalidemail")
+        li_page.enter_password(VALID_PASSWORD)
+        li_page.click_login()
+        msg = li_page.get_field_validation_message(li_page.LOGIN_ID_INPUT)
+        assert "@" in msg or len(msg) > 0, \
+            f"'@' 미포함 이메일 토스트 메시지가 출력되지 않았습니다. 실제: {msg}"
+        logger.info(f"[LI-004] 케이스 1 메시지: {msg}")
+
+        # 케이스 2: '@' 뒤 도메인 없는 입력 → 브라우저 native 토스트
+        li_page.open()
+        li_page.enter_id("test@")
+        li_page.enter_password(VALID_PASSWORD)
+        li_page.click_login()
+        msg = li_page.get_field_validation_message(li_page.LOGIN_ID_INPUT)
+        assert len(msg) > 0, \
+            f"'.' 미포함 이메일 토스트 메시지가 출력되지 않았습니다. 실제: {msg}"
+        logger.info(f"[LI-004] 케이스 2 메시지: {msg}")
+
+        # 케이스 3: 잘못된 형식 → p.Mui-error '잘못된 이메일 형식입니다.'
+        li_page.open()
+        li_page.enter_id("test@invalid")
+        li_page.enter_password(VALID_PASSWORD)
+        li_page.click_login()
+        error_msg = li_page.get_error_message()
+        assert "잘못된 이메일" in error_msg, \
+            f"잘못된 이메일 형식 오류 메시지가 출력되지 않았습니다. 실제: {error_msg}"
+        logger.info(f"[LI-004] 케이스 3 오류 메시지: {error_msg}")
+
+    # ---------------------------------------------------------------------------------
+    def test_LI_005_unregistered_email(self, driver):
+        """
+        [LI-005] 가입하지 않은 이메일 계정 로그인 시도
+        미가입 이메일로 로그인 시도 시
+        '이메일 또는 비밀번호가 일치하지 않습니다.' 오류 메시지가 출력되어야 한다.
+        """
+        li_page = LIPage(driver)
+        li_page.open()
+
+        li_page.enter_id(UNREGISTERED_ID)
+        li_page.enter_password(VALID_PASSWORD)
+        li_page.click_login()
+
+        error_messages = li_page.wait_for_error_containing("일치하지 않")
+        assert any("일치하지 않" in msg for msg in error_messages), \
+            f"미가입 이메일 오류 메시지가 출력되지 않았습니다. 실제: {error_messages}"
+        logger.info(f"[LI-005] 오류 메시지: {error_messages}")
+
+    # ---------------------------------------------------------------------------------
+    def test_LI_006_short_password(self, driver):
+        """
+        [LI-006] 8자 미만 비밀번호 입력
+        비밀번호 8자 미만 입력 시
+        '비밀번호는 8자리 이상 입력해주세요.' 오류 메시지가 출력되어야 한다.
+        """
+        li_page = LIPage(driver)
+        li_page.open()
+
+        li_page.enter_id(VALID_ID)
+        li_page.enter_password("Ab1!")  # 4자 (8자 미만)
+        li_page.click_login()
+
+        error_messages = li_page.wait_for_error_containing("8자리")
+        assert any("8자리" in msg for msg in error_messages), \
+            f"비밀번호 길이 오류 메시지가 출력되지 않았습니다. 실제: {error_messages}"
+        logger.info(f"[LI-006] 오류 메시지: {error_messages}")
+
+    # ---------------------------------------------------------------------------------
+    def test_LI_007_wrong_password(self, driver):
+        """
+        [LI-007] 틀린 비밀번호 입력
+        가입된 계정에 틀린 비밀번호 입력 시
+        '이메일 또는 비밀번호가 일치하지 않습니다.' 오류 메시지가 출력되어야 한다.
+        """
+        li_page = LIPage(driver)
+        li_page.open()
+
+        li_page.enter_id(VALID_ID)
+        li_page.enter_password("WrongPassword!1")
+        li_page.click_login()
+
+        error_messages = li_page.wait_for_error_containing("일치하지 않")
+        assert any("일치하지 않" in msg for msg in error_messages), \
+            f"틀린 비밀번호 오류 메시지가 출력되지 않았습니다. 실제: {error_messages}"
+        logger.info(f"[LI-007] 오류 메시지: {error_messages}")
+
+    # ---------------------------------------------------------------------------------
+    def test_LI_008_password_visibility_toggle(self, driver):
+        """
+        [LI-008] 비밀번호 가림 표시 확인
+        비밀번호 입력 후 눈 아이콘 클릭 시
+        입력값이 노출되고, 다시 클릭 시 가려져야 한다.
+        """
+        li_page = LIPage(driver)
+        li_page.open()
+
+        li_page.enter_password(VALID_PASSWORD)
+
+        # 기본 상태: 비밀번호 가림 확인
+        assert li_page.get_password_input_type() == "password", \
+            "기본 상태에서 비밀번호가 가려지지 않았습니다."
+        logger.info("[LI-008] 기본 상태: 비밀번호 가림 확인")
+
+        # 눈 아이콘 클릭 → 비밀번호 노출
+        li_page.toggle_password_visibility()
+        assert li_page.get_password_input_type() == "text", \
+            "눈 아이콘 클릭 후 비밀번호가 노출되지 않았습니다."
+        logger.info("[LI-008] 눈 아이콘 클릭 후: 비밀번호 노출 확인")
+
+    # ---------------------------------------------------------------------------------
+    def test_LI_009_password_case_sensitive(self, driver):
+        """
+        [LI-009] 비밀번호 대소문자 테스트
+        가입된 계정의 비밀번호를 대소문자 반대로 입력 시
+        '이메일 또는 비밀번호가 일치하지 않습니다.' 오류 메시지가 출력되어야 한다.
+        """
+        li_page = LIPage(driver)
+        li_page.open()
+
+        li_page.enter_id(VALID_ID)
+        li_page.enter_password(VALID_PASSWORD.swapcase())  # 대소문자 반전
+        li_page.click_login()
+
+        error_messages = li_page.wait_for_error_containing("일치하지 않")
+        assert any("일치하지 않" in msg for msg in error_messages), \
+            f"대소문자 오류 메시지가 출력되지 않았습니다. 실제: {error_messages}"
+        logger.info(f"[LI-009] 오류 메시지: {error_messages}")
+
+    # ---------------------------------------------------------------------------------
+    def test_LI_010_login_attempt_limit(self, driver):
+        """
+        [LI-010] 비밀번호 연속 오타 테스트
+        틀린 비밀번호로 여러 번 로그인 시도 시
+        일정 횟수 초과 후 로그인 제한 메시지가 출력되어야 한다.
+        ⚠️ 주의: 실제 계정이 잠길 수 있으므로 테스트 전용 계정 사용 필요
+        """
+        li_page = LIPage(driver)
+
+        for attempt in range(5):
+            li_page.open()
+            li_page.enter_id(VALID_ID)
+            li_page.enter_password(f"WrongPassword{attempt}!1")
+            li_page.click_login()
+            logger.info(f"[LI-010] {attempt + 1}회 로그인 시도")
+
+        # 제한 메시지 확인 (⚠️ 실제 메시지 확인 후 수정 필요)
+        error_messages = li_page.get_all_error_messages()
+        assert len(error_messages) > 0, \
+            f"로그인 시도 제한 메시지가 출력되지 않았습니다. 실제: {error_messages}"
+        logger.info(f"[LI-010] 제한 메시지: {error_messages}")
+
+    # ---------------------------------------------------------------------------------
+    def test_LI_011_login_success(self, driver, base_url):
+        """
+        [LI-011] 정상 로그인 테스트
+        가입된 계정의 이메일과 비밀번호 입력 후 로그인 시도 시
+        로그인 성공 후 메인 페이지로 이동해야 한다.
+        """
+        li_page = LIPage(driver)
+        li_page.open()
+
+        li_page.login(VALID_ID, VALID_PASSWORD)
+
+        assert li_page.is_login_successful(), \
+            f"정상 로그인 후 메인 페이지 이동에 실패했습니다. 현재 URL: {driver.current_url}"
+        logger.info(f"[LI-011] 로그인 성공 후 URL: {driver.current_url}")

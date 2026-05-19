@@ -1,2 +1,4 @@
 .env
 README2.md
+**/__pycache__/
+tests/ui/allure-results/
