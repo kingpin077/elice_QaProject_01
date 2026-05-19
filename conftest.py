@@ -289,8 +289,8 @@ def pytest_runtest_makereport(item, call):
             )
             
             # 5. Jira 티켓 먼저 생성
-            issue_key = create_jira_bug_ticket(summary, description)
+            # issue_key = create_jira_bug_ticket(summary, description)
             
-            # 6. 티켓 생성이 성공했다면, 방금 찍어둔 스크린샷을 그 티켓에 바로 업로드
-            if issue_key:
-                attach_image_to_jira(issue_key, screenshot_bytes)
+            # # 6. 티켓 생성이 성공했다면, 방금 찍어둔 스크린샷을 그 티켓에 바로 업로드
+            # if issue_key:
+            #     attach_image_to_jira(issue_key, screenshot_bytes)

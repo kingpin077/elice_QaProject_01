@@ -4,6 +4,7 @@
 
 from selenium.webdriver.common.by import By
 from selenium.webdriver.support import expected_conditions as EC
+from selenium.common.exceptions import NoSuchElementException
 from .base_page import BasePage
 
 class ChatPage(BasePage):
@@ -16,6 +17,14 @@ class ChatPage(BasePage):
     
     # AI 응답 관련 Locators
     AI_MESSAGE_CONTENT = (By.CSS_SELECTOR, "div.elice-aichat__markdown[data-status='complete']") # AI의 답변 텍스트 박스
+
+    # 사이드바 검색 버튼
+    SIDEBAR_MENU_BUTTON = (
+        By.CSS_SELECTOR,
+        "div[role='button'].MuiListItemButton-root"
+    )
+
+    
 
     def __init__(self, driver):
         super().__init__(driver)
@@ -35,3 +44,7 @@ class ChatPage(BasePage):
         
         # 텍스트 반환
         return response_element.text
+    
+    def click_search_button(self):
+        """사이드바에 '검색' 버튼을 클릭합니다."""
+        self.click(self.SIDEBAR_MENU_BUTTON)
