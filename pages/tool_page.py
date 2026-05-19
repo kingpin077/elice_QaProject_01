@@ -25,10 +25,6 @@ class ToolPage(BasePage):
         """사이드바 '도구' 버튼 클릭으로 도구 목록 페이지 진입"""
         self.click(self.SIDEBAR_TOOLS_BTN)
 
-    def click_tool_by_index(self, index):
-        """data-index로 도구 카드 클릭 (0~5)"""
-        self.click(self.TOOL_CARD(index))
-
     def is_tools_page_loaded(self):
         """도구 목록 페이지 로드 여부 확인"""
         try:
@@ -36,4 +32,9 @@ class ToolPage(BasePage):
             return element.text == "도구 목록"
         except TimeoutException:
             return False
+
+    def click_tool_by_index(self, index):
+        """data-index로 도구 카드 클릭 (0~5)"""
+        self.click(self.TOOL_CARD(index))
+
 
