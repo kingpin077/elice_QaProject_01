@@ -323,3 +323,4 @@ class TestSignup:
             f"[BUG] 500자 초과 이름 입력 시 길이 안내 메시지가 아닌 서버 오류 발생. 실제 메시지: {actual_msg}"
         logger.info(f"[SI-012] 이름 길이 초과 메시지: {actual_msg}")
 
+
