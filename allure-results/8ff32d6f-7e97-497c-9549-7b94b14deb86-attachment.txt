@@ -1,0 +1,2 @@
+[32mINFO    [0m test_fa:test_fa.py:84 [SI-003] 케이스 1 오류 메시지: 이메일 주소가 올바르지 않습니다.
+[32mINFO    [0m test_fa:test_fa.py:92 [SI-003] 케이스 2 공백 제거 후 값: 'qa_testuser@mailtest.com'

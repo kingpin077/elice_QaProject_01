@@ -11,7 +11,7 @@ logger = logging.getLogger(__name__)
 # --- 테스트 공통 데이터 ------------------------------------------------------------
 VALID_EMAIL    = "qa_testuser@mailtest.com"   # 실제 가입되지 않은 테스트용 이메일
 VALID_PASSWORD = "Test123!@#"                 # 유효한 비밀번호 (8자 이상, 영문+숫자+특수문자)
-VALID_NAME     = "테스트유저"
+VALID_NAME     = "테스트유저"                 # 이름 필드 정상 입력
 
 
 class TestSignup:

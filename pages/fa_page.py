@@ -61,8 +61,7 @@ class FAPage(BasePage):
     def clear_field_with_keyboard(self, locator):
         """키보드로 필드 전체 삭제 (React 이벤트 트리거용)"""
         element = self.wait.until(EC.visibility_of_element_located(locator))
-        element.send_keys(Keys.CONTROL + 'a')
-        element.send_keys(Keys.BACK_SPACE)    
+        element.send_keys(Keys.CONTROL + 'a', Keys.BACK_SPACE)  
 
     # --- 약관 동의 액션 -------------------------------------------------
     def check_all_terms(self):
@@ -159,7 +158,7 @@ class FAPage(BasePage):
 
     
     def get_alert_message(self):
-        """서버 오류 알림 메시지 반환"""
+        """get_all_error_messages외의 오류 알림 메시지 반환"""
         element = self.wait.until(EC.visibility_of_element_located(self.ALERT_MESSAGE))
         return element.text
 
@@ -175,6 +174,6 @@ class FAPage(BasePage):
         return tooltip.text
 
     def get_field_validation_message(self, locator):
-        """브라우저 기본 유효성 검사 메시지 반환 (HTML5 native validation)"""
+        """토스트 메세지 반환"""
         element = self.driver.find_element(*locator)
         return self.driver.execute_script("return arguments[0].validationMessage;", element)
