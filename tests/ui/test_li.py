@@ -31,7 +31,7 @@ class TestLogin:
 
         msg = li_page.get_field_validation_message(li_page.LOGIN_ID_INPUT)
         assert len(msg) > 0, \
-            f"ID 미입력 토스트 메시지가 출력되지 않았습니다. 실제: {msg}"
+            f"[BUG] ID 미입력 토스트 메시지가 출력되지 않았습니다. 실제: {msg}"
         logger.info(f"[LI-001] ID 미입력 토스트 메시지: {msg}")
 
     # ---------------------------------------------------------------------------------
@@ -49,7 +49,7 @@ class TestLogin:
 
         msg = li_page.get_field_validation_message(li_page.PASSWORD_INPUT)
         assert len(msg) > 0, \
-            f"비밀번호 미입력 토스트 메시지가 출력되지 않았습니다. 실제: {msg}"
+            f"[BUG] 비밀번호 미입력 토스트 메시지가 출력되지 않았습니다. 실제: {msg}"
         logger.info(f"[LI-002] 비밀번호 미입력 토스트 메시지: {msg}")
 
     # ---------------------------------------------------------------------------------
@@ -66,7 +66,7 @@ class TestLogin:
 
         msg = li_page.get_field_validation_message(li_page.LOGIN_ID_INPUT)
         assert "작성하세요" in msg or len(msg) > 0, \
-            f"빈칸 로그인 시도 토스트 메시지가 출력되지 않았습니다. 실제: {msg}"
+            f"[BUG] 빈칸 로그인 시도 토스트 메시지가 출력되지 않았습니다. 실제: {msg}"
         logger.info(f"[LI-003] 빈칸 토스트 메시지: {msg}")
 
     # ---------------------------------------------------------------------------------
@@ -96,7 +96,7 @@ class TestLogin:
         li_page.click_login()
         msg = li_page.get_field_validation_message(li_page.LOGIN_ID_INPUT)
         assert len(msg) > 0, \
-            f"'.' 미포함 이메일 토스트 메시지가 출력되지 않았습니다. 실제: {msg}"
+            f"'.' [BUG] 미포함 이메일 토스트 메시지가 출력되지 않았습니다. 실제: {msg}"
         logger.info(f"[LI-004] 케이스 2 메시지: {msg}")
 
         # 케이스 3: 잘못된 형식 → p.Mui-error '잘못된 이메일 형식입니다.'
@@ -106,7 +106,7 @@ class TestLogin:
         li_page.click_login()
         error_msg = li_page.get_error_message()
         assert "잘못된 이메일" in error_msg, \
-            f"잘못된 이메일 형식 오류 메시지가 출력되지 않았습니다. 실제: {error_msg}"
+            f"[BUG] 잘못된 이메일 형식 오류 메시지가 출력되지 않았습니다. 실제: {error_msg}"
         logger.info(f"[LI-004] 케이스 3 오류 메시지: {error_msg}")
 
     # ---------------------------------------------------------------------------------
@@ -125,7 +125,7 @@ class TestLogin:
 
         error_messages = li_page.wait_for_error_containing("일치하지 않")
         assert any("일치하지 않" in msg for msg in error_messages), \
-            f"미가입 이메일 오류 메시지가 출력되지 않았습니다. 실제: {error_messages}"
+            f"[BUG] 미가입 이메일 오류 메시지가 출력되지 않았습니다. 실제: {error_messages}"
         logger.info(f"[LI-005] 오류 메시지: {error_messages}")
 
     # ---------------------------------------------------------------------------------
@@ -144,7 +144,7 @@ class TestLogin:
 
         error_messages = li_page.wait_for_error_containing("8자리")
         assert any("8자리" in msg for msg in error_messages), \
-            f"비밀번호 길이 오류 메시지가 출력되지 않았습니다. 실제: {error_messages}"
+            f"[BUG] 비밀번호 길이 오류 메시지가 출력되지 않았습니다. 실제: {error_messages}"
         logger.info(f"[LI-006] 오류 메시지: {error_messages}")
 
     # ---------------------------------------------------------------------------------
@@ -163,7 +163,7 @@ class TestLogin:
 
         error_messages = li_page.wait_for_error_containing("일치하지 않")
         assert any("일치하지 않" in msg for msg in error_messages), \
-            f"틀린 비밀번호 오류 메시지가 출력되지 않았습니다. 실제: {error_messages}"
+            f"[BUG] 틀린 비밀번호 오류 메시지가 출력되지 않았습니다. 실제: {error_messages}"
         logger.info(f"[LI-007] 오류 메시지: {error_messages}")
 
     # ---------------------------------------------------------------------------------
@@ -180,13 +180,13 @@ class TestLogin:
 
         # 기본 상태: 비밀번호 가림 확인
         assert li_page.get_password_input_type() == "password", \
-            "기본 상태에서 비밀번호가 가려지지 않았습니다."
+            "[BUG] 기본 상태에서 비밀번호가 가려지지 않았습니다."
         logger.info("[LI-008] 기본 상태: 비밀번호 가림 확인")
 
         # 눈 아이콘 클릭 → 비밀번호 노출
         li_page.toggle_password_visibility()
         assert li_page.get_password_input_type() == "text", \
-            "눈 아이콘 클릭 후 비밀번호가 노출되지 않았습니다."
+            "[BUG] 눈 아이콘 클릭 후 비밀번호가 노출되지 않았습니다."
         logger.info("[LI-008] 눈 아이콘 클릭 후: 비밀번호 노출 확인")
 
     # ---------------------------------------------------------------------------------
@@ -205,7 +205,7 @@ class TestLogin:
 
         error_messages = li_page.wait_for_error_containing("일치하지 않")
         assert any("일치하지 않" in msg for msg in error_messages), \
-            f"대소문자 오류 메시지가 출력되지 않았습니다. 실제: {error_messages}"
+            f"[BUG] 대소문자 오류 메시지가 출력되지 않았습니다. 실제: {error_messages}"
         logger.info(f"[LI-009] 오류 메시지: {error_messages}")
 
     # ---------------------------------------------------------------------------------
@@ -213,8 +213,7 @@ class TestLogin:
         """
         [LI-010] 비밀번호 연속 오타 테스트
         틀린 비밀번호로 여러 번 로그인 시도 시
-        일정 횟수 초과 후 로그인 제한 메시지가 출력되어야 한다.
-        ⚠️ 주의: 실제 계정이 잠길 수 있으므로 테스트 전용 계정 사용 필요
+        일정 횟수 초과 후 로그인 제한 메시지(잠시 후에 시도하십시오)가 출력되어야 한다.
         """
         li_page = LIPage(driver)
 
@@ -227,8 +226,8 @@ class TestLogin:
 
         # 제한 메시지 확인 (⚠️ 실제 메시지 확인 후 수정 필요)
         error_messages = li_page.get_all_error_messages()
-        assert len(error_messages) > 0, \
-            f"로그인 시도 제한 메시지가 출력되지 않았습니다. 실제: {error_messages}"
+        assert any("잠시 후" in msg for msg in error_messages), \
+            f"[BUG] 로그인 시도 제한 메시지가 출력되지 않았습니다. 실제: {error_messages}"
         logger.info(f"[LI-010] 제한 메시지: {error_messages}")
 
     # ---------------------------------------------------------------------------------
@@ -244,5 +243,5 @@ class TestLogin:
         li_page.login(VALID_ID, VALID_PASSWORD)
 
         assert li_page.is_login_successful(), \
-            f"정상 로그인 후 메인 페이지 이동에 실패했습니다. 현재 URL: {driver.current_url}"
+            f"[BUG] 정상 로그인 후 메인 페이지 이동에 실패했습니다. 현재 URL: {driver.current_url}"
         logger.info(f"[LI-011] 로그인 성공 후 URL: {driver.current_url}")

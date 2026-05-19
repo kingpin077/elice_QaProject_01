@@ -1,5 +1,5 @@
 """
-로그인 페이지의 UI 요소와 액션을 정의한 Page Object Model 클래스.
+로그인 페이지의 UI 요소와 액션 클래스.
 """
 
 from selenium.webdriver.common.by import By
@@ -26,7 +26,7 @@ class LIPage(BasePage):
     PASSWORD_TOGGLE   = (By.CSS_SELECTOR, "[data-testid='VisibilityOffOutlinedIcon']") # 비밀번호 표시/숨김 토글 ⚠️ 확인 필요
 
     # --- 오류 메시지 Locators -------------------------------------------------
-    ERROR_MESSAGE = (By.CSS_SELECTOR, "p.Mui-error")  # 인라인 오류 메시지
+    ERROR_MESSAGE = (By.CLASS_NAME, "Mui-error")  # 인라인 오류 메시지
 
     def __init__(self, driver):
         super().__init__(driver)
