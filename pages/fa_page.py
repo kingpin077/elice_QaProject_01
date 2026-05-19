@@ -1,11 +1,12 @@
 """
-회원가입 페이지의 UI 요소와 액션을 정의한 Page Object Model 클래스.
+회원가입 페이지의 UI 요소와 액션을 정의한 클래스
 """
 
 from selenium.webdriver.common.by import By
 from selenium.webdriver.common.action_chains import ActionChains
 from selenium.webdriver.support import expected_conditions as EC
-from selenium.common.exceptions import TimeoutException
+from selenium.common.exceptions import TimeoutException, StaleElementReferenceException
+from selenium.webdriver.common.keys import Keys
 from .base_page import BasePage
 
 
@@ -25,17 +26,14 @@ class FAPage(BasePage):
 
     # --- 버튼 / 링크 Locators -------------------------------------------------
     CREATE_ACCOUNT_BUTTON  = (By.CSS_SELECTOR, "button[form='signup-form']") #회원가입 버튼
-    # VERIFY_GUARDIAN_BUTTON = (By.XPATH, "//button[contains(text(), '보호자 인증하기')]")
     LOGIN_LINK             = (By.CSS_SELECTOR, "a[href*='/accounts/signin']")  # 로그인 링크
 
     # --- 약관 동의 Locators -------------------------------------------------
-    ALL_CHECKBOXES  = (By.CSS_SELECTOR, "input[type='checkbox']") #약관
-    # AGE_CHECKBOX    = (By.CSS_SELECTOR, "input.PrivateSwitchBase-input:last-of-type")
-    # AGE_EXPAND_BUTTON = (By.CSS_SELECTOR, "[data-testid='chevron-downIcon']")  
+    ALL_CHECKBOXES  = (By.CSS_SELECTOR, "input[type='checkbox']") #약관 
 
     # --- 오류 메시지 / 툴팁 Locators -------------------------------------------------
     ERROR_MESSAGE        = (By.CSS_SELECTOR, "p.Mui-error")           #오류 메세지
-    PASSWORD_INFO_ICON   = (By.CSS_SELECTOR, "[data-testid='circle-infoIcon']") #비밀번호 마스킹 아이콘
+    PASSWORD_INFO_ICON   = (By.CSS_SELECTOR, "[data-testid='circle-infoIcon']") #비밀번호 특수문자 가이드 ⓘ 아이콘
     TOOLTIP_BOX          = (By.CSS_SELECTOR, "div[role='tooltip']")          #비밀번호 툴팁
     ALERT_MESSAGE = (By.CSS_SELECTOR, "span[role='alert']") #알람 메세지
 
@@ -62,7 +60,6 @@ class FAPage(BasePage):
 
     def clear_field_with_keyboard(self, locator):
         """키보드로 필드 전체 삭제 (React 이벤트 트리거용)"""
-        from selenium.webdriver.common.keys import Keys
         element = self.wait.until(EC.visibility_of_element_located(locator))
         element.send_keys(Keys.CONTROL + 'a')
         element.send_keys(Keys.BACK_SPACE)    
@@ -97,9 +94,14 @@ class FAPage(BasePage):
 
     # --- 상태 확인 (검증용) -------------------------------------------------
     def get_error_message(self):
-        """오류 메시지 텍스트 반환"""
-        element = self.wait.until(EC.visibility_of_element_located(self.ERROR_MESSAGE))
-        return element.text
+        """오류 메시지 텍스트 반환 (첫 번째 에러)"""
+        for _ in range(3):  # 최대 3번 재시도
+            try:
+                element = self.wait.until(EC.visibility_of_element_located(self.ERROR_MESSAGE))
+                return element.text
+            except StaleElementReferenceException:
+                continue
+        raise StaleElementReferenceException("오류 메시지 요소를 가져오는데 실패했습니다.")
 
     def get_email_input_value(self):
         """이메일 입력란의 현재 값 반환 (공백 제거·대소문자 변환 확인용)"""
@@ -141,6 +143,20 @@ class FAPage(BasePage):
             )
         )
         return self.get_all_error_messages()
+    
+        # import time
+        #     timeout = 10
+        #     start_time = time.time()
+
+        #     while time.time() - start_time < timeout:
+        #         elements = self.driver.find_elements(*self.ERROR_MESSAGE)
+        #         for el in elements:
+        #             if expected_text in el.text:
+        #                 return self.get_all_error_messages()
+        #         time.sleep(0.5)
+
+        #     raise TimeoutException(f"'{expected_text}' 오류 메시지가 {timeout}초 내에 나타나지 않았습니다.")
+
     
     def get_alert_message(self):
         """서버 오류 알림 메시지 반환"""

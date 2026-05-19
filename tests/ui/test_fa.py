@@ -38,7 +38,7 @@ class TestSignup:
 
         error_msg = fa_page.get_error_message()
         assert "올바르지 않" in error_msg , \
-            f"예상 오류 메시지가 출력되지 않았습니다. 실제 메시지: {error_msg}"
+            f"[BUG] 예상 오류 메시지가 출력되지 않았습니다. 실제 메시지: {error_msg}"
         logger.info(f"[SI-001] 출력된 오류 메시지: {error_msg}")
 
     # ---------------------------------------------------------------------------------
@@ -53,12 +53,12 @@ class TestSignup:
         fa_page.click_FA_button()
 
         fa_page.enter_email("qa5team2-01@elicer.com")
-        fa_page.enter_name("")
+        fa_page.enter_name("") #다른 필드 클릭으로 오류 메세지 불러오기
         
 
         error_messages = fa_page.wait_for_error_containing("이미 가입")
         assert any("이미 가입" in msg for msg in error_messages), \
-            f"중복 이메일 오류 메시지가 출력되지 않았습니다. 실제 메시지: {error_messages}"
+            f"[BUG] 중복 이메일 오류 메시지가 출력되지 않았습니다. 실제 메시지: {error_messages}"
         logger.info(f"[SI-002] 출력된 오류 메시지 목록: {error_messages}")
 
     # ---------------------------------------------------------------------------------
@@ -88,7 +88,7 @@ class TestSignup:
         fa_page.enter_email("  qa_testuser@mailtest.com  ")
         actual_value = fa_page.get_email_input_value()
         assert actual_value == actual_value.strip(), \
-            f"이메일 앞뒤 공백이 자동으로 제거되지 않았습니다. 실제 값: '{actual_value}'"
+            f"[BUG] 이메일 앞뒤 공백이 자동으로 제거되지 않았습니다. 실제 값: '{actual_value}'"
         logger.info(f"[SI-003] 케이스 2 공백 제거 후 값: '{actual_value}'")
 
     # ---------------------------------------------------------------------------------
@@ -108,7 +108,7 @@ class TestSignup:
         fa_page.click_create_account()
         msg = fa_page.get_field_validation_message(fa_page.EMAIL_INPUT)
         assert "작성하세요" in msg or len(msg) > 0, \
-            f"이메일 미입력 유효성 메시지가 없습니다. 실제: {msg}"
+            f"[BUG] 이메일 미입력 메시지가 없습니다. 실제: {msg}"
         logger.info(f"[SI-004] 이메일 미입력 메시지: {msg}")
 
         fa_page.open()
@@ -119,7 +119,7 @@ class TestSignup:
         fa_page.click_create_account()
         msg = fa_page.get_field_validation_message(fa_page.PASSWORD_INPUT)
         assert "작성하세요" in msg or len(msg) > 0, \
-            f"비밀번호 미입력 유효성 메시지가 없습니다. 실제: {msg}"
+            f"[BUG] 비밀번호 미입력 메시지가 없습니다. 실제: {msg}"
         logger.info(f"[SI-004] 비밀번호 미입력 메시지: {msg}")
 
         fa_page.open()
@@ -130,7 +130,7 @@ class TestSignup:
         fa_page.click_create_account()
         msg = fa_page.get_field_validation_message(fa_page.NAME_INPUT)
         assert "작성하세요" in msg or len(msg) > 0, \
-            f"이름 미입력 유효성 메시지가 없습니다. 실제: {msg}"
+            f"[BUG] 이름 미입력 메시지가 없습니다. 실제: {msg}"
         logger.info(f"[SI-004] 이름 미입력 메시지: {msg}")
 
     # ---------------------------------------------------------------------------------
@@ -154,7 +154,7 @@ class TestSignup:
             fa_page.click_create_account()
             error_msg = fa_page.get_error_message()
             assert error_msg and len(error_msg.strip()) > 0, \
-                "유효하지 않은 비밀번호 입력 시 오류 메시지가 출력되지 않았습니다."
+                "[BUG] 유효하지 않은 비밀번호 입력 시 오류 메시지가 출력되지 않았습니다."
             logger.info(f"[SI-005] 오류 메시지: {error_msg}")
         else:
             logger.info("[SI-005] 가입 버튼이 비활성화 상태입니다. (정상)")
@@ -175,7 +175,7 @@ class TestSignup:
 
         # 약관 미동의 상태에서 버튼 비활성화 여부
         is_enabled = fa_page.is_create_account_button_enabled()
-        assert not is_enabled, "약관 미동의 상태에서 [회원 가입] 버튼이 활성화되어 있습니다."
+        assert not is_enabled, "[BUG] 약관 미동의 상태에서 [회원가입] 버튼이 활성화되어 있습니다."
         logger.info("[SI-006] 약관 미동의 시 가입 버튼 비활성화 확인 (정상)")
 
     # ---------------------------------------------------------------------------------
@@ -198,7 +198,7 @@ class TestSignup:
 
         button_text = fa_page.get_submit_button_text()
         assert button_text == "보호자 인증하기", \
-            f"14세 미만 선택 시 버튼 텍스트가 변경되지 않았습니다. 실제 텍스트: {button_text}"
+            f"[BUG] 14세 미만 선택 시 버튼 텍스트가 변경되지 않았습니다. 실제 텍스트: {button_text}"
         logger.info(f"[SI-007] 버튼 텍스트 변경 확인: {button_text}")
 
     # ---------------------------------------------------------------------------------
@@ -216,7 +216,7 @@ class TestSignup:
 
         tooltip_text = fa_page.get_tooltip_text()
         assert tooltip_text and len(tooltip_text.strip()) > 0, \
-            "툴팁 박스가 노출되지 않았거나 내용이 비어있습니다."
+            "[BUG] 툴팁 박스가 노출되지 않았거나 내용이 비어있습니다."
         logger.info(f"[SI-008] 툴팁 내용: {tooltip_text}")
 
     # ---------------------------------------------------------------------------------
@@ -238,7 +238,7 @@ class TestSignup:
 
         error_messages = fa_page.wait_for_error_containing("이름")
         assert any("이름" in msg for msg in error_messages), \
-            f"이름 미입력 오류 메시지가 출력되지 않았습니다. 실제 메시지: {error_messages}"
+            f"[BUG] 이름 미입력 오류 메시지가 출력되지 않았습니다. 실제 메시지: {error_messages}"
         logger.info(f"[SI-009] 출력된 오류 메시지 목록: {error_messages}")
 
     # ---------------------------------------------------------------------------------
@@ -255,7 +255,7 @@ class TestSignup:
 
         actual_value = fa_page.get_email_input_value()
         assert actual_value == actual_value.lower(), \
-            f"이메일이 소문자로 변환되지 않았습니다. 실제 값: {actual_value}"
+            f"[BUG] 이메일이 소문자로 변환되지 않았습니다. 실제 값: {actual_value}"
         logger.info(f"[SI-010] 변환된 이메일 값: {actual_value}")
 
     # ---------------------------------------------------------------------------------
@@ -271,7 +271,7 @@ class TestSignup:
         fa_page.click_login_link()
 
         assert fa_page.is_on_login_page(), \
-            f"로그인 링크 클릭 후 로그인 페이지로 이동하지 않았습니다. 현재 URL: {driver.current_url}"
+            f"[BUG] 로그인 링크 클릭 후 로그인 페이지로 이동하지 않았습니다. 현재 URL: {driver.current_url}"
         logger.info(f"[SI-011] 이동된 URL: {driver.current_url}")
 
     # ---------------------------------------------------------------------------------
