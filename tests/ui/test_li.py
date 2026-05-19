@@ -104,10 +104,10 @@ class TestLogin:
         li_page.enter_id("test@invalid")
         li_page.enter_password(VALID_PASSWORD)
         li_page.click_login()
-        error_msg = li_page.get_error_message()
-        assert "잘못된 이메일" in error_msg, \
-            f"[BUG] 잘못된 이메일 형식 오류 메시지가 출력되지 않았습니다. 실제: {error_msg}"
-        logger.info(f"[LI-004] 케이스 3 오류 메시지: {error_msg}")
+        error_messages = li_page.wait_for_error_containing("잘못된 이메일")
+        assert any("잘못된 이메일" in msg for msg in error_messages), \
+            f"[BUG] 잘못된 이메일 형식 오류 메시지가 출력되지 않았습니다. 실제: {error_messages}"
+        logger.info(f"[LI-004] 케이스 3 오류 메시지: {error_messages}")
 
     # ---------------------------------------------------------------------------------
     def test_LI_005_unregistered_email(self, driver):
@@ -217,14 +217,14 @@ class TestLogin:
         """
         li_page = LIPage(driver)
 
-        for attempt in range(5):
+        for attempt in range(5): #횟수 정하기
             li_page.open()
             li_page.enter_id(VALID_ID)
             li_page.enter_password(f"WrongPassword{attempt}!1")
             li_page.click_login()
             logger.info(f"[LI-010] {attempt + 1}회 로그인 시도")
 
-        # 제한 메시지 확인 (⚠️ 실제 메시지 확인 후 수정 필요)
+        
         error_messages = li_page.get_all_error_messages()
         assert any("잠시 후" in msg for msg in error_messages), \
             f"[BUG] 로그인 시도 제한 메시지가 출력되지 않았습니다. 실제: {error_messages}"
