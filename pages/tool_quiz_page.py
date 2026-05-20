@@ -14,9 +14,9 @@ from .tool_page import ToolPage
 class ToolQuizPage(BasePage):
     """퀴즈 생성 도구 페이지 조작 클래스"""
     TOOL_INDEX = 4
-
     # Locators (실제 HTML 기반)
     BREADCRUMB_TOOLS   = (By.CSS_SELECTOR, "a[href='/ai-helpy-chat/tools']")
+    DROPDOWN_LISTBOX   = (By.CSS_SELECTOR, "[role='listbox']")
     TYPE_COMBOBOX      = (By.ID, "mui-component-select-quiz_configs.0.option_type")
     DIFFICULTY_COMBOBOX = (By.ID, "mui-component-select-quiz_configs.0.difficulty")
     TOPIC_INPUT        = (By.CSS_SELECTOR, "textarea[name='content']")
@@ -36,33 +36,45 @@ class ToolQuizPage(BasePage):
         tool_page = ToolPage(self.driver, self.base_url)
         tool_page.open()
         tool_page.click_tool_by_index(self.TOOL_INDEX)
+        self.wait.until(EC.visibility_of_element_located(self.TYPE_COMBOBOX))
 
     def click_breadcrumb_tools(self):
         """브레드크럼 '도구 목록' 클릭 → 목록 페이지로 이동"""
         self.click(self.BREADCRUMB_TOOLS)
 
     def select_type(self, type_text):
-        """유형 드롭다운에서 항목 선택"""
+        """유형 드롭다운에서 항목 선택 후 드롭다운 닫힘 대기"""
         self.click(self.TYPE_COMBOBOX)
         option = (By.XPATH, f"//li[@role='option' and contains(normalize-space(), '{type_text}')]")
         self.click(option)
+        self.wait.until(EC.invisibility_of_element_located(self.DROPDOWN_LISTBOX))
 
     def select_difficulty(self, difficulty_text):
-        """난이도 드롭다운에서 항목 선택"""
+        """난이도 드롭다운에서 항목 선택 후 드롭다운 닫힘 대기"""
         self.click(self.DIFFICULTY_COMBOBOX)
         option = (By.XPATH, f"//li[@role='option' and contains(normalize-space(), '{difficulty_text}')]")
         self.click(option)
+        self.wait.until(EC.invisibility_of_element_located(self.DROPDOWN_LISTBOX))
 
     def enter_topic(self, topic_text):
         """주제 입력창에 텍스트 입력"""
         self.enter_text(self.TOPIC_INPUT, topic_text)
 
     def clear_topic(self):
-        """주제 입력창을 비움 (Ctrl+A → Delete로 React 상태 트리거)"""
+        """주제 입력창을 비움 후 빈 상태 대기"""
         element = self.wait.until(EC.visibility_of_element_located(self.TOPIC_INPUT))
         element.click()
         element.send_keys(Keys.CONTROL, 'a')
         element.send_keys(Keys.DELETE)
+        self.wait.until(lambda d: d.find_element(*self.TOPIC_INPUT).get_attribute('value') == '')
+
+    def wait_for_button_enabled(self):
+        """생성 버튼이 활성화될 때까지 대기"""
+        self.wait.until(lambda d: d.find_element(*self.GENERATE_BTN).is_enabled())
+
+    def wait_for_button_disabled(self):
+        """생성 버튼이 비활성화될 때까지 대기"""
+        self.wait.until(lambda d: not d.find_element(*self.GENERATE_BTN).is_enabled())
 
     def is_generate_button_enabled(self):
         """생성 버튼 활성화 여부 반환"""

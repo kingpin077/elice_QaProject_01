@@ -5,8 +5,6 @@ TQ-001 ~ TQ-008
 """
 
 import os
-import time
-import pytest
 import allure
 import logging
 from pages.tool_page import ToolPage
@@ -15,7 +13,7 @@ from pages.tool_quiz_page import ToolQuizPage
 logger = logging.getLogger(__name__)
 
 FIXED_TOPIC = "조선시대 정치 제도"
-SCREENSHOT_DIR = os.path.join(os.path.dirname(__file__), "..", "..", "screenshots", "Test_Question")
+SCREENSHOT_DIR = os.path.join(os.path.dirname(__file__), "..", "..", "screenshots", "Test_Quiz")
 
 
 def save_screenshot(screenshot_bytes, filename):
@@ -42,10 +40,8 @@ class TestToolBreadcrumb:
         tool_page = ToolPage(logged_in_driver, base_url)
 
         quiz_page.open()
-        time.sleep(3)
 
         quiz_page.click_breadcrumb_tools()
-        time.sleep(3)
 
         assert tool_page.is_tools_page_loaded(), \
             "브레드크럼 클릭 후 도구 목록 페이지로 이동되지 않았습니다."
@@ -434,30 +430,28 @@ class TestToolButtonState:
         quiz_page = ToolQuizPage(logged_in_driver, base_url)
 
         quiz_page.open()
-        time.sleep(3)
 
         quiz_page.clear_topic()
-        time.sleep(3)
+        quiz_page.wait_for_button_disabled()
 
         assert not quiz_page.is_generate_button_enabled(), \
             "[실패] 초기 상태(빈 폼)에서 [생성] 버튼이 활성화되어 있습니다."
         logger.info("Step 2 통과: 초기 상태에서 [생성] 버튼 비활성화 확인")
-        time.sleep(3)
 
         quiz_page.select_type("주관식")
-        time.sleep(3)
+        quiz_page.wait_for_button_disabled()
         assert not quiz_page.is_generate_button_enabled(), \
             "[실패] [유형]만 선택한 상태에서 [생성] 버튼이 활성화되어 있습니다."
         logger.info("Step 3 통과: [유형]만 선택한 상태에서 [생성] 버튼 비활성화 확인")
 
         quiz_page.select_difficulty("상")
-        time.sleep(3)
+        quiz_page.wait_for_button_disabled()
         assert not quiz_page.is_generate_button_enabled(), \
             "[실패] [유형]+[난이도]만 선택한 상태에서 [생성] 버튼이 활성화되어 있습니다."
         logger.info("Step 4 통과: [유형]+[난이도] 선택 상태에서 [생성] 버튼 비활성화 확인")
 
         quiz_page.enter_topic("소프트웨어 QA의 기본 개념")
-        time.sleep(3)
+        quiz_page.wait_for_button_enabled()
         assert quiz_page.is_generate_button_enabled(), \
             "[실패] 모든 항목을 입력했으나 [생성] 버튼이 비활성화 상태입니다."
         logger.info("Step 5 통과: 모든 항목 입력 후 [생성] 버튼 활성화 확인")
