@@ -4,6 +4,7 @@
 
 import logging
 from pages.li_page import LIPage
+from selenium.webdriver.support import expected_conditions as EC
 
 logger = logging.getLogger(__name__)
 
@@ -73,41 +74,84 @@ class TestLogin:
     def test_LI_004_invalid_email_format(self, driver):
         """
         [LI-004] 로그인 이메일 유효성 검사
-        케이스 1: '@' 없는 문자 입력 → 브라우저 토스트 메시지 출력
-        케이스 2: '.' 없는 문자 입력 → 브라우저 토스트 메시지 출력
-        케이스 3: 잘못된 형식 입력 → '잘못된 이메일 형식입니다.' 오류 메시지 출력
+        이메일 형식이 완성되지 않는 동안 실시간으로 오류 메시지가 출력되어야 한다.
         """
         li_page = LIPage(driver)
 
-        # 케이스 1: '@' 없는 입력 → 브라우저 native 토스트
+        # -- 케이스 1: 실시간 검증 (단계별 타이핑) --------------------------
+        li_page.open()
+        email_field = li_page.wait.until(EC.visibility_of_element_located(li_page.LOGIN_ID_INPUT))
+
+        # 1단계: @ 앞 파트만 입력 (미완성)
+        email_field.send_keys("test.123")
+        li_page.click(li_page.PASSWORD_INPUT)  # blur 유도
+        error_messages = li_page.wait_for_error_containing("잘못된 이메일")
+        assert any("잘못된 이메일" in msg for msg in error_messages), \
+            f"[BUG] 로컬 파트만 입력 시 오류 메시지가 출력되지 않았습니다. 실제: {error_messages}"
+        logger.info(f"[LI-004] 1단계 오류 메시지: {error_messages}")
+
+        # 2단계: @ 추가 (미완성)
+        email_field.send_keys("@")
+        error_messages = li_page.get_all_error_messages()
+        assert any("잘못된 이메일" in msg for msg in error_messages), \
+            f"[BUG] '@' 입력 후에도 오류 메시지가 유지되어야 합니다. 실제: {error_messages}"
+        logger.info(f"[LI-004] 2단계 오류 메시지: {error_messages}")
+
+        # 3단계: . 없는 도메인 추가 (미완성)
+        email_field.send_keys("example")
+        error_messages = li_page.get_all_error_messages()
+        assert any("잘못된 이메일" in msg for msg in error_messages), \
+            f"[BUG] 도메인 입력 후에도 오류 메시지가 유지되어야 합니다. 실제: {error_messages}"
+        logger.info(f"[LI-004] 3단계 오류 메시지: {error_messages}")
+
+        # 4단계: 완성된 이메일 → 오류 메시지 사라져야 함
+        email_field.send_keys(".com")
+        import time
+        time.sleep(0.5)
+        error_elements = driver.find_elements(*li_page.ERROR_MESSAGE)
+        assert len(error_elements) == 0, \
+            "[BUG] 완성된 이메일(xxx@xxx.xxx) 입력 후 오류 메시지가 사라지지 않았습니다."
+        logger.info("[LI-004] 4단계 케이스 1: xxx@xxx.xxx 형식 오류 메시지 정상 제거")
+
+        # 4단계 케이스 2: xxx@xxx.xx.xx 형식
+        li_page.open()
+        email_field = li_page.wait.until(EC.visibility_of_element_located(li_page.LOGIN_ID_INPUT))
+        email_field.send_keys("test.user@mail.co.kr")
+        time.sleep(0.5)
+        error_elements = driver.find_elements(*li_page.ERROR_MESSAGE)
+        assert len(error_elements) == 0, \
+            "[BUG] 완성된 이메일(xxx@xxx.xx.xx) 입력 후 오류 메시지가 사라지지 않았습니다."
+        logger.info("[LI-004] 4단계 케이스 2: xxx@xxx.xx.xx 형식 오류 메시지 정상 제거")
+
+        # -- 케이스 2: '@' 없는 입력 → 토스트 메세지 확인 -------------------
         li_page.open()
         li_page.enter_id("invalidemail")
         li_page.enter_password(VALID_PASSWORD)
         li_page.click_login()
         msg = li_page.get_field_validation_message(li_page.LOGIN_ID_INPUT)
-        assert "@" in msg or len(msg) > 0, \
-            f"'@' 미포함 이메일 토스트 메시지가 출력되지 않았습니다. 실제: {msg}"
-        logger.info(f"[LI-004] 케이스 1 메시지: {msg}")
+        assert "@" in msg, \
+            f"[BUG] '@' 미포함 입력 시 토스트 메시지가 출력되지 않았습니다. 실제: {msg}"
+        logger.info(f"[LI-004] 케이스 2 토스트 메시지: {msg}")
 
-        # 케이스 2: '@' 뒤 도메인 없는 입력 → 브라우저 native 토스트
+        # -- 케이스 3: '@' 앞부분 없는 입력 → 토스트 메세지 확인 ------------
+        li_page.open()
+        li_page.enter_id("@example.com")
+        li_page.enter_password(VALID_PASSWORD)
+        li_page.click_login()
+        msg = li_page.get_field_validation_message(li_page.LOGIN_ID_INPUT)
+        assert "앞" in msg, \
+            f"[BUG] '@' 앞부분 미입력 시 토스트 메시지가 출력되지 않았습니다. 실제: {msg}"
+        logger.info(f"[LI-004] 케이스 3 토스트 메시지: {msg}")
+
+        # -- 케이스 4: '@' 뒷부분 없는 입력 → 토스트 메세지 확인 ---------
         li_page.open()
         li_page.enter_id("test@")
         li_page.enter_password(VALID_PASSWORD)
         li_page.click_login()
         msg = li_page.get_field_validation_message(li_page.LOGIN_ID_INPUT)
-        assert len(msg) > 0, \
-            f"'.' [BUG] 미포함 이메일 토스트 메시지가 출력되지 않았습니다. 실제: {msg}"
-        logger.info(f"[LI-004] 케이스 2 메시지: {msg}")
-
-        # 케이스 3: 잘못된 형식 → p.Mui-error '잘못된 이메일 형식입니다.'
-        li_page.open()
-        li_page.enter_id("test@invalid")
-        li_page.enter_password(VALID_PASSWORD)
-        li_page.click_login()
-        error_messages = li_page.wait_for_error_containing("잘못된 이메일")
-        assert any("잘못된 이메일" in msg for msg in error_messages), \
-            f"[BUG] 잘못된 이메일 형식 오류 메시지가 출력되지 않았습니다. 실제: {error_messages}"
-        logger.info(f"[LI-004] 케이스 3 오류 메시지: {error_messages}")
+        assert "뒷" in msg, \
+            f"[BUG] '@' 뒷부분 미입력 시 토스트 메시지가 출력되지 않았습니다. 실제: {msg}"
+        logger.info(f"[LI-004] 케이스 4 토스트 메시지: {msg}")
 
     # ---------------------------------------------------------------------------------
     def test_LI_005_unregistered_email(self, driver):
@@ -150,8 +194,8 @@ class TestLogin:
     # ---------------------------------------------------------------------------------
     def test_LI_007_wrong_password(self, driver):
         """
-        [LI-007] 틀린 비밀번호 입력
-        가입된 계정에 틀린 비밀번호 입력 시
+        [LI-007] 가입한 계정과 다른비밀번호 입력
+        가입된 계정에 다른 비밀번호 입력 시
         '이메일 또는 비밀번호가 일치하지 않습니다.' 오류 메시지가 출력되어야 한다.
         """
         li_page = LIPage(driver)
