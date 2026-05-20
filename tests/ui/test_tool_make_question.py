@@ -1,13 +1,4 @@
 # -*- coding: utf-8 -*-
-"""
-퀴즈 생성 도구의 난이도별 문제 생성 결과 검증 테스트 (TQ-005 ~ TQ-007).
-
-사전 조건:
-- 사용자가 로그인된 상태여야 한다.
-- 퀴즈 생성 페이지에 접근 가능한 상태여야 한다.
-- 유형은 각 클래스별로 고정, 난이도만 변경하며 테스트한다.
-"""
-
 import os
 import allure
 import logging
@@ -16,7 +7,7 @@ from pages.tool_question_page import ToolQuestionPage
 logger = logging.getLogger(__name__)
 
 FIXED_TOPIC = "조선시대 정치 제도"
-SCREENSHOT_DIR = os.path.join(os.path.dirname(__file__), "..", "..", "screenshots")
+SCREENSHOT_DIR = os.path.join(os.path.dirname(__file__), "..", "..", "screenshots", "Test_Question")
 
 
 def save_screenshot(screenshot_bytes, filename):
@@ -29,15 +20,174 @@ def save_screenshot(screenshot_bytes, filename):
 
 
 # =========================================================
+# TQ-002: 객관식 (단일 선택) 기본 생성
+# =========================================================
+@allure.feature("도구 기능")
+@allure.story("퀴즈 생성 도구")
+class TestToolMakeQuizSingle:
+    """객관식(단일 선택) 유형으로 다양한 주제의 퀴즈 생성 결과 검증"""
+
+    QUIZ_TYPE  = "객관식 (단일 선택)"
+    DIFFICULTY = "중"
+    TOPICS = [
+        "조선시대 정치 제도",
+        "태양계 행성의 특징",
+        "소프트웨어 개발 방법론",
+    ]
+
+    @allure.title("[TQ-002] 객관식 퀴즈(단일 정답) 생성")
+    @allure.description("""
+    [테스트 목적]
+    객관식(단일 선택) 유형으로 서로 다른 주제를 3회 반복 생성했을 때
+    매 회 주제에 맞는 퀴즈가 정상 생성되는지 확인한다.
+
+    [예상 결과]
+    주제와 유형에 일치하는 문제가 나옴(객관식, 단일 정답)
+    """)
+    def test_tq002_single_choice_quiz_generation(self, logged_in_driver, base_url):
+        quiz_page = ToolQuestionPage(logged_in_driver, base_url)
+
+        with allure.step("퀴즈 생성 페이지 접속"):
+            quiz_page.open()
+
+        with allure.step(f"[유형] '{self.QUIZ_TYPE}' 선택"):
+            quiz_page.select_type(self.QUIZ_TYPE)
+
+        with allure.step(f"[난이도] '{self.DIFFICULTY}' 선택"):
+            quiz_page.select_difficulty(self.DIFFICULTY)
+
+        for i, topic in enumerate(self.TOPICS, start=1):
+            with allure.step(f"[{i}회] 주제 '{topic}' 입력 후 [다시 생성]"):
+                quiz_page.clear_topic()
+                quiz_page.enter_topic(topic)
+                quiz_page.click_regenerate()
+                result = quiz_page.wait_for_new_response()
+
+            with allure.step(f"[{i}회] 결과 검증 및 스크린샷 저장"):
+                screenshot = quiz_page.capture_screenshot()
+                allure.attach(screenshot, name=f"[{i}회] {topic} 퀴즈 결과", attachment_type=allure.attachment_type.PNG)
+                save_screenshot(screenshot, f"TQ_002_{i}.png")
+
+            assert result, f"[실패] '{topic}' 주제로 퀴즈가 생성되지 않았습니다."
+            logger.info(f"[{i}회] '{topic}' 주제 퀴즈 생성 완료")
+
+
+# =========================================================
+# TQ-003: 객관식 (복수 선택) 기본 생성
+# =========================================================
+@allure.feature("도구 기능")
+@allure.story("퀴즈 생성 도구")
+class TestToolMakeQuizMultiple:
+    """객관식(복수 선택) 유형으로 다양한 주제의 퀴즈 생성 결과 검증"""
+
+    QUIZ_TYPE  = "객관식 (복수 선택)"
+    DIFFICULTY = "중"
+    TOPICS = [
+        "조선시대 정치 제도",
+        "태양계 행성의 특징",
+        "소프트웨어 개발 방법론",
+    ]
+
+    @allure.title("[TQ-003] 객관식 퀴즈(복수 정답) 생성")
+    @allure.description("""
+    [테스트 목적]
+    객관식(복수 선택) 유형으로 서로 다른 주제를 3회 반복 생성했을 때
+    매 회 주제에 맞는 퀴즈가 정상 생성되는지 확인한다.
+
+    [예상 결과]
+    주제와 유형에 일치하는 문제가 나옴(객관식, 복수 정답)
+    """)
+    def test_tq003_multiple_choice_quiz_generation(self, logged_in_driver, base_url):
+        quiz_page = ToolQuestionPage(logged_in_driver, base_url)
+
+        with allure.step("퀴즈 생성 페이지 접속"):
+            quiz_page.open()
+
+        with allure.step(f"[유형] '{self.QUIZ_TYPE}' 선택"):
+            quiz_page.select_type(self.QUIZ_TYPE)
+
+        with allure.step(f"[난이도] '{self.DIFFICULTY}' 선택"):
+            quiz_page.select_difficulty(self.DIFFICULTY)
+
+        for i, topic in enumerate(self.TOPICS, start=1):
+            with allure.step(f"[{i}회] 주제 '{topic}' 입력 후 [다시 생성]"):
+                quiz_page.clear_topic()
+                quiz_page.enter_topic(topic)
+                quiz_page.click_regenerate()
+                result = quiz_page.wait_for_new_response()
+
+            with allure.step(f"[{i}회] 결과 검증 및 스크린샷 저장"):
+                screenshot = quiz_page.capture_screenshot()
+                allure.attach(screenshot, name=f"[{i}회] {topic} 퀴즈 결과", attachment_type=allure.attachment_type.PNG)
+                save_screenshot(screenshot, f"TQ_003_{i}.png")
+
+            assert result, f"[실패] '{topic}' 주제로 퀴즈가 생성되지 않았습니다."
+            logger.info(f"[{i}회] '{topic}' 주제 퀴즈 생성 완료")
+
+
+# =========================================================
+# TQ-004: 주관식 기본 생성
+# =========================================================
+@allure.feature("도구 기능")
+@allure.story("퀴즈 생성 도구")
+class TestToolMakeQuizSubjective:
+    """주관식 유형으로 다양한 주제의 퀴즈 생성 결과 검증"""
+
+    QUIZ_TYPE  = "주관식"
+    DIFFICULTY = "중"
+    TOPICS = [
+        "조선시대 정치 제도",
+        "태양계 행성의 특징",
+        "소프트웨어 개발 방법론",
+    ]
+
+    @allure.title("[TQ-004] 주관식 퀴즈 생성")
+    @allure.description("""
+    [테스트 목적]
+    주관식 유형으로 서로 다른 주제를 3회 반복 생성했을 때
+    매 회 주제에 맞는 퀴즈가 정상 생성되는지 확인한다.
+
+    [예상 결과]
+    주제와 유형에 일치하는 문제가 나옴(주관식)
+    """)
+    def test_tq004_subjective_quiz_generation(self, logged_in_driver, base_url):
+        quiz_page = ToolQuestionPage(logged_in_driver, base_url)
+
+        with allure.step("퀴즈 생성 페이지 접속"):
+            quiz_page.open()
+
+        with allure.step(f"[유형] '{self.QUIZ_TYPE}' 선택"):
+            quiz_page.select_type(self.QUIZ_TYPE)
+
+        with allure.step(f"[난이도] '{self.DIFFICULTY}' 선택"):
+            quiz_page.select_difficulty(self.DIFFICULTY)
+
+        for i, topic in enumerate(self.TOPICS, start=1):
+            with allure.step(f"[{i}회] 주제 '{topic}' 입력 후 [다시 생성]"):
+                quiz_page.clear_topic()
+                quiz_page.enter_topic(topic)
+                quiz_page.click_regenerate()
+                result = quiz_page.wait_for_new_response()
+
+            with allure.step(f"[{i}회] 결과 검증 및 스크린샷 저장"):
+                screenshot = quiz_page.capture_screenshot()
+                allure.attach(screenshot, name=f"[{i}회] {topic} 퀴즈 결과", attachment_type=allure.attachment_type.PNG)
+                save_screenshot(screenshot, f"TQ_004_{i}.png")
+
+            assert result, f"[실패] '{topic}' 주제로 퀴즈가 생성되지 않았습니다."
+            logger.info(f"[{i}회] '{topic}' 주제 퀴즈 생성 완료")
+
+
+# =========================================================
 # TQ-005: 객관식 (단일 선택)
 # =========================================================
 @allure.feature("도구 기능")
 @allure.story("퀴즈 생성 도구")
-class TestToolMakeQuestionSingle:
+class TestToolDifficultySingle:
     """난이도별 퀴즈 생성 결과 차이 검증 - 객관식(단일 선택)"""
 
+    TQ_ID       = "TQ_005"
     QUIZ_TYPE   = "객관식 (단일 선택)"
-    TYPE_PREFIX = "객관식_단일_선택"
 
     @allure.title("[TQ-005] 퀴즈 난이도 테스트 (객관식/단일 정답)")
     @allure.description("""
@@ -73,7 +223,7 @@ class TestToolMakeQuestionSingle:
             easy_result = quiz_page.wait_for_new_response()
             screenshot = quiz_page.capture_screenshot()
             allure.attach(screenshot, name="[하] 난이도 퀴즈 결과", attachment_type=allure.attachment_type.PNG)
-            save_screenshot(screenshot, f"{self.TYPE_PREFIX}_하.png")
+            save_screenshot(screenshot, f"{self.TQ_ID}_E.png")
 
         assert easy_result, "[실패] '하' 난이도 퀴즈가 생성되지 않았습니다."
 
@@ -85,7 +235,7 @@ class TestToolMakeQuestionSingle:
             normal_result = quiz_page.wait_for_new_response()
             screenshot = quiz_page.capture_screenshot()
             allure.attach(screenshot, name="[중] 난이도 퀴즈 결과", attachment_type=allure.attachment_type.PNG)
-            save_screenshot(screenshot, f"{self.TYPE_PREFIX}_중.png")
+            save_screenshot(screenshot, f"{self.TQ_ID}_M.png")
 
         assert normal_result, "[실패] '중' 난이도 퀴즈가 생성되지 않았습니다."
 
@@ -97,7 +247,7 @@ class TestToolMakeQuestionSingle:
             hard_result = quiz_page.wait_for_new_response()
             screenshot = quiz_page.capture_screenshot()
             allure.attach(screenshot, name="[상] 난이도 퀴즈 결과", attachment_type=allure.attachment_type.PNG)
-            save_screenshot(screenshot, f"{self.TYPE_PREFIX}_상.png")
+            save_screenshot(screenshot, f"{self.TQ_ID}_H.png")
 
         assert hard_result, "[실패] '상' 난이도 퀴즈가 생성되지 않았습니다."
 
@@ -107,11 +257,11 @@ class TestToolMakeQuestionSingle:
 # =========================================================
 @allure.feature("도구 기능")
 @allure.story("퀴즈 생성 도구")
-class TestToolMakeQuestionMultiple:
+class TestToolDifficultyMultiple:
     """난이도별 퀴즈 생성 결과 차이 검증 - 객관식(복수 선택)"""
 
+    TQ_ID       = "TQ_006"
     QUIZ_TYPE   = "객관식 (복수 선택)"
-    TYPE_PREFIX = "객관식_복수_선택"
 
     @allure.title("[TQ-006] 퀴즈 난이도 테스트 (객관식/복수 정답)")
     @allure.description("""
@@ -147,7 +297,7 @@ class TestToolMakeQuestionMultiple:
             easy_result = quiz_page.wait_for_new_response()
             screenshot = quiz_page.capture_screenshot()
             allure.attach(screenshot, name="[하] 난이도 퀴즈 결과", attachment_type=allure.attachment_type.PNG)
-            save_screenshot(screenshot, f"{self.TYPE_PREFIX}_하.png")
+            save_screenshot(screenshot, f"{self.TQ_ID}_E.png")
 
         assert easy_result, "[실패] '하' 난이도 퀴즈가 생성되지 않았습니다."
 
@@ -159,7 +309,7 @@ class TestToolMakeQuestionMultiple:
             normal_result = quiz_page.wait_for_new_response()
             screenshot = quiz_page.capture_screenshot()
             allure.attach(screenshot, name="[중] 난이도 퀴즈 결과", attachment_type=allure.attachment_type.PNG)
-            save_screenshot(screenshot, f"{self.TYPE_PREFIX}_중.png")
+            save_screenshot(screenshot, f"{self.TQ_ID}_M.png")
 
         assert normal_result, "[실패] '중' 난이도 퀴즈가 생성되지 않았습니다."
 
@@ -171,7 +321,7 @@ class TestToolMakeQuestionMultiple:
             hard_result = quiz_page.wait_for_new_response()
             screenshot = quiz_page.capture_screenshot()
             allure.attach(screenshot, name="[상] 난이도 퀴즈 결과", attachment_type=allure.attachment_type.PNG)
-            save_screenshot(screenshot, f"{self.TYPE_PREFIX}_상.png")
+            save_screenshot(screenshot, f"{self.TQ_ID}_H.png")
 
         assert hard_result, "[실패] '상' 난이도 퀴즈가 생성되지 않았습니다."
 
@@ -181,11 +331,11 @@ class TestToolMakeQuestionMultiple:
 # =========================================================
 @allure.feature("도구 기능")
 @allure.story("퀴즈 생성 도구")
-class TestToolMakeQuestionSubjective:
+class TestToolDifficultySubjective:
     """난이도별 퀴즈 생성 결과 차이 검증 - 주관식"""
 
+    TQ_ID       = "TQ_007"
     QUIZ_TYPE   = "주관식"
-    TYPE_PREFIX = "주관식"
 
     @allure.title("[TQ-007] 퀴즈 난이도 테스트 (주관식)")
     @allure.description("""
@@ -221,7 +371,7 @@ class TestToolMakeQuestionSubjective:
             easy_result = quiz_page.wait_for_new_response()
             screenshot = quiz_page.capture_screenshot()
             allure.attach(screenshot, name="[하] 난이도 퀴즈 결과", attachment_type=allure.attachment_type.PNG)
-            save_screenshot(screenshot, f"{self.TYPE_PREFIX}_하.png")
+            save_screenshot(screenshot, f"{self.TQ_ID}_E.png")
 
         assert easy_result, "[실패] '하' 난이도 퀴즈가 생성되지 않았습니다."
 
@@ -233,7 +383,7 @@ class TestToolMakeQuestionSubjective:
             normal_result = quiz_page.wait_for_new_response()
             screenshot = quiz_page.capture_screenshot()
             allure.attach(screenshot, name="[중] 난이도 퀴즈 결과", attachment_type=allure.attachment_type.PNG)
-            save_screenshot(screenshot, f"{self.TYPE_PREFIX}_중.png")
+            save_screenshot(screenshot, f"{self.TQ_ID}_M.png")
 
         assert normal_result, "[실패] '중' 난이도 퀴즈가 생성되지 않았습니다."
 
@@ -245,6 +395,6 @@ class TestToolMakeQuestionSubjective:
             hard_result = quiz_page.wait_for_new_response()
             screenshot = quiz_page.capture_screenshot()
             allure.attach(screenshot, name="[상] 난이도 퀴즈 결과", attachment_type=allure.attachment_type.PNG)
-            save_screenshot(screenshot, f"{self.TYPE_PREFIX}_상.png")
+            save_screenshot(screenshot, f"{self.TQ_ID}_H.png")
 
         assert hard_result, "[실패] '상' 난이도 퀴즈가 생성되지 않았습니다."
