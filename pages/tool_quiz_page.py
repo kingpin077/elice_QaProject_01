@@ -11,7 +11,7 @@ from .base_page import BasePage
 from .tool_page import ToolPage
 
 
-class ToolQuestionPage(BasePage):
+class ToolQuizPage(BasePage):
     """퀴즈 생성 도구 페이지 조작 클래스"""
     TOOL_INDEX = 4
 

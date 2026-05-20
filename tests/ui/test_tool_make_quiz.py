@@ -2,7 +2,7 @@
 import os
 import allure
 import logging
-from pages.tool_question_page import ToolQuestionPage
+from pages.tool_quiz_page import ToolQuizPage
 
 logger = logging.getLogger(__name__)
 
@@ -45,7 +45,7 @@ class TestToolMakeQuizSingle:
     주제와 유형에 일치하는 문제가 나옴(객관식, 단일 정답)
     """)
     def test_tq002_single_choice_quiz_generation(self, logged_in_driver, base_url):
-        quiz_page = ToolQuestionPage(logged_in_driver, base_url)
+        quiz_page = ToolQuizPage(logged_in_driver, base_url)
 
         with allure.step("퀴즈 생성 페이지 접속"):
             quiz_page.open()
@@ -98,7 +98,7 @@ class TestToolMakeQuizMultiple:
     주제와 유형에 일치하는 문제가 나옴(객관식, 복수 정답)
     """)
     def test_tq003_multiple_choice_quiz_generation(self, logged_in_driver, base_url):
-        quiz_page = ToolQuestionPage(logged_in_driver, base_url)
+        quiz_page = ToolQuizPage(logged_in_driver, base_url)
 
         with allure.step("퀴즈 생성 페이지 접속"):
             quiz_page.open()
@@ -151,7 +151,7 @@ class TestToolMakeQuizSubjective:
     주제와 유형에 일치하는 문제가 나옴(주관식)
     """)
     def test_tq004_subjective_quiz_generation(self, logged_in_driver, base_url):
-        quiz_page = ToolQuestionPage(logged_in_driver, base_url)
+        quiz_page = ToolQuizPage(logged_in_driver, base_url)
 
         with allure.step("퀴즈 생성 페이지 접속"):
             quiz_page.open()
@@ -201,7 +201,7 @@ class TestToolDifficultySingle:
     선택지 구성이 다른 객관식 단답형 문제가 생성된다.
     """)
     def test_tq005_difficulty_produces_different_questions(self, logged_in_driver, base_url):
-        quiz_page = ToolQuestionPage(logged_in_driver, base_url)
+        quiz_page = ToolQuizPage(logged_in_driver, base_url)
 
         with allure.step("퀴즈 생성 페이지 접속"):
             quiz_page.open()
@@ -275,7 +275,7 @@ class TestToolDifficultyMultiple:
     선택지 구성이 다른 객관식 복수 정답형 문제가 생성된다.
     """)
     def test_tq006_difficulty_produces_different_questions(self, logged_in_driver, base_url):
-        quiz_page = ToolQuestionPage(logged_in_driver, base_url)
+        quiz_page = ToolQuizPage(logged_in_driver, base_url)
 
         with allure.step("퀴즈 생성 페이지 접속"):
             quiz_page.open()
@@ -349,7 +349,7 @@ class TestToolDifficultySubjective:
     문제 구성이 다른 주관식 문제가 생성된다.
     """)
     def test_tq007_difficulty_produces_different_questions(self, logged_in_driver, base_url):
-        quiz_page = ToolQuestionPage(logged_in_driver, base_url)
+        quiz_page = ToolQuizPage(logged_in_driver, base_url)
 
         with allure.step("퀴즈 생성 페이지 접속"):
             quiz_page.open()

@@ -7,7 +7,7 @@ import time
 import allure
 import logging
 from pages.tool_page import ToolPage
-from pages.tool_question_page import ToolQuestionPage
+from pages.tool_quiz_page import ToolQuizPage
 
 logger = logging.getLogger(__name__)
 
@@ -23,7 +23,7 @@ class TestToolQuestion:
         [TQ-001] 퀴즈 생성 페이지에서 브레드크럼의 '도구 목록'을 클릭하면
         도구 목록 페이지로 정상 이동되어야 한다.
         """
-        quiz_page = ToolQuestionPage(logged_in_driver, base_url)
+        quiz_page = ToolQuizPage(logged_in_driver, base_url)
         tool_page = ToolPage(logged_in_driver, base_url)
 
         # 1. 퀴즈 생성 페이지 접속
@@ -55,7 +55,7 @@ class TestToolQuestion:
         - 퀴즈 생성 페이지에 접근 가능한 상태여야 한다.
         - 필수 입력 항목은 유형, 난이도, 주제 총 3가지임을 확인한다.
         """
-        quiz_page = ToolQuestionPage(logged_in_driver, base_url)
+        quiz_page = ToolQuizPage(logged_in_driver, base_url)
 
         # 1. 퀴즈 생성 페이지 접속
         quiz_page.open()
@@ -102,7 +102,7 @@ class TestToolQuestion:
         - 페이지 로드 시 이전 세션 결과가 캐시될 수 있어 초기 빈 폼 상태에
           의존하지 않고, 주제 필드만 직접 제어하여 버튼 상태를 검증한다.
         """
-        quiz_page = ToolQuestionPage(logged_in_driver, base_url)
+        quiz_page = ToolQuizPage(logged_in_driver, base_url)
 
         # 1. 퀴즈 생성 페이지 접속 (유형·난이도는 이전 세션으로 선택된 상태)
         quiz_page.open()
