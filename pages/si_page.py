@@ -10,7 +10,7 @@ from selenium.webdriver.common.keys import Keys
 from .base_page import BasePage
 
 
-class FAPage(BasePage):
+class SIPage(BasePage):
     """회원가입 화면 조작 및 검증 클래스"""
 
     SIGNUP_URL = (
@@ -79,7 +79,7 @@ class FAPage(BasePage):
             self.driver.execute_script("arguments[0].click();", age_cb)
 
     # --- 버튼 클릭 액션 -------------------------------------------------
-    def click_FA_button(self):
+    def click_SI_button(self):
         """회원가입 초기 버튼 클릭"""
         self.click(self.CREATE_BUTTON)
     
