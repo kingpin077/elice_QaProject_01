@@ -12,6 +12,7 @@ logger = logging.getLogger(__name__)
 VALID_EMAIL    = "qa_testuser@mailtest.com"   # 실제 가입되지 않은 테스트용 이메일
 VALID_PASSWORD = "Test123!@#"                 # 유효한 비밀번호 (8자 이상, 영문+숫자+특수문자)
 VALID_NAME     = "테스트유저"                 # 이름 필드 정상 입력
+SIGNUP_TEST_EMAIL = "qa.signup.test@elicer.com"  # 회원가입/탈퇴 테스트 전용 계정
 
 
 class TestSignup:
@@ -110,10 +111,11 @@ class TestSignup:
         si_page.enter_name(VALID_NAME)
         si_page.check_all_terms()
         si_page.click_create_account()
-        error_msg = si_page.get_error_message()
-        assert ("올바르지 않" in error_msg), \
-            f"[BUG] '@' 앞,뒤 공백 오류 메시지가 출력되지 않았습니다. 실제 메시지: {error_msg}"
-        logger.info(f"[SI-003] 케이스 1 오류 메시지: {error_msg}")
+
+        msg = si_page.get_field_validation_message(si_page.EMAIL_INPUT)
+        assert "기호가 포함되면 안됩니다" in msg, \
+            f"[BUG] '@' 앞뒤 공백 오류 토스트 메시지가 출력되지 않았습니다. 실제: {msg}"
+        logger.info(f"[SI-003] 케이스 1 토스트 메시지: {msg}")
 
         si_page.open()
         si_page.click_SI_button()
@@ -376,4 +378,26 @@ class TestSignup:
             f"[BUG] 500자 초과 이름 입력 시 길이 안내 메시지가 아닌 서버 오류 발생. 실제 메시지: {actual_msg}"
         logger.info(f"[SI-012] 이름 길이 초과 메시지: {actual_msg}")
 
+    # ---------------------------------------------------------------------------------
+    def test_SI_013_signup_success(self, driver):
+        """
+        [SI-013] 회원가입 정상 통과 테스트
+        유효한 정보 입력 후 회원가입 시도 시
+        정상적으로 가입되고 메인 페이지로 이동해야 한다.
+        ***주의: 가입한 계정은 회원탈퇴 테스트(AD-001)와 세트로 테스트 해야함
+        """
+        si_page = SIPage(driver)
+        si_page.open()
+        si_page.click_SI_button()
+
+        si_page.enter_email(SIGNUP_TEST_EMAIL)
+        si_page.enter_password(VALID_PASSWORD)
+        si_page.enter_name(VALID_NAME)
+        si_page.check_all_terms()
+        si_page.click_create_account()
+
+        assert si_page.is_signup_successful(), \
+            f"[BUG] 회원가입 후 메인 페이지 이동에 실패했습니다. 현재 URL: {driver.current_url}"
+        logger.info(f"[SI-013] 가입 이메일: {SIGNUP_TEST_EMAIL}")
+        logger.info(f"[SI-013] 이동된 URL: {driver.current_url}")
 

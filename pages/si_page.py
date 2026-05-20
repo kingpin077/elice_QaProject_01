@@ -45,6 +45,23 @@ class SIPage(BasePage):
         """회원가입 페이지로 이동"""
         self.driver.get(self.SIGNUP_URL)
 
+    def is_signup_successful(self):
+        """회원가입 성공 후 메인 페이지 진입 여부 확인"""
+        try:
+            self.wait.until(EC.url_contains("ai-helpy-chat"))
+            return True
+        except TimeoutException:
+            return False
+        
+    def is_on_login_page(self):
+        """로그인 페이지로 이동했는지 URL 기반 확인"""
+        try:
+            self.wait.until(EC.url_contains("signin"))
+            return True
+        except TimeoutException:
+            return False
+
+
     # --- 입력 액션 -------------------------------------------------
     def enter_email(self, email):
         """이메일 입력"""
@@ -102,6 +119,44 @@ class SIPage(BasePage):
                 continue
         raise StaleElementReferenceException("오류 메시지 요소를 가져오는데 실패했습니다.")
 
+    def get_all_error_messages(self):
+        """페이지 내 모든 오류 메시지를 리스트로 반환 (필드별 에러 구분용)"""
+        self.wait.until(EC.presence_of_element_located(self.ERROR_MESSAGE))
+        elements = self.driver.find_elements(*self.ERROR_MESSAGE)
+        return [el.text for el in elements if el.text.strip()]
+
+    def wait_for_error_containing(self, expected_text):
+        """특정 텍스트를 포함한 오류 메시지가 나타날 때까지 대기 후 전체 에러 목록 반환"""
+        self.wait.until(
+            lambda d: any(
+                expected_text in el.text
+                for el in d.find_elements(*self.ERROR_MESSAGE)
+                if el.text.strip()
+            )
+        )
+        return self.get_all_error_messages()
+
+
+        # import time
+        #     timeout = 10
+        #     start_time = time.time()
+
+        #     while time.time() - start_time < timeout:
+        #         elements = self.driver.find_elements(*self.ERROR_MESSAGE)
+        #         for el in elements:
+        #             if expected_text in el.text:
+        #                 return self.get_all_error_messages()
+        #         time.sleep(0.5)
+
+        #     raise TimeoutException(f"'{expected_text}' 오류 메시지가 {timeout}초 내에 나타나지 않았습니다.")
+
+
+    def get_alert_message(self):
+        """get_all_error_messages외의 오류 알림 메시지 반환"""
+        element = self.wait.until(EC.visibility_of_element_located(self.ALERT_MESSAGE))
+        return element.text
+
+
     def get_email_input_value(self):
         """이메일 입력란의 현재 값 반환 (공백 제거·대소문자 변환 확인용)"""
         element = self.wait.until(EC.visibility_of_element_located(self.EMAIL_INPUT))
@@ -117,50 +172,7 @@ class SIPage(BasePage):
         button = self.wait.until(EC.visibility_of_element_located(self.CREATE_ACCOUNT_BUTTON))
         return button.text
 
-    def is_on_login_page(self):
-        """로그인 페이지로 이동했는지 URL 기반 확인"""
-        try:
-            self.wait.until(EC.url_contains("signin"))
-            return True
-        except TimeoutException:
-            return False
-        
-        
-    def get_all_error_messages(self):
-        """페이지 내 모든 오류 메시지를 리스트로 반환 (필드별 에러 구분용)"""
-        self.wait.until(EC.presence_of_element_located(self.ERROR_MESSAGE))
-        elements = self.driver.find_elements(*self.ERROR_MESSAGE)
-        return [el.text for el in elements if el.text.strip()]
-    
-    def wait_for_error_containing(self, expected_text):
-        """특정 텍스트를 포함한 오류 메시지가 나타날 때까지 대기 후 전체 에러 목록 반환"""
-        self.wait.until(
-            lambda d: any(
-                expected_text in el.text
-                for el in d.find_elements(*self.ERROR_MESSAGE)
-                if el.text.strip()
-            )
-        )
-        return self.get_all_error_messages()
-    
-        # import time
-        #     timeout = 10
-        #     start_time = time.time()
 
-        #     while time.time() - start_time < timeout:
-        #         elements = self.driver.find_elements(*self.ERROR_MESSAGE)
-        #         for el in elements:
-        #             if expected_text in el.text:
-        #                 return self.get_all_error_messages()
-        #         time.sleep(0.5)
-
-        #     raise TimeoutException(f"'{expected_text}' 오류 메시지가 {timeout}초 내에 나타나지 않았습니다.")
-
-    
-    def get_alert_message(self):
-        """get_all_error_messages외의 오류 알림 메시지 반환"""
-        element = self.wait.until(EC.visibility_of_element_located(self.ALERT_MESSAGE))
-        return element.text
 
     # --- 툴팁 액션 -------------------------------------------------
     def hover_password_info_icon(self):
