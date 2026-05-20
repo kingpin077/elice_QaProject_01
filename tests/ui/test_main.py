@@ -1,401 +1,373 @@
+"""
+Helpy Chat 메인 화면 UI 테스트 (MN-001~008)
+
+역할 분리:
+  - test_main.py  : 시나리오 실행 + assert 검증
+  - main_page.py  : 실제 UI 클릭·입력·조회
+
+구성:
+  - TestMainSettings    : MN-001~003 (모델·언어 설정)
+  - TestMainChatHistory : MN-004~008 (사이드탭 대화 기록)
+  - chat_hrefs fixture  : MN-004~008 사전조건(대화 3개) + teardown(정리)
+"""
+
 import logging
-import random
-import pytest
-from selenium.webdriver.common.by import By
-from selenium.webdriver.support.ui import WebDriverWait
-from selenium.webdriver.support import expected_conditions as EC
-from selenium.webdriver.common.keys import Keys
-from selenium.webdriver.common.action_chains import ActionChains
 import time
-from selenium.webdriver.support.expected_conditions import visibility_of_any_elements_located
+
+import pytest
+from selenium import webdriver
+from selenium.common.exceptions import TimeoutException
+from selenium.webdriver.chrome.options import Options
+
+from conftest import BASE_UI_URL, TEST_USER
+from pages.login_page import LoginPage
+from pages.main_page import MainPage
+from pages.signup_page import SignupPage
 
 logger = logging.getLogger(__name__)
 
 
-class TestMain:
+# -------------------------------------------------------------------------
+# chat_hrefs fixture 전용 헬퍼 (conftest logged_in_driver와 별도 세션)
+# -------------------------------------------------------------------------
+
+def _new_chrome_driver():
+    """chat_hrefs setup/teardown 전용 Chrome 드라이버 생성"""
+    options = Options()
+    options.add_argument("--no-sandbox")
+    options.add_argument("--disable-dev-shm-usage")
+    options.add_argument("--window-size=1920,1080")
+    return webdriver.Chrome(options=options)
+
+
+def _login_main_page(driver):
+    """
+    로그인 후 MainPage 반환
+    chat_hrefs에서 대화 생성·삭제할 때 사용 (테스트 본문과 브라우저 세션 분리)
+    """
+    login_page = LoginPage(driver, BASE_UI_URL)
+    signup_page = SignupPage(driver)
+    login_page.open()
+    login_page.login(TEST_USER["id"], TEST_USER["pw"])
+    try:
+        signup_page.agree_and_submit()
+    except TimeoutException:
+        pass
+    assert login_page.is_login_successful() is True, "대화 기록 사전 조건 실패: 로그인 불가"
+    return MainPage(driver)
+
+
+@pytest.fixture(scope="class")
+def chat_hrefs():
+    """
+    TestMainChatHistory 전용 class scope fixture
+
+    setup  : 클래스 시작 시 대화 3개 생성 → href 3개 저장 후 브라우저 종료
+    yield  : MN-004~008 테스트에서 사전조건으로 href 개수만 확인
+    teardown: 클래스 테스트 전부 끝난 뒤 href 목록 기준으로 남은 대화 삭제
+             MN-007에서 이미 지운 href는 목록에 없으면 건너뜀
+    """
+    driver = _new_chrome_driver()
+    main_page = _login_main_page(driver)
+
+    hrefs = main_page.create_chat_histories(count=3)
+    assert len(hrefs) == 3, f"대화 기록 3개 생성 실패: {len(hrefs)}개"
+    logger.info(f"대화 기록 {len(hrefs)}개 생성 완료")
+
+    driver.quit()
+    yield hrefs
+
+    driver = _new_chrome_driver()
+    try:
+        main_page = _login_main_page(driver)
+        deleted = main_page.delete_chats_by_hrefs(hrefs)
+        logger.info(f"Teardown: 사전 생성 대화 {deleted}개 삭제 완료 ({hrefs})")
+    finally:
+        driver.quit()
+
+
+class TestMainSettings:
+    """
+    MN-001~003: 설정 변경 (모델·언어) 테스트
+
+    각 테스트마다 conftest logged_in_driver로 새 브라우저 + 로그인 상태에서 시작
+    """
+
     @pytest.fixture(autouse=True)
     def setup(self, logged_in_driver):
-        """ 로그인 """
-        self.driver = logged_in_driver
-        self.wait = WebDriverWait(self.driver, 10)
-
-    @pytest.fixture
-    def setup_chat(self):
-        """ 대화 기록 남기기 """
-        CHAT_INPUT = (By.CSS_SELECTOR, "textarea[name='input']")
-        # 홈 아이콘 선택자
-        HOME_AVATAR = (By.CSS_SELECTOR, "a[href='/ai-helpy-chat']")
-        
-        # 1.메시지 입력
-        chat_input = self.wait.until(EC.element_to_be_clickable(CHAT_INPUT))
-        chat_input.send_keys("테스트 메시지")
-        chat_input.send_keys(Keys.ENTER)
-
-        # 2. 전송 버튼 클릭
-        # send_btn = self.wait.until(EC.element_to_be_clickable(SEND_BUTTON))
-        # send_btn.click()
-        time.sleep(2)
-
-        home_btn = self.wait.until(EC.element_to_be_clickable(HOME_AVATAR))
-        home_btn.click()
-        time.sleep(1)
-        yield
+        """logged_in_driver → MainPage 래핑"""
+        self.page = MainPage(logged_in_driver)
 
     def test_MN_001(self):
-        """ 채팅 모델 변경 및 적용 테스트 """
-        # 1. 현재 선택된 모델 확인 (클릭 전에 텍스트 읽기)
-        svg = self.wait.until(
-            EC.presence_of_element_located((By.CSS_SELECTOR, "svg[data-icon='chevron-down']"))
-        )
-        model_button = self.driver.execute_script("return arguments[0].closest('button')", svg)
-        current_model = model_button.find_element(By.CSS_SELECTOR, "p").text
+        """
+        MN-001: 채팅 모델 변경 및 적용
 
-        # 2. 드롭다운 클릭
-        model_button.click()
-
-        # 모델별 설명 텍스트 (한국어 또는 영어 중 하나면 통과)
-        MODEL_DESCRIPTIONS = {
-            "Helpy Pro Agent": [
-                "검색이나 앱 등 다양한 도구를 함께 활용하여 수업 계획, 프로젝트 관리, 학교·사무 업무 정리를 지원하는 업무 중심 AI 비서입니다.",
-                "Task-oriented assistant that can also use tools (such as search or apps) to support lesson planning, project management, and organizing school or office work.",  # TODO: Helpy Pro Agent 영어 설명
-            ],
-            "Helpy Edu": [
-                "학습 과정에서 새로운 개념을 단계적으로 안내하고, 퀴즈를 활용한 이해도 점검을 통해 과제 수행과 시험 준비, 자기주도 학습을 안정적으로 지원하는 교육 특화 AI 모델입니다.",
-                "Education-focused model that excels at guided learning by providing step-by-step explanations and frequent quizzes to support effective study.",  # TODO: Helpy Edu 영어 설명
-            ],
-        }
-
-        # 3. 드롭다운 항목 전체 저장
-        items = self.wait.until(
-            EC.presence_of_all_elements_located((By.CSS_SELECTOR, "ul[role='menu'] li"))
-        )
-
-        # 4. 현재 선택값에 따라 반대 모델 클릭
-        if current_model == "Helpy Pro Agent":
-            target = "Helpy Edu"
-        else:
-            target = "Helpy Pro Agent"
-        for item in items:
-            if item.text == target:
-                item.click()
-                break
-
-        # 5. 버튼 텍스트 변경 확인
-        svg = self.wait.until(
-            EC.presence_of_element_located((By.CSS_SELECTOR, "svg[data-icon='chevron-down']"))
-        )
-        model_button = self.driver.execute_script("return arguments[0].closest('button')", svg)
-        new_model_text = model_button.find_element(By.CSS_SELECTOR, "p").text
-
+        검증 로직:
+          1. switch_to_other_model()로 Helpy Pro Agent ↔ Helpy Edu 전환
+          2. get_current_model_name() 반환값이 전환 대상과 같은지 assert
+          3. get_model_description() 텍스트가 MODEL_DESCRIPTIONS 허용 목록에 있는지 assert
+             (한/영 UI 모두 허용)
+        """
+        target = self.page.switch_to_other_model()
+        new_model_text = self.page.get_current_model_name()
         assert new_model_text == target, f"모델 전환 실패. 현재: {new_model_text}"
 
-
-        # 6. 화면 중앙 설명 텍스트 변경 확인
-        desc_element = self.wait.until(
-            EC.visibility_of_element_located((By.CSS_SELECTOR, "div.MuiContainer-root p.MuiTypography-body1"))
-        )
-        actual_desc = desc_element.text.strip()
-        allowed_descs = [t.strip() for t in MODEL_DESCRIPTIONS[target] if t.strip()]
+        actual_desc = self.page.get_model_description()
+        allowed_descs = [t.strip() for t in MainPage.MODEL_DESCRIPTIONS[target] if t.strip()]
         assert actual_desc in allowed_descs, (
             f"설명 텍스트 불일치 ({target}): {actual_desc}"
         )
         logger.info("AI 모델 변경 테스트 성공")
 
-
-    # 1. 검증할 언어별 검증 텍스트 데이터 셋업
     @pytest.mark.parametrize("lang_name, expected_text", [
         ("English (United States)", {
             "sidebar": ["New Chat", "Search", "Tools", "Agent Explorer"],
-            "profile_menu": ["Account Management", "Payment History", "Language Settings", "Customer Center", "Logout"] 
+            "profile_menu": ["Account Management", "Payment History", "Language Settings", "Customer Center", "Logout"]
         }),
         ("한국어(대한민국)", {
             "sidebar": ["새 대화", "검색", "도구", "에이전트 탐색"],
             "profile_menu": ["계정 관리", "결제 내역", "언어 설정", "고객 센터", "로그아웃"]
         }),
         ("ไทย (ไทย)", {
-            "sidebar": ["สร้างการสนทนาใหม่", "ค้นหา", "เครื่องมือ", "สำรวจเอเจนต์"], 
-            "profile_menu": ["การจัดการบัญชี", "ประวัติการชำระเงิน", "การตั้งค่าภาษา", "ศูนย์บริการลูกค้า", "ออกจากระบบ"] 
+            "sidebar": ["สร้างการสนทนาใหม่", "ค้นหา", "เครื่องมือ", "สำรวจเอเจนต์"],
+            "profile_menu": ["การจัดการบัญชี", "ประวัติการชำระเงิน", "การตั้งค่าภาษา", "ศูนย์บริการลูกค้า", "ออกจากระบบ"]
         }),
         ("日本語 (日本)", {
             "sidebar": ["新しい会話", "検索", "ツール", "エージェントを探索"],
-            "profile_menu": ["アカウント管理", "決済履歴", "言語設定", "カスタマーセンター", "ログアウト"] 
+            "profile_menu": ["アカウント管理", "決済履歴", "言語設定", "カスタマーセンター", "ログアウト"]
         })
-    ],ids=["영어", "한국어", "태국어", "일본어"])
+    ], ids=["영어", "한국어", "태국어", "일본어"])
     def test_MN_002(self, lang_name, expected_text, request):
-        """ 시스템 언어 변경 및 반영 테스트 """
+        """
+        MN-002: 시스템 언어 변경 및 반영 (4개 언어 parametrize)
 
-        PROFILE_ICON = "button.MuiAvatar-root" # 우측 상단 프로필 버튼
-        SIDEBAR_ITEMS = "ul.MuiList-root li.MuiListItem-root" # 왼쪽 사이드바 메뉴 4개의 공통 클래스
-        PROFILE_MENU_ITEMS = "[data-elice-user-profile-content='true'] .MuiListItemButton-root" # 우상단 프로필 아이콘 내 메뉴들의 공통 클래스
-        LANG_SETTING_MENU = "[data-menu-id='locale_setting']"
+        흐름:
+          1. 프로필 → 언어 설정 → lang_name 선택
+          2. dismiss_overlays()로 MUI backdrop·팝업 정리
+          3. 사이드바 4개 항목 텍스트를 expected_text["sidebar"]와 인덱스별 assert
+          4. 프로필 메뉴 5개 항목 텍스트를 expected_text["profile_menu"]와 인덱스별 assert
+             (UI가 해당 언어로 바뀌었는지 문자열 일치로 감지)
+          5. close_profile_menu()로 ESC 정리 (열린 메뉴 닫기)
+        """
+        self.page.open_profile_menu()
+        self.page.open_language_settings()
+        self.page.select_language(lang_name)
+        time.sleep(1.5)
 
-        # 1. 우측 상단 사용자 아이콘 클릭
-        profile_btn = self.wait.until(EC.element_to_be_clickable((By.CSS_SELECTOR, PROFILE_ICON)))
-        profile_btn.click()
-            
-        # 2. '언어 설정' 메뉴를 클릭하여 서브 메뉴 열기
-        lang_setting_menu = self.wait.until(EC.element_to_be_clickable((By.CSS_SELECTOR, LANG_SETTING_MENU)))
-        lang_setting_menu.click()
-        time.sleep(0.5)
+        self.page.dismiss_overlays()
 
-        # 3. 각 언어별 인덱스 매핑
-        LANG_INDICES = {
-            "English (United States)": 0,
-            "한국어(대한민국)": 1,
-            "ไทย (ไทย)": 2,
-            "日本語 (日本)": 3
-        }
-        target_idx = LANG_INDICES[lang_name]
-
-        # 4. 먼저 화면에 메뉴(div[role='presentation'])가 뜰 때까지 대기  
-        from selenium.webdriver.support.expected_conditions import visibility_of_any_elements_located
-        self.wait.until(visibility_of_any_elements_located((By.CSS_SELECTOR, "div[role='presentation']")))
-
-        # 5. 모든 팝업 레이어 리스트업 (프로필 하단 메뉴, 언어 설정 메뉴)
-        popovers = self.driver.find_elements(By.CSS_SELECTOR, "div[role='presentation']")
-
-        # 6. 가장 마지막에 열린 메뉴
-        current_sub_menu = popovers[-1]
-
-        # 7. 마지막에 열린 메뉴에서 버튼 4개를 추출
-        lang_options = current_sub_menu.find_elements(By.CSS_SELECTOR, ".MuiMenu-list [role='button']")
-
-        # 8. 4개의 버튼 중 정확히 매핑된 언어별 인덱스 클릭
-        lang_options[target_idx].click()
-
-        time.sleep(1.5)  # 언어 변경 후 사이드바 텍스트 반영 대기
-
-        # 9. 프로필·언어 메뉴마다 백드롭이 쌓임 → 한 번 클릭으로는 한 겹만 닫힘
-        # for문 돌려서 백드롭들 제거
-        body = self.driver.find_element(By.TAG_NAME, "body")
-        for _ in range(5):
-            backdrops = self.driver.find_elements(By.CSS_SELECTOR, "div.MuiBackdrop-root")
-            if not backdrops:
-                break
-            self.driver.execute_script("arguments[0].click();", backdrops[-1])
-            time.sleep(0.3)
-        body.send_keys(Keys.ESCAPE)
-
-        # 10. 왼쪽 사이드바 메뉴 4개 언어 검증
-        sidebar_elements = self.driver.find_elements(By.CSS_SELECTOR, SIDEBAR_ITEMS) 
+        sidebar_texts = self.page.get_sidebar_texts()
         for i, expected_sidebar_text in enumerate(expected_text["sidebar"]):
-            actual_sidebar_text = sidebar_elements[i].text.strip()
-            assert actual_sidebar_text == expected_sidebar_text, f"{lang_name} 사이드바 [{i}] 텍스트 불일치"
+            assert sidebar_texts[i] == expected_sidebar_text, f"{lang_name} 사이드바 [{i}] 텍스트 불일치"
 
-
-        # 11. 프로필 아이콘 클릭
-        profile_btn = self.wait.until(EC.element_to_be_clickable((By.CSS_SELECTOR, PROFILE_ICON)))
-        self.driver.execute_script("arguments[0].click();", profile_btn)
-        time.sleep(0.5)
-
-        # 12. 프로필 메뉴 내부 언어별 텍스트 검증
-        profile_menu_elements = self.driver.find_elements(By.CSS_SELECTOR, PROFILE_MENU_ITEMS)
+        self.page.open_profile_menu()
+        profile_texts = self.page.get_profile_menu_texts()
         for j, expected_profile_text in enumerate(expected_text["profile_menu"]):
-            actual_profile_text = profile_menu_elements[j].text.strip()
-            assert actual_profile_text == expected_profile_text, f"{lang_name} 프로필 메뉴 [{j}] 텍스트 불일치"
-                
-        # 13. 프로필 메뉴 닫기
-        self.driver.execute_script("arguments[0].click();", profile_btn)
-        time.sleep(0.5)
+            assert profile_texts[j] == expected_profile_text, f"{lang_name} 프로필 메뉴 [{j}] 텍스트 불일치"
 
-        lang_label = request.node.callspec.id
-        logger.info(f"{lang_label} 테스트 성공")
+        self.page.close_profile_menu()
+        logger.info(f"{request.node.callspec.id} 테스트 성공")
 
     def test_MN_003(self, test_user):
-        """ 언어 변경 유지 테스트 (로그아웃·재로그인 후에도 언어 설정 유지) """
-        # 우측 상단 프로필 아이콘
-        PROFILE_ICON = "button.MuiAvatar-root" 
-        # 우상단 프로필 아이콘 내 메뉴들의 공통 클래스
-        PROFILE_MENU_ITEMS = "[data-elice-user-profile-content='true'] .MuiListItemButton-root"
-        # 언어 설정 메뉴
-        LANG_SETTING_MENU = "[data-menu-id='locale_setting']"
-        # 로그인 페이지 비밀번호 입력 필드
-        PASSWORD_INPUT = (By.CSS_SELECTOR, "input[name='password']")
-        # 로그인 페이지 로그인 버튼
-        LOGIN_BUTTON = (By.CSS_SELECTOR, "button[type='submit']")
+        """
+        MN-003: 언어 변경 유지 (로그아웃·재로그인 후에도 유지)
 
-        # 현재 메뉴의 언어가 무엇인지 비교하기 위함
-        LOCALE_PROFILE_MENUS = {
-            "English (United States)": {
-                "label": "영어",
-                "menu": ["Account Management", "Payment History", "Language Settings", "Customer Center", "Logout"],
-            },
-            "한국어(대한민국)": {
-                "label": "한국어",
-                "menu": ["계정 관리", "결제 내역", "언어 설정", "고객 센터", "로그아웃"],
-            },
-            "ไทย (ไทย)": {
-                "label": "태국어",
-                "menu": ["การจัดการบัญชี", "ประวัติการชำระเงิน", "การตั้งค่าภาษา", "ศูนย์บริการลูกค้า", "ออกจากระบบ"],
-            },
-            "日本語 (日本)": {
-                "label": "일본어",
-                "menu": ["アカウント管理", "決済履歴", "言語設定", "カスタマーセンター", "ログアウト"],
-            },
-        }
-        LANG_INDICES = {
-            "English (United States)": 0,
-            "한국어(대한민국)": 1,
-            "ไทย (ไทย)": 2,
-            "日本語 (日本)": 3,
-        }
-
-        # 1. 프로필 메뉴 열기
-        profile_btn = self.wait.until(EC.element_to_be_clickable((By.CSS_SELECTOR, PROFILE_ICON)))
-        profile_btn.click()
+        검증 로직:
+          1. detect_current_language()로 프로필 메뉴 5개 텍스트를 LOCALE_PROFILE_MENUS와
+             전체 비교해 현재 언어 판별
+          2. change_to_random_other_language()로 다른 언어 랜덤 선택 후 변경
+          3. 프로필 메뉴 텍스트가 바뀐 언어 menu 목록과 일치하는지 assert
+          4. logout → relogin 후 프로필 메뉴 텍스트가 그대로인지 assert
+             (세션·DB에 언어 설정이 저장됐는지 확인)
+        """
+        self.page.open_profile_menu()
         time.sleep(0.5)
 
-        # 2. 현재 UI 언어 판별
-        profile_menu_elements = self.driver.find_elements(By.CSS_SELECTOR, PROFILE_MENU_ITEMS)
-        profile_texts = [el.text.strip() for el in profile_menu_elements]
-        current_lang_name = None
-        current_label = None
-
-        # 프로필 메뉴 텍스트를 코드 상단의 셋업해둔 데이터와 비교하여 현재 언어 판별
-        for lang_name, data in LOCALE_PROFILE_MENUS.items():
-            if profile_texts == data["menu"]:
-                current_lang_name = lang_name
-                current_label = data["label"]
-                break
-        # 현재 언어를 판별하지 못했으면 에러 발생
+        current_lang_name, current_label = self.page.detect_current_language()
         assert current_lang_name is not None, "프로필 메뉴로 현재 언어를 판별하지 못했습니다."
 
-        # 3. 언어 설정 서브메뉴 열기
-        lang_setting_menu = self.wait.until(EC.element_to_be_clickable((By.CSS_SELECTOR, LANG_SETTING_MENU)))
-        lang_setting_menu.click()
-        time.sleep(0.5)
-        self.wait.until(visibility_of_any_elements_located((By.CSS_SELECTOR, "div[role='presentation']")))
-        popovers = self.driver.find_elements(By.CSS_SELECTOR, "div[role='presentation']")
-        lang_options = popovers[-1].find_elements(By.CSS_SELECTOR, ".MuiMenu-list [role='button']")
-
-        # 4. 현재 언어와 다른 언어를 무작위 선택 후 클릭
-        other_lang_names = [n for n in LOCALE_PROFILE_MENUS if n != current_lang_name]
-        target_lang_name = random.choice(other_lang_names)
-        target_label = LOCALE_PROFILE_MENUS[target_lang_name]["label"]
-        lang_options[LANG_INDICES[target_lang_name]].click()
-        time.sleep(1.0)
+        _, _, target_lang_name, target_label = self.page.change_to_random_other_language()
         logger.info(f"언어 변경: {current_label} → {target_label}")
 
-        # 5. 메뉴가 열린 상태에서 프로필 메뉴가 선택한 언어로 바뀌었는지 확인
-        profile_menu_elements = self.driver.find_elements(By.CSS_SELECTOR, PROFILE_MENU_ITEMS)
-        profile_texts = [el.text.strip() for el in profile_menu_elements]
-        assert profile_texts == LOCALE_PROFILE_MENUS[target_lang_name]["menu"], (
+        profile_texts = self.page.get_profile_menu_texts()
+        assert profile_texts == MainPage.LOCALE_PROFILE_MENUS[target_lang_name]["menu"], (
             f"언어 변경 반영 실패: 기대 {target_lang_name}"
         )
         logger.info(f"언어 변경 확인: {target_label} UI 반영됨")
 
-        # 6. 로그아웃 (여백 1번으로 언어 서브메뉴만 닫기, 프로필 메뉴는 유지)
-        backdrops = self.driver.find_elements(By.CSS_SELECTOR, "div.MuiBackdrop-root")
-        if backdrops:
-            # 제일 마지막에 뜬 레이어 닫기
-            backdrops[-1].click()  
-            time.sleep(0.3)
-        profile_menu_elements = self.driver.find_elements(By.CSS_SELECTOR, PROFILE_MENU_ITEMS)
-        # 만약 프로필 메뉴까지 닫혔다면 사용자 프로필 다시 클릭
-        if len(profile_menu_elements) < 5:
-            profile_btn = self.wait.until(EC.element_to_be_clickable((By.CSS_SELECTOR, PROFILE_ICON)))
-            profile_btn.click()
-            time.sleep(0.5)
-            profile_menu_elements = self.driver.find_elements(By.CSS_SELECTOR, PROFILE_MENU_ITEMS)
-        logout_btn = self.wait.until(EC.element_to_be_clickable(profile_menu_elements[-1]))
-        logout_btn.click()
+        self.page.logout()
+        self.page.relogin(test_user["pw"])
 
-        # 7. 로그인 화면에서 비밀번호만 입력하고 로그인 버튼 클릭
-        password_field = self.wait.until(EC.element_to_be_clickable(PASSWORD_INPUT))
-        password_field.clear()
-        password_field.send_keys(test_user["pw"])
-        login_btn = self.wait.until(EC.element_to_be_clickable(LOGIN_BUTTON))
-        login_btn.click()
-        self.wait.until(EC.url_contains("ai-helpy-chat"))
-
-        # 8. 재로그인 후 프로필 메뉴에서 언어가 로그아웃 직전과 같은지 확인
-        profile_btn = self.wait.until(EC.element_to_be_clickable((By.CSS_SELECTOR, PROFILE_ICON)))
-        profile_btn.click()
+        self.page.open_profile_menu()
         time.sleep(0.5)
-        profile_menu_elements = self.driver.find_elements(By.CSS_SELECTOR, PROFILE_MENU_ITEMS)
-        profile_texts = [el.text.strip() for el in profile_menu_elements]
-        assert profile_texts == LOCALE_PROFILE_MENUS[target_lang_name]["menu"], (
-            f"언어 설정 유지 실패: 기대 {target_lang_name}" 
+        profile_texts = self.page.get_profile_menu_texts()
+        assert profile_texts == MainPage.LOCALE_PROFILE_MENUS[target_lang_name]["menu"], (
+            f"언어 설정 유지 실패: 기대 {target_lang_name}"
         )
 
         logger.info(f"재로그인 후 언어 유지 확인: {target_label}")
         logger.info("언어 변경 유지 테스트 성공")
 
-    def test_MN_004(self, setup_chat):
-        """ 대화 제목 수정 테스트 """
 
-        CHAT_TITLE = "테스트 메시지"
-        NEW_CHAT_TITLE = "변경 테스트"
-        CHAT_LIST = "ul[data-testid='virtuoso-item-list']"
-        CHAT_ROW = f"{CHAT_LIST} a.MuiListItemButton-root"
-        TITLE_IN_ROW = ".MuiListItemText-root p"
+class TestMainChatHistory:
+    """
+    MN-004~008: 사이드탭 대화 기록 기능 테스트
 
-        # 1. 대화 목록에서 맨 위부터 "테스트 메시지" 제목인 첫번째 항목 찾기
-        self.wait.until(EC.presence_of_element_located((By.CSS_SELECTOR, CHAT_LIST)))
-        target_row = None
-        for row in self.driver.find_elements(By.CSS_SELECTOR, CHAT_ROW):
-            title_el = row.find_element(By.CSS_SELECTOR, TITLE_IN_ROW)
-            if title_el.text.strip() == CHAT_TITLE:
-                target_row = row
-                break
-        assert target_row is not None, f"대화 목록에서 '{CHAT_TITLE}' 제목을 찾지 못했습니다."
+    사전조건: chat_hrefs fixture가 클래스 시작 시 대화 3개 생성
+    각 테스트는 logged_in_driver(새 브라우저)로 독립 실행
+    대화 찾기: 제목 '테스트 메시지'인 첫 항목을 find_first_chat_by_title로 감지
+              (이전 테스트가 제목 변경·삭제해도 남은 대화를 자동 선택)
+    """
 
-        # "/ai-helpy-chat/chats/ed6ab8a0-d7a9-4266-ad3b-6bbef82fe498" 해당 채팅방으로 가는 링크 추출
-        chat_href = target_row.get_attribute("href")
+    @pytest.fixture(autouse=True)
+    def setup(self, logged_in_driver, chat_hrefs):
+        """
+        logged_in_driver → MainPage
+        chat_hrefs로 setup에서 3개 생성됐는지 개수 assert
+        """
+        self.page = MainPage(logged_in_driver)
+        assert len(chat_hrefs) >= 3, "사전조건 실패: 대화 기록 3개 미만"
 
-        # 2. 행에 마우스 올려 케밥 메뉴 버튼 표시
-        ActionChains(self.driver).move_to_element(target_row).perform()
-        time.sleep(0.3)
-        kebab_btn = self.wait.until(
-            lambda d: target_row.find_element(By.CSS_SELECTOR, ".menu-button button")
+    def test_MN_004(self):
+        """
+        MN-004: 대화 제목 수정
+
+        검증 로직:
+          1. open_rename_dialog('테스트 메시지')로 대화 찾기 + 케밥 → 이름 변경
+          2. NEW_CHAT_TITLE 입력 후 ENTER 저장
+          3. get_chat_title_by_href(chat_href)로 같은 href의 제목이 바뀌었는지 assert
+             (href는 대화 고유 URL이라 제목 변경 후에도 동일 row 추적 가능)
+        """
+        _, chat_href = self.page.open_rename_dialog(MainPage.CHAT_MESSAGE)
+        assert chat_href is not None, f"대화 목록에서 '{MainPage.CHAT_MESSAGE}' 제목을 찾지 못했습니다."
+
+        self.page.fill_rename_input(MainPage.NEW_CHAT_TITLE)
+        self.page.submit_rename_with_enter()
+
+        updated_title = self.page.get_chat_title_by_href(chat_href)
+        assert updated_title == MainPage.NEW_CHAT_TITLE, (
+            f"제목 수정 실패: 기대 '{MainPage.NEW_CHAT_TITLE}', 실제 '{updated_title}'"
         )
-        self.wait.until(EC.element_to_be_clickable(kebab_btn))
-        kebab_btn.click()
-
-        # 드롭다운 나올 때까지 기다리기
-        menu_items = self.wait.until(
-            EC.visibility_of_all_elements_located((By.CSS_SELECTOR, "ul[role='menu'] li"))
-        )
-
-        # 2개 이상의 드롭 다운 메뉴가 떴는지 검사 -> 클릭 이상 감지
-        assert len(menu_items) >= 2, "케밥 메뉴 항목을 찾지 못했습니다"
-
-        # 드롭다운 펼쳐지는 것 기다리기
-        time.sleep(0.5)
-    
-        # 3. 나온 메뉴 중에 첫번째 span 클릭(수정하기 버튼)
-        inner_clickable = menu_items[0].find_element(By.CSS_SELECTOR, "span")
-        self.wait.until(EC.element_to_be_clickable(inner_clickable))
-        inner_clickable.click()
-
-        # 4. 수정하는 창에서 수정할 제목 입력
-        RENAME_INPUT = (By.CSS_SELECTOR, "input[name='name']")
-        rename_input = self.wait.until(EC.element_to_be_clickable(RENAME_INPUT))
-
-        # 5.기존 제목 제거 (clear가 먹히지 않는 것을 확인 -> time.sleep을 남용할 수 없으니 키보드 단축키를 이용하여 대체)
-        rename_input.click()
-        rename_input.send_keys(Keys.CONTROL, "a")
-        rename_input.send_keys(NEW_CHAT_TITLE)
-        rename_input.send_keys(Keys.ENTER)
-
-        # 6. 수정 팝업 닫힌 뒤 목록에 변경된 제목이 반영되었는지 확인
-        self.wait.until(EC.invisibility_of_element_located(RENAME_INPUT))
-        updated_title = None
-        for row in self.driver.find_elements(By.CSS_SELECTOR, CHAT_ROW):
-            if chat_href and row.get_attribute("href") != chat_href:
-                continue
-            title = row.find_element(By.CSS_SELECTOR, TITLE_IN_ROW).text.strip()
-            # 일단 1차적으로 같은 링크를 들고 있는 행을 찾기
-            if chat_href:
-                updated_title = title
-                break
-            # 링크가 실시간으로 바뀌어 위 if에 안 걸렸을 때를 대비하여 방금 수정한 제목의 행이 있는지 확인
-            if title == NEW_CHAT_TITLE:
-                updated_title = title
-                break
-        # 읽은 대화 제목이 방금 수정에 사용한 "변경 테스트"이면 PASS
-        assert updated_title == NEW_CHAT_TITLE, (
-            f"제목 수정 실패: 기대 '{NEW_CHAT_TITLE}', 실제 '{updated_title}'"
-        )
-        logger.info(f"대화 제목 수정 확인: {CHAT_TITLE} → {NEW_CHAT_TITLE}")
+        logger.info(f"대화 제목 수정 확인: {MainPage.CHAT_MESSAGE} → {MainPage.NEW_CHAT_TITLE}")
         logger.info("대화 제목 수정 테스트 성공")
+
+    def test_MN_005(self):
+        """
+        MN-005: 대화 제목 비정상 입력값 (공백)
+
+        검증 로직:
+          1. 제목 input을 clear_rename_input()으로 비움
+          2. is_save_button_disabled()로 저장 버튼 disabled 속성 assert
+          3. ESC로 수정 창 닫기 (부수 효과 없이 종료)
+        """
+        _, chat_href = self.page.open_rename_dialog(MainPage.CHAT_MESSAGE)
+        assert chat_href is not None, f"대화 목록에서 '{MainPage.CHAT_MESSAGE}' 제목을 찾지 못했습니다."
+
+        self.page.clear_rename_input()
+        assert self.page.is_save_button_disabled(), (
+            "제목 공백 입력 시 저장 버튼 비활성화 검증 실패"
+        )
+
+        self.page.close_rename_with_escape()
+        logger.info("대화 제목(비정상 입력값) 테스트 성공")
+
+    def test_MN_006(self):
+        """
+        MN-006: 대화 제목 수정 취소
+
+        검증 로직:
+          1. 새 제목 입력 후 취소 버튼 클릭
+          2. get_chat_title_by_href(chat_href)가 원래 CHAT_MESSAGE인지 assert
+             (취소 시 서버·UI 모두 변경 반영 안 됨)
+        """
+        _, chat_href = self.page.open_rename_dialog(MainPage.CHAT_MESSAGE)
+        assert chat_href is not None, f"대화 목록에서 '{MainPage.CHAT_MESSAGE}' 제목을 찾지 못했습니다."
+
+        self.page.fill_rename_input(MainPage.NEW_CHAT_TITLE)
+        assert self.page.click_cancel_button(), "제목 수정 창에서 취소 버튼을 찾지 못했습니다."
+
+        self.page.wait_rename_dialog_closed()
+        actual_title = self.page.get_chat_title_by_href(chat_href)
+        assert actual_title == MainPage.CHAT_MESSAGE, (
+            f"제목 수정 취소 실패: 기대 '{MainPage.CHAT_MESSAGE}', 실제 '{actual_title}'"
+        )
+        logger.info(f"대화 제목 수정 취소 확인: 제목 유지 '{MainPage.CHAT_MESSAGE}'")
+        logger.info("대화 제목 수정 취소 테스트 성공")
+
+    def test_MN_007(self):
+        """
+        MN-007: 대화 삭제
+
+        검증 로직:
+          1. find_first_chat_by_title로 대상 row·href 확보
+          2. 케밥 2번째 메뉴 텍스트가 DELETE_MENU_TEXT('삭제')인지 assert
+          3. confirm_delete() 후 스낵바에 DELETE_SUCCESS_MSG 포함 assert
+          4. wait_chat_removed(chat_href)로 목록에서 href 사라짐 assert
+             (teardown에서는 이 href는 이미 없으면 건너뜀)
+        """
+        target_row, chat_href = self.page.find_first_chat_by_title(MainPage.CHAT_MESSAGE)
+        assert target_row is not None, f"대화 목록에서 '{MainPage.CHAT_MESSAGE}' 제목을 찾지 못했습니다."
+
+        menu_items = self.page.open_kebab_menu(target_row)
+        assert len(menu_items) >= 2, "케밥 메뉴 항목을 찾지 못했습니다."
+        assert self.page.get_delete_menu_label(menu_items) == MainPage.DELETE_MENU_TEXT, (
+            f"두 번째 메뉴가 삭제가 아닙니다: '{self.page.get_delete_menu_label(menu_items)}'"
+        )
+        self.page.click_delete_menu(menu_items)
+
+        confirm_text = self.page.confirm_delete()
+        assert confirm_text == MainPage.DELETE_MENU_TEXT, (
+            f"확인 버튼 텍스트 불일치: '{confirm_text}'"
+        )
+
+        try:
+            snackbar_text = self.page.get_snackbar_text()
+        except TimeoutException:
+            assert False, "삭제 기능 실패: 삭제 완료 알림이 표시되지 않았습니다."
+        assert MainPage.DELETE_SUCCESS_MSG in snackbar_text, (
+            f"삭제 알림 문구 불일치: 기대 '{MainPage.DELETE_SUCCESS_MSG}' 포함, 실제 '{snackbar_text}'"
+        )
+
+        try:
+            self.page.wait_chat_removed(chat_href)
+        except TimeoutException:
+            assert False, "삭제 기능 실패: 삭제했으나 대화가 목록에 남아 있습니다."
+
+        logger.info(f"대화 삭제 확인: 알림 표시 및 목록에서 제거됨 ({chat_href})")
+        logger.info("대화 삭제 테스트 성공")
+
+    def test_MN_008(self):
+        """
+        MN-008: 대화 삭제 취소
+
+        검증 로직:
+          1. 삭제 확인 팝업까지 연 뒤 취소 버튼 클릭
+          2. chat_href in get_all_chat_hrefs()로 목록에 남아 있는지 assert
+          3. get_chat_title_by_href(chat_href)가 CHAT_MESSAGE인지 assert
+             (삭제 확정 전 취소이므로 href·제목 모두 유지)
+        """
+        target_row, chat_href = self.page.find_first_chat_by_title(MainPage.CHAT_MESSAGE)
+        assert target_row is not None, f"대화 목록에서 '{MainPage.CHAT_MESSAGE}' 제목을 찾지 못했습니다."
+
+        menu_items = self.page.open_kebab_menu(target_row)
+        assert len(menu_items) >= 2, "케밥 메뉴 항목을 찾지 못했습니다."
+        assert self.page.get_delete_menu_label(menu_items) == MainPage.DELETE_MENU_TEXT, (
+            f"두 번째 메뉴가 삭제가 아닙니다: '{self.page.get_delete_menu_label(menu_items)}'"
+        )
+        self.page.click_delete_menu(menu_items)
+
+        self.page.wait_delete_confirm_dialog()
+        assert self.page.click_cancel_button(), "삭제 확인 팝업에서 취소 버튼을 찾지 못했습니다."
+        self.page.wait_delete_confirm_dialog_closed()
+
+        assert chat_href in self.page.get_all_chat_hrefs(), (
+            "삭제 취소 실패: 대화가 목록에서 제거되었습니다."
+        )
+
+        actual_title = self.page.get_chat_title_by_href(chat_href)
+        assert actual_title == MainPage.CHAT_MESSAGE, (
+            f"삭제 취소 후 제목 불일치: 기대 '{MainPage.CHAT_MESSAGE}', 실제 '{actual_title}'"
+        )
+
+        logger.info(f"대화 삭제 취소 확인: 목록에 유지됨 ({chat_href})")
+        logger.info("대화 삭제 확인 팝업 취소 테스트 성공")
