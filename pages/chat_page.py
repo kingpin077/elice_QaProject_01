@@ -24,6 +24,18 @@ class ChatPage(BasePage):
         "div[role='button'].MuiListItemButton-root"
     )
 
+    # 좌측 사이드바 메뉴 항목들
+    SIDEBAR_MENU_ITEMS = (
+        By.CSS_SELECTOR,
+        "a.MuiButtonBase-root.MuiListItemButton-root"
+    )
+
+    # 좌측 사이드바 검색 기록 바로가기 항목들
+    SIDEBAR_HISTORY_ITEMS = (
+        By.CSS_SELECTOR,
+        "a.MuiListItemButton-root[href*='/ai-helpy-chat/chats/']"
+    )
+
     
 
     def __init__(self, driver):
@@ -48,3 +60,32 @@ class ChatPage(BasePage):
     def click_search_button(self):
         """사이드바에 '검색' 버튼을 클릭합니다."""
         self.click(self.SIDEBAR_MENU_BUTTON)
+
+
+    def click_new_chat_button(self):
+        """좌측 사이드바의 '새 대화' 버튼을 클릭합니다."""
+        menu_items = self.wait.until(
+        EC.presence_of_all_elements_located(self.SIDEBAR_MENU_ITEMS)
+    )
+
+        for item in menu_items:
+            if item.text.strip() == "새 대화":
+                self.driver.execute_script("arguments[0].click();", item)
+                return
+
+        raise NoSuchElementException("'새 대화' 버튼을 찾을 수 없습니다.")
+    
+    
+
+    def click_first_sidebar_history_item(self):
+        """좌측 사이드바 대화 기록 목록 중 첫 번째 항목을 클릭하고, 해당 URL을 반환합니다."""
+        history_items = self.wait.until(
+            EC.presence_of_all_elements_located(self.SIDEBAR_HISTORY_ITEMS)
+        )
+
+        first_item = history_items[0]
+        target_url = first_item.get_attribute("href")
+
+        self.driver.execute_script("arguments[0].click();", first_item)
+
+        return target_url

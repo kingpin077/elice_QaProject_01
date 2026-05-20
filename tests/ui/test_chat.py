@@ -4,6 +4,7 @@
 
 import pytest
 import allure
+import time
 import logging
 from pages.chat_page import ChatPage
 from selenium.webdriver.common.by import By
@@ -57,6 +58,9 @@ class TestChat:
 
         chat_page.wait_for_ai_response()
 
+        # 새 대화 클릭
+        chat_page.click_new_chat_button()
+
         chat_page.click_search_button()
 
         # 검색 기록 내 입력칸에 "QA에 대해 설명해줘" 입력
@@ -94,6 +98,7 @@ class TestChat:
                     f"현재 URL: {current_url}, 기대 URL: {target_url}"
                 )
 
+
                 print("\n✅ [CH-015], [CH-016] 검색어 입력 후 검색 결과 클릭 및 페이지 이동 확인 완료")
 
                 break
@@ -101,6 +106,7 @@ class TestChat:
             raise NoSuchElementException(
                 f"'{QA_TEST_MESSAGE}'가 포함된 검색 결과를 찾을 수 없습니다."
             )
+        
 
 
 
@@ -111,4 +117,43 @@ class TestChat:
         """
 
         chat_page = ChatPage(logged_in_driver)
-    
+
+        chat_page.send_message(QA_TEST_MESSAGE)
+
+        chat_page.wait_for_ai_response()
+
+        # 현재 대화 URL 저장
+        before_new_chat_url = logged_in_driver.current_url
+
+        # 새 대화 클릭
+        chat_page.click_new_chat_button()
+
+        # 새 대화 화면으로 이동했는지 확인
+        chat_page.wait.until(
+            lambda driver: driver.current_url != before_new_chat_url
+        )
+
+        # 좌측 사이드바 최신 대화 기록 클릭 + 해당 기록 URL 저장
+        target_url = chat_page.click_first_sidebar_history_item()
+
+        # 클릭한 기록 URL로 이동했는지 확인
+        chat_page.wait.until(
+            lambda driver: driver.current_url == target_url
+        )
+
+        current_url = logged_in_driver.current_url
+
+        assert current_url == target_url, (
+        f"좌측 사이드바 최신 대화 기록으로 이동하지 않았습니다. "
+        f"현재 URL: {current_url}, 기대 URL: {target_url}"
+    )
+        # 이동한 화면에 이전 질문이 포함되어 있는지 확인
+        page_text = logged_in_driver.find_element(By.TAG_NAME, "body").text
+
+        assert QA_TEST_MESSAGE in page_text, (
+            f"불러온 대화 기록 화면에 이전 질문 '{QA_TEST_MESSAGE}' 문구가 없습니다."
+        )
+
+        print("\n✅ [CH-017] 좌측 사이드바 최신 대화 기록 클릭 및 이전 질문 일치 확인 완료")
+
+        time.sleep(2)
