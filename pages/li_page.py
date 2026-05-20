@@ -5,8 +5,9 @@
 from selenium.webdriver.common.by import By
 from selenium.webdriver.support import expected_conditions as EC
 from selenium.common.exceptions import TimeoutException, StaleElementReferenceException
+from selenium.webdriver.common.keys import Keys
 from .base_page import BasePage
-
+import time
 
 class LIPage(BasePage):
     """로그인 화면 조작 및 검증 클래스"""
@@ -59,6 +60,11 @@ class LIPage(BasePage):
         """비밀번호 표시/숨김 토글 버튼 클릭"""
         self.click(self.PASSWORD_TOGGLE)
 
+    def clear_field_with_keyboard(self, locator):
+        """키보드로 필드 전체 삭제 (React 이벤트 트리거용)"""
+        element = self.wait.until(EC.visibility_of_element_located(locator))
+        element.send_keys(Keys.CONTROL + 'a', Keys.BACK_SPACE)
+
     # --- 상태 확인 (검증용) -------------------------------------------------
     def get_password_input_type(self):
         """비밀번호 입력 필드의 type 속성 반환 ('password' 또는 'text')"""
@@ -108,3 +114,18 @@ class LIPage(BasePage):
         """브라우저 기본 유효성 검사 토스트 메시지 반환 (HTML5 native validation)"""
         element = self.driver.find_element(*locator)
         return self.driver.execute_script("return arguments[0].validationMessage;", element)
+
+    def wait_for_error_containing_any(self, expected_texts):
+        """여러 텍스트 중 하나라도 포함한 오류 메시지가 나타날 때까지 대기"""
+        import time
+        timeout = 10
+        start_time = time.time()
+
+        while time.time() - start_time < timeout:
+            elements = self.driver.find_elements(*self.ERROR_MESSAGE)
+            for el in elements:
+                if any(text in el.text for text in expected_texts):
+                    return self.get_all_error_messages()
+            time.sleep(0.5)
+
+        raise TimeoutException(f"{expected_texts} 중 하나의 오류 메시지가 {timeout}초 내에 나타나지 않았습니다.")

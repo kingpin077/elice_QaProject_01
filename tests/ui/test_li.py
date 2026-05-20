@@ -6,6 +6,7 @@ import logging
 from pages.li_page import LIPage
 from selenium.webdriver.support import expected_conditions as EC
 
+
 logger = logging.getLogger(__name__)
 
 # --- 테스트 공통 데이터 ------------------------------------------------------------
@@ -255,24 +256,44 @@ class TestLogin:
     # ---------------------------------------------------------------------------------
     def test_LI_010_login_attempt_limit(self, driver):
         """
-        [LI-010] 비밀번호 연속 오타 테스트
+        [LI-010] 비밀번호 연속 틀림 테스트
         틀린 비밀번호로 여러 번 로그인 시도 시
-        일정 횟수 초과 후 로그인 제한 메시지(잠시 후에 시도하십시오)가 출력되어야 한다.
+        일정 횟수 초과 후 로그인 제한 메시지(5분 후에 시도하십시오)가 출력되어야 한다.
         """
         li_page = LIPage(driver)
+        li_page.open()
 
-        for attempt in range(5): #횟수 정하기
-            li_page.open()
+        for attempt in range(10):
+            li_page.clear_field_with_keyboard(li_page.LOGIN_ID_INPUT)
             li_page.enter_id(VALID_ID)
+            li_page.clear_field_with_keyboard(li_page.PASSWORD_INPUT)
             li_page.enter_password(f"WrongPassword{attempt}!1")
             li_page.click_login()
-            logger.info(f"[LI-010] {attempt + 1}회 로그인 시도")
 
-        
-        error_messages = li_page.get_all_error_messages()
-        assert any("잠시 후" in msg for msg in error_messages), \
+            error_messages = li_page.wait_for_error_containing_any(["일치하지 않", "5분 후"])
+            logger.info(f"[LI-010] {attempt + 1}회 시도, 메시지: {error_messages}")
+
+            # 잠금 메시지가 뜨면 루프 종료
+            if any("5분 후" in msg for msg in error_messages):
+                break
+
+        assert any("5분 후" in msg for msg in error_messages), \
             f"[BUG] 로그인 시도 제한 메시지가 출력되지 않았습니다. 실제: {error_messages}"
         logger.info(f"[LI-010] 제한 메시지: {error_messages}")
+
+        # 잠금 확인 후 → 올바른 비밀번호로 즉시 재시도
+        li_page.clear_field_with_keyboard(li_page.LOGIN_ID_INPUT)
+        li_page.enter_id(VALID_ID)
+        li_page.clear_field_with_keyboard(li_page.PASSWORD_INPUT)
+        li_page.enter_password(VALID_PASSWORD)  # 올바른 비밀번호
+        li_page.click_login()
+
+        # 올바른 비밀번호로도 로그인이 차단되어야 함
+        error_messages = li_page.wait_for_error_containing_any(["5분 후", "일치하지 않"])
+        assert any("5분 후" in msg for msg in error_messages), \
+            f"[BUG] 잠금 후 올바른 비밀번호로도 로그인이 차단되어야 합니다. 실제: {error_messages}"
+        logger.info(f"[LI-010] 잠금 상태에서 정상 비밀번호 시도 결과: {error_messages}")
+
 
     # ---------------------------------------------------------------------------------
     def test_LI_011_login_success(self, driver, base_url):
