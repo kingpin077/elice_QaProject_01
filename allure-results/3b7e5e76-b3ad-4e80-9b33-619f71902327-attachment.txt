@@ -1,6 +1,0 @@
-[32mINFO    [0m test_li:test_li.py:226 [LI-010] 1회 로그인 시도
-[32mINFO    [0m test_li:test_li.py:226 [LI-010] 2회 로그인 시도
-[32mINFO    [0m test_li:test_li.py:226 [LI-010] 3회 로그인 시도
-[32mINFO    [0m test_li:test_li.py:226 [LI-010] 4회 로그인 시도
-[32mINFO    [0m test_li:test_li.py:226 [LI-010] 5회 로그인 시도
-[32mINFO    [0m test_li:test_li.py:232 [LI-010] 제한 메시지: ['잘못된 이메일 형식입니다.']

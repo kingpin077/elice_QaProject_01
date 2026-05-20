@@ -1,1 +1,0 @@
-[32mINFO    [0m test_li:test_li.py:247 [LI-011] 로그인 성공 후 URL: https://accounts.elice.io/accounts/signin/me?continue_to=https%3A%2F%2Fqaproject.elice.io%2Fai-helpy-chat&lang=ko-KR&org=qaproject
