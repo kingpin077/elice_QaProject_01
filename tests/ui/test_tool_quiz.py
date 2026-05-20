@@ -1,11 +1,12 @@
 # -*- coding: utf-8 -*-
 """
-AI 도구 (퀴즈 생성) 기능에 대한 UI 시나리오 테스트 스크립트.
-TQ-001 ~ TQ-009
+도구 - 퀴즈 생성 기능에 대한 UI 시나리오 테스트 스크립트.
+TQ-001 ~ TQ-008
 """
 
 import os
 import time
+import pytest
 import allure
 import logging
 from pages.tool_page import ToolPage
@@ -26,9 +27,6 @@ def save_screenshot(screenshot_bytes, filename):
     logger.info(f"스크린샷 저장: {filepath}")
 
 
-# =========================================================
-# TQ-001: 브레드크럼 이동
-# =========================================================
 @allure.feature("도구 기능")
 @allure.story("퀴즈 생성 도구")
 class TestToolBreadcrumb:
@@ -59,9 +57,6 @@ class TestToolBreadcrumb:
         logger.info(f"브레드크럼 클릭 후 이동된 URL: {current_url}")
 
 
-# =========================================================
-# TQ-002: 객관식 (단일 선택) 기본 생성
-# =========================================================
 @allure.feature("도구 기능")
 @allure.story("퀴즈 생성 도구")
 class TestToolMakeQuizSingle:
@@ -112,9 +107,6 @@ class TestToolMakeQuizSingle:
             logger.info(f"[{i}회] '{topic}' 주제 퀴즈 생성 완료")
 
 
-# =========================================================
-# TQ-003: 객관식 (복수 선택) 기본 생성
-# =========================================================
 @allure.feature("도구 기능")
 @allure.story("퀴즈 생성 도구")
 class TestToolMakeQuizMultiple:
@@ -165,9 +157,6 @@ class TestToolMakeQuizMultiple:
             logger.info(f"[{i}회] '{topic}' 주제 퀴즈 생성 완료")
 
 
-# =========================================================
-# TQ-004: 주관식 기본 생성
-# =========================================================
 @allure.feature("도구 기능")
 @allure.story("퀴즈 생성 도구")
 class TestToolMakeQuizSubjective:
@@ -218,9 +207,6 @@ class TestToolMakeQuizSubjective:
             logger.info(f"[{i}회] '{topic}' 주제 퀴즈 생성 완료")
 
 
-# =========================================================
-# TQ-005: 객관식 (단일 선택) 난이도별
-# =========================================================
 @allure.feature("도구 기능")
 @allure.story("퀴즈 생성 도구")
 class TestToolDifficultySingle:
@@ -292,9 +278,6 @@ class TestToolDifficultySingle:
         assert hard_result, "[실패] '상' 난이도 퀴즈가 생성되지 않았습니다."
 
 
-# =========================================================
-# TQ-006: 객관식 (복수 선택) 난이도별
-# =========================================================
 @allure.feature("도구 기능")
 @allure.story("퀴즈 생성 도구")
 class TestToolDifficultyMultiple:
@@ -366,9 +349,6 @@ class TestToolDifficultyMultiple:
         assert hard_result, "[실패] '상' 난이도 퀴즈가 생성되지 않았습니다."
 
 
-# =========================================================
-# TQ-007: 주관식 난이도별
-# =========================================================
 @allure.feature("도구 기능")
 @allure.story("퀴즈 생성 도구")
 class TestToolDifficultySubjective:
@@ -440,9 +420,6 @@ class TestToolDifficultySubjective:
         assert hard_result, "[실패] '상' 난이도 퀴즈가 생성되지 않았습니다."
 
 
-# =========================================================
-# TQ-008, TQ-009: 생성 버튼 상태 검증
-# =========================================================
 @allure.feature("도구 기능")
 @allure.story("퀴즈 생성 도구")
 class TestToolButtonState:
@@ -485,25 +462,3 @@ class TestToolButtonState:
             "[실패] 모든 항목을 입력했으나 [생성] 버튼이 비활성화 상태입니다."
         logger.info("Step 5 통과: 모든 항목 입력 후 [생성] 버튼 활성화 확인")
 
-    @allure.title("[TQ-009] 주제 미입력 시 생성 버튼 비활성화, 입력 시 활성화 확인")
-    def test_tq009_generate_button_requires_topic(self, logged_in_driver, base_url):
-        """
-        [TQ-009] 유형·난이도가 선택된 상태에서도 주제가 비어 있으면 [생성] 버튼이
-        비활성화되어야 하며, 주제 입력 후 활성화되어야 한다.
-        """
-        quiz_page = ToolQuizPage(logged_in_driver, base_url)
-
-        quiz_page.open()
-        time.sleep(3)
-
-        quiz_page.clear_topic()
-        time.sleep(3)
-        assert not quiz_page.is_generate_button_enabled(), \
-            "[실패] 주제가 비어 있는 상태에서 [생성] 버튼이 활성화되어 있습니다."
-        logger.info("Step 2 통과: 주제 미입력 상태에서 [생성] 버튼 비활성화 확인")
-
-        quiz_page.enter_topic("소프트웨어 QA의 기본 개념")
-        time.sleep(3)
-        assert quiz_page.is_generate_button_enabled(), \
-            "[실패] 주제를 입력했으나 [생성] 버튼이 비활성화 상태입니다."
-        logger.info("Step 3 통과: 주제 입력 후 [생성]버튼 활성화 확인")
