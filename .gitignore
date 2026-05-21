@@ -1,2 +1,7 @@
 .env
-README2.md
+README.md
+screenshots/
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
