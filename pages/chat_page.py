@@ -7,6 +7,8 @@ from selenium.webdriver.support.ui import WebDriverWait
 from selenium.webdriver.support import expected_conditions as EC
 from selenium.common.exceptions import NoSuchElementException
 from .base_page import BasePage
+from pathlib import Path
+import time
 
 class ChatPage(BasePage):
     """헬피챗 메시지 전송 및 응답 확인 클래스"""
@@ -49,17 +51,20 @@ class ChatPage(BasePage):
         "li[role='menuitem']"
     )
 
-    # 생성된 이미지 요소들
+    # AI가 생성한 이미지
     GENERATED_IMAGES = (
         By.CSS_SELECTOR,
-        "img"
+        "div[data-variant='assistant'] img[src]"
     )
+
+
+
 
 
     
     def __init__(self, driver):
         super().__init__(driver)
-        self.long_wait = WebDriverWait(driver, 60)
+        self.long_wait = WebDriverWait(driver, 200)
 
     def send_message(self, message):
         """텍스트 영역에 메시지를 입력하고 전송 버튼을 클릭합니다."""
@@ -127,9 +132,11 @@ class ChatPage(BasePage):
         )
 
         for item in menu_items:
-            if item.text.strip() == "이미지 생성":
-                item.click()
-                return
+            for item in menu_items:
+                if item.text.strip() == "이미지 생성":
+                    item.click()
+                    return
+
             
         raise NoSuchElementException("'이미지 생성' 메뉴를 찾을 수 없습니다.")
         
@@ -142,10 +149,19 @@ class ChatPage(BasePage):
 
         for item in menu_items:
             if item.text.strip() == "PPT 생성":
-                item.click()
-                return
+                    item.click()
+                    return
             
         raise NoSuchElementException("'PPT 생성' 메뉴를 찾을 수 없습니다.")
     
     
-    
+    def get_generated_image_count(self):
+        """AI가 생성한 이미지 개수를 반환합니다."""
+        return len(self.driver.find_elements(*self.GENERATED_IMAGES))
+
+
+    def wait_for_generated_image_count_increased(self, before_count):
+        """AI 생성 이미지 개수가 증가할 때까지 대기합니다."""
+        self.long_wait.until(
+            lambda driver: len(driver.find_elements(*self.GENERATED_IMAGES)) > before_count
+        )

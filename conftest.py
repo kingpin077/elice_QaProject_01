@@ -290,7 +290,6 @@ def pytest_runtest_makereport(item, call):
             )
             
             # 5. Jira 환경변수가 설정된 경우에만 티켓 생성
-<<<<<<< conftest.py
             # if all([JIRA_URL, JIRA_EMAIL, JIRA_API_TOKEN, JIRA_PROJECT_KEY]):
             #     issue_key = create_jira_bug_ticket(summary, description)
 
@@ -299,5 +298,3 @@ def pytest_runtest_makereport(item, call):
             #         attach_image_to_jira(issue_key, screenshot_bytes)
             # else:
             #     logger.info("[JIRA 스킵] 환경변수 미설정 - 로컬 실행으로 간주하여 티켓을 생성하지 않습니다.")
-=======
->>>>>>> conftest.py
