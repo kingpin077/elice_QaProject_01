@@ -1,4 +1,3 @@
-<<<<<<< conftest.py
 """
 프로젝트 전역에서 사용되는 Pytest Fixture 설정 파일.
 WebDriver 초기화, 공통 환경 변수 관리, Jira/Allure 후처리 담당.
@@ -300,4 +299,3 @@ def pytest_runtest_makereport(item, call):
             # else:
             #     logger.info("[JIRA 스킵] 환경변수 미설정 - 로컬 실행으로 간주하여 티켓을 생성하지 않습니다.")
 =======
->>>>>>> conftest.py
