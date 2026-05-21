@@ -1,4 +1,3 @@
-<<<<<<< conftest.py
 """
 프로젝트 전역에서 사용되는 Pytest Fixture 설정 파일.
 WebDriver 초기화, 공통 환경 변수 관리, Jira/Allure 후처리 담당.
