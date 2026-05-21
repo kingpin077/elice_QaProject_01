@@ -5,8 +5,16 @@
 import time
 import logging
 from pages.ts_page import TSPage
+import os
 
 logger = logging.getLogger(__name__)
+
+# 계정이 이미 생성 이력이 있는지 여부
+# True: 다시 생성 버튼만 사용 가능
+# False: 처음 생성 버튼 사용 가능
+IS_ALREADY_GENERATED = True  # ← 상황에 맞게 변경
+
+
 
 # --- 테스트 공통 데이터 ---
 DEFAULT_SCHOOL_LEVEL = "중학교"
@@ -16,12 +24,12 @@ DEFAULT_TOPIC        = "조선시대 시조 문학"
 DEFAULT_LESSON_NUM   = "2"
 DEFAULT_COMMENT      = "학생 참여형 수업으로 구성해주세요."
 
-# ⚠️ 실제 테스트 파일 경로로 수정 필요
-TEST_FILE_PDF        = "tests/test_upload_file/test_file.pdf"
-TEST_FILE_JPG        = "tests/test_upload_file/test_file.jpg"
-TEST_FILE_INVALID    = "tests/test_upload_file/test_file.txt"   # 미지원 파일
-TEST_FILE_LARGE      = "tests/test_upload_file/test_file_large.pdf"  # 100MB 이상
-
+# 현재 test_ts.py 파일 위치 기준으로 절대경로 설정
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+TEST_FILE_PDF     = os.path.join(BASE_DIR, "test_upload_file", "test_file.pdf")
+TEST_FILE_JPG     = os.path.join(BASE_DIR, "test_upload_file", "test_file.jpg")
+TEST_FILE_INVALID = os.path.join(BASE_DIR, "test_upload_file", "test_file.txt")
+TEST_FILE_LARGE   = os.path.join(BASE_DIR, "test_upload_file", "test_file_large.pdf")
 
 class TestLessonPlan:
     """수업지도안 도구 기능 검증 테스트"""
@@ -36,6 +44,20 @@ class TestLessonPlan:
         """
         ts_page = TSPage(logged_in_driver, base_url)
         ts_page.open()
+
+        # 계정 상태 자동 감지
+        if ts_page.is_already_generated():
+            logger.info("[TS-001] 이미 생성된 계정 - 다시 생성 모드")
+        else:
+            logger.info("[TS-001] 첫 생성 계정 - 초기 생성 모드")
+            ts_page.fill_required_fields(
+                school_level=DEFAULT_SCHOOL_LEVEL,
+                grade=DEFAULT_GRADE,
+                subject=DEFAULT_SUBJECT,
+                topic=DEFAULT_TOPIC,
+                lesson_number=DEFAULT_LESSON_NUM
+            )
+            ts_page.enter_comment(DEFAULT_COMMENT)
 
         # 빠른 생성
         ts_page.fill_required_fields(
@@ -67,34 +89,30 @@ class TestLessonPlan:
 
     # ---------------------------------------------------------------------------------
     def test_TS_002_grade_linked_to_school_level(self, logged_in_driver, base_url):
-        """
-        [TS-002] 학교급에 연동되어 있는 학년 테스트
-        학교급 선택 전 학년 드롭다운은 비활성화,
-        학교급 선택 후 해당 학교급에 맞는 학년이 나열되어야 한다.
-        """
         ts_page = TSPage(logged_in_driver, base_url)
         ts_page.open()
 
-        # 초기 상태: 학년 비활성화 확인
-        assert ts_page.is_grade_dropdown_disabled(), \
-            "학교급 미선택 상태에서 학년 드롭다운이 활성화되어 있습니다."
-        logger.info("[TS-002] 초기 상태: 학년 드롭다운 비활성화 확인")
+        # 초기 상태: 학년 비활성화 확인 (미생성 계정만)
+        if not ts_page.is_already_generated():
+            assert ts_page.is_grade_dropdown_disabled(), \
+                "학교급 미선택 상태에서 학년 드롭다운이 활성화되어 있습니다."
+            logger.info("[TS-002] 초기 상태: 학년 드롭다운 비활성화 확인")
+        else:
+            logger.info("[TS-002] 이미 생성된 계정 - 초기 비활성화 확인 생략")
 
-        # 초등학교: 1~6학년
+        # 학교급별 학년 목록 확인 (모든 계정 공통)
         ts_page.select_school_level("초등학교")
         grades = ts_page.get_grade_options()
         assert grades == ["1학년", "2학년", "3학년", "4학년", "5학년", "6학년"], \
             f"초등학교 학년 목록이 올바르지 않습니다. 실제: {grades}"
         logger.info(f"[TS-002] 초등학교 학년: {grades}")
 
-        # 중학교: 1~3학년
         ts_page.select_school_level("중학교")
         grades = ts_page.get_grade_options()
         assert grades == ["1학년", "2학년", "3학년"], \
             f"중학교 학년 목록이 올바르지 않습니다. 실제: {grades}"
         logger.info(f"[TS-002] 중학교 학년: {grades}")
 
-        # 고등학교: 1~3학년
         ts_page.select_school_level("고등학교")
         grades = ts_page.get_grade_options()
         assert grades == ["1학년", "2학년", "3학년"], \
@@ -103,20 +121,18 @@ class TestLessonPlan:
 
     # ---------------------------------------------------------------------------------
     def test_TS_003_subject_linked_to_school_level(self, logged_in_driver, base_url):
-        """
-        [TS-003] 학교급에 연동되어 있는 과목 테스트
-        학교급 선택 전 과목 드롭다운은 비활성화,
-        학교급 선택 후 해당 학교급에 맞는 과목이 나열되어야 한다.
-        """
         ts_page = TSPage(logged_in_driver, base_url)
         ts_page.open()
 
-        # 초기 상태: 과목 비활성화 확인
-        assert ts_page.is_subject_dropdown_disabled(), \
-            "학교급 미선택 상태에서 과목 드롭다운이 활성화되어 있습니다."
-        logger.info("[TS-003] 초기 상태: 과목 드롭다운 비활성화 확인")
+        # 초기 상태: 과목 비활성화 확인 (미생성 계정만)
+        if not ts_page.is_already_generated():
+            assert ts_page.is_subject_dropdown_disabled(), \
+                "학교급 미선택 상태에서 과목 드롭다운이 활성화되어 있습니다."
+            logger.info("[TS-003] 초기 상태: 과목 드롭다운 비활성화 확인")
+        else:
+            logger.info("[TS-003] 이미 생성된 계정 - 초기 비활성화 확인 생략")
 
-        # 초등학교 과목
+        # 학교급별 과목 목록 확인 (모든 계정 공통)
         ts_page.select_school_level("초등학교")
         subjects = ts_page.get_subject_options()
         expected = ["국어", "영어", "수학", "사회", "과학", "도덕", "음악", "미술", "체육", "실과"]
@@ -124,7 +140,6 @@ class TestLessonPlan:
             f"초등학교 과목 목록이 올바르지 않습니다. 실제: {subjects}"
         logger.info(f"[TS-003] 초등학교 과목: {subjects}")
 
-        # 중학교 과목
         ts_page.select_school_level("중학교")
         subjects = ts_page.get_subject_options()
         expected = ["국어", "영어", "수학", "사회", "과학", "정보", "도덕", "기술·가정", "음악", "미술", "체육"]
@@ -132,7 +147,6 @@ class TestLessonPlan:
             f"중학교 과목 목록이 올바르지 않습니다. 실제: {subjects}"
         logger.info(f"[TS-003] 중학교 과목: {subjects}")
 
-        # 고등학교 과목
         ts_page.select_school_level("고등학교")
         subjects = ts_page.get_subject_options()
         expected = ["국어", "영어", "수학", "사회", "과학", "한국사", "정보", "제2외국어/한문", "기술·가정", "예술", "체육"]
@@ -166,7 +180,7 @@ class TestLessonPlan:
         100MB 미만 pdf, ppt, jpg 파일 업로드 시 정상적으로 업로드 되어야 한다.
         ⚠️ TEST_FILE_PDF, TEST_FILE_JPG 경로 수정 필요
         """
-        import os
+        
         ts_page = TSPage(logged_in_driver, base_url)
         ts_page.open()
 
@@ -185,14 +199,21 @@ class TestLessonPlan:
     def test_TS_006_multiple_file_upload(self, logged_in_driver, base_url):
         """
         [TS-006] 참고자료 다중/복합 업로드 테스트
-        여러 파일을 동시에 드래그 앤 드롭 시 업로드가 실패해야 한다.
-        ⚠️ 실패 메시지 로케이터 추가 필요
+        여러 파일을 드래그 앤 드롭으로 동시에 업로드 시 실패해야 한다.
+        (파일 탐색기는 1개만 선택 가능, 드래그 앤 드롭으로만 다중 가능)
         """
         ts_page = TSPage(logged_in_driver, base_url)
         ts_page.open()
 
-        # ⚠️ 다중 파일 드래그 앤 드롭 → 업로드 실패 메시지 확인
-        logger.info("[TS-006] 다중 파일 업로드 테스트 - 실패 메시지 로케이터 추가 필요")
+        # 드래그 앤 드롭으로 여러 파일 동시 업로드 시도
+        ts_page.upload_multiple_files_by_drag_drop([
+            os.path.abspath(TEST_FILE_PDF),
+            os.path.abspath(TEST_FILE_JPG)
+        ])
+        time.sleep(3)
+
+        assert ts_page.is_upload_failed(), "다중 파일 업로드 시 실패해야 합니다."
+        logger.info("[TS-006] 다중 파일 드래그앤드롭 업로드 실패 확인")
 
     # ---------------------------------------------------------------------------------
     def test_TS_007_unsupported_file_type(self, logged_in_driver, base_url):
@@ -201,15 +222,16 @@ class TestLessonPlan:
         pdf, ppt, jpg 외 파일 업로드 시 업로드가 실패해야 한다.
         ⚠️ TEST_FILE_INVALID 경로 수정 필요
         """
-        import os
         ts_page = TSPage(logged_in_driver, base_url)
         ts_page.open()
 
         # 클릭하여 업로드 (미지원 파일)
         ts_page.upload_file_by_click(os.path.abspath(TEST_FILE_INVALID))
-        time.sleep(1)
-        # ⚠️ 업로드 실패 메시지 확인 로케이터 추가 필요
-        logger.info("[TS-007] 미지원 파일 업로드 테스트 - 실패 메시지 로케이터 추가 필요")
+        time.sleep(2)
+
+        ts_page.upload_file_by_click(os.path.abspath(TEST_FILE_INVALID))
+        assert ts_page.is_upload_failed(), "[TS-007] 미지원 파일 업로드 시 실패해야 합니다."
+        logger.info("[TS-007] 미지원 파일 업로드 실패 확인")
 
     # ---------------------------------------------------------------------------------
     def test_TS_008_file_size_over_limit(self, logged_in_driver, base_url):
@@ -218,14 +240,16 @@ class TestLessonPlan:
         100MB 이상 파일 업로드 시 업로드가 실패해야 한다.
         ⚠️ TEST_FILE_LARGE 경로 수정 필요
         """
-        import os
+
         ts_page = TSPage(logged_in_driver, base_url)
         ts_page.open()
 
         ts_page.upload_file_by_click(os.path.abspath(TEST_FILE_LARGE))
-        time.sleep(1)
-        # ⚠️ 업로드 실패 메시지 확인 로케이터 추가 필요
-        logger.info("[TS-008] 100MB 초과 파일 업로드 테스트 - 실패 메시지 로케이터 추가 필요")
+        time.sleep(2)
+
+        ts_page.upload_file_by_click(os.path.abspath(TEST_FILE_LARGE))
+        assert ts_page.is_upload_failed(), "[TS-008] 100MB 초과 파일 업로드 시 실패해야 합니다."
+        logger.info("[TS-008] 100MB 초과 파일 업로드 실패 확인")
 
     # ---------------------------------------------------------------------------------
     def test_TS_009_required_fields_only(self, logged_in_driver, base_url):
@@ -294,8 +318,7 @@ class TestLessonPlan:
         logger.info("[TS-011] 초기 생성 완료")
 
         # 교육 내용 제거
-        ts_page.enter_topic("")
-        logged_in_driver.find_element(*ts_page.TOPIC_INPUT).clear()
+        ts_page.clear_topic()
         logger.info("[TS-011] 교육 내용 제거 완료")
 
         is_enabled = ts_page.is_generate_button_enabled()
@@ -338,29 +361,32 @@ class TestLessonPlan:
         logger.info("[TS-012] 생성 중 필드 비활성화 확인")
 
     # ---------------------------------------------------------------------------------
-    def test_TS_013_download_result(self, logged_in_drive, base_url):
-        """
-        [TS-013] 생성 결과 다운받기 테스트
-        생성된 수업지도안을 마크다운 및 HWP 파일로 다운로드할 수 있어야 한다.
-        ⚠️ 다운로드 메뉴 옵션 로케이터 추가 필요
-        """
+    def test_TS_013_download_result(self, logged_in_driver, base_url):
         ts_page = TSPage(logged_in_driver, base_url)
         ts_page.open()
 
-        ts_page.fill_required_fields(
-            school_level=DEFAULT_SCHOOL_LEVEL,
-            grade=DEFAULT_GRADE,
-            subject=DEFAULT_SUBJECT,
-            topic=DEFAULT_TOPIC,
-            lesson_number=DEFAULT_LESSON_NUM
-        )
-        ts_page.click_generate()
-        assert ts_page.wait_for_generation_complete(), "생성 실패"
+        # 이미 생성된 계정이 아니면 먼저 생성
+        if not ts_page.is_already_generated():
+            ts_page.fill_required_fields(
+                school_level=DEFAULT_SCHOOL_LEVEL,
+                grade=DEFAULT_GRADE,
+                subject=DEFAULT_SUBJECT,
+                topic=DEFAULT_TOPIC,
+                lesson_number=DEFAULT_LESSON_NUM
+            )
+            ts_page.click_generate()
+            assert ts_page.wait_for_generation_complete(), "수업지도안 생성 실패"
+
+        # 생성 완료 후 다운받기
+        ts_page.click_download()
+        time.sleep(0.5)
+        ts_page.click_markdown_download()
+        logger.info("[TS-013] 마크다운 다운로드 클릭 확인")
 
         ts_page.click_download()
         time.sleep(0.5)
-        # ⚠️ 마크다운/HWP 메뉴 옵션 로케이터 추가 후 각각 클릭 및 다운로드 확인 필요
-        logger.info("[TS-013] 다운받기 버튼 클릭 확인 - 메뉴 옵션 로케이터 추가 필요")
+        ts_page.click_hwp_download()
+        logger.info("[TS-013] HWP 다운로드 클릭 확인")
 
     # ---------------------------------------------------------------------------------
     def test_TS_014_same_input_regeneration(self, logged_in_driver, base_url):
@@ -372,6 +398,20 @@ class TestLessonPlan:
         """
         ts_page = TSPage(logged_in_driver, base_url)
         ts_page.open()
+
+        # 계정 상태 자동 감지
+        if ts_page.is_already_generated():
+            logger.info("[TS-001] 이미 생성된 계정 - 다시 생성 모드")
+        else:
+            logger.info("[TS-001] 첫 생성 계정 - 초기 생성 모드")
+            ts_page.fill_required_fields(
+                school_level=DEFAULT_SCHOOL_LEVEL,
+                grade=DEFAULT_GRADE,
+                subject=DEFAULT_SUBJECT,
+                topic=DEFAULT_TOPIC,
+                lesson_number=DEFAULT_LESSON_NUM
+            )
+            ts_page.enter_comment(DEFAULT_COMMENT)
 
         ts_page.fill_required_fields(
             school_level=DEFAULT_SCHOOL_LEVEL,
@@ -405,6 +445,20 @@ class TestLessonPlan:
         """
         ts_page = TSPage(logged_in_driver, base_url)
         ts_page.open()
+
+        # 계정 상태 자동 감지
+        if ts_page.is_already_generated():
+            logger.info("[TS-001] 이미 생성된 계정 - 다시 생성 모드")
+        else:
+            logger.info("[TS-001] 첫 생성 계정 - 초기 생성 모드")
+            ts_page.fill_required_fields(
+                school_level=DEFAULT_SCHOOL_LEVEL,
+                grade=DEFAULT_GRADE,
+                subject=DEFAULT_SUBJECT,
+                topic=DEFAULT_TOPIC,
+                lesson_number=DEFAULT_LESSON_NUM
+            )
+            ts_page.enter_comment(DEFAULT_COMMENT)
 
         # 빠른 생성 시간 측정
         ts_page.fill_required_fields(

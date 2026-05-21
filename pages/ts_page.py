@@ -31,16 +31,20 @@ class TSPage(BasePage):
 
     # --- 버튼 Locators ---
     GENERATE_BUTTON     = (By.CSS_SELECTOR, "button[form='tool-factory-syllabus_generation']")
+    REGENERATE_DIALOG_BUTTON = (By.CSS_SELECTOR, ".MuiDialog-container button[form='tool-factory-syllabus_generation']")
 
     # --- 파일 업로드 Locators ---
     FILE_DROPZONE       = (By.CSS_SELECTOR, "[data-part='dropzone']")
-    FILE_INPUT          = (By.CSS_SELECTOR, "input[type='file']")  # ⚠️ 확인 필요
+    FILE_INPUT          = (By.CSS_SELECTOR, "input[type='file'][accept='.pdf,.ppt,.jpg']") # ⚠️ 확인 필요
+    UPLOAD_ERROR        = (By.CSS_SELECTOR, "[data-status='error']")  
 
     # --- 생성 결과 Locators ---
     RESULT_PANEL        = (By.CSS_SELECTOR, "[data-panel='output']")
     RESULT_SUCCESS_ICON = (By.CSS_SELECTOR, "[data-testid='circle-checkIcon']")
     RESULT_CONTENT      = (By.CSS_SELECTOR, ".elice-aichat__markdown")
-    DOWNLOAD_BUTTON     = (By.CSS_SELECTOR, "button[type='button'][class*='MuiButton-colorInherit']")  # ⚠️ 확인 필요
+    DOWNLOAD_BUTTON     = (By.CSS_SELECTOR, "button.MuiButton-containedInherit")  # ⚠️ 확인 필요
+    MARKDOWN_DOWNLOAD   = (By.CSS_SELECTOR, "a[role='menuitem'][href*='.md']")
+    HWP_DOWNLOAD        = (By.CSS_SELECTOR, "a[role='menuitem'][href*='.hwp']")
 
     # --- 드롭다운 옵션 Locators ---
     DROPDOWN_LISTBOX    = (By.CSS_SELECTOR, "ul[role='listbox']")
@@ -56,16 +60,28 @@ class TSPage(BasePage):
         tool_page = ToolPage(self.driver, self.base_url)
         tool_page.open()
         tool_page.click_tool_by_index(self.TOOL_INDEX)
+        self.driver.execute_script("sessionStorage.clear(); localStorage.clear();")
+        self.driver.refresh()
         self.wait.until(EC.visibility_of_element_located(self.TOPIC_INPUT))
-        
+
     # --- MUI Select 공통 헬퍼 ---
+
+    def is_already_generated(self):
+        """이미 생성된 이력이 있는지 확인"""
+        try:
+            self.driver.find_element(*self.RESULT_SUCCESS_ICON)
+            return True
+        except:
+            return False
+    
     def _open_dropdown(self, input_name):
-        """MUI Select 드롭다운 열기 (name 속성으로 찾기)"""
-        self.driver.execute_script("""
-            var input = document.querySelector('input[name="' + arguments[0] + '"]');
-            var combobox = input.parentElement.querySelector('[role="combobox"]');
-            combobox.click();
+        """MUI Select 드롭다운 열기"""
+        # JS로 요소 찾기 → Selenium으로 클릭
+        element = self.driver.execute_script("""
+            var input = document.querySelector('input[aria-hidden="true"][name="' + arguments[0] + '"]');
+            return input.parentElement.querySelector('[role="combobox"]');
         """, input_name)
+        element.click()
         self.wait.until(EC.visibility_of_element_located(self.DROPDOWN_LISTBOX))
 
     def _select_option(self, text):
@@ -84,14 +100,20 @@ class TSPage(BasePage):
         texts = [opt.text for opt in options]
         self.driver.find_element(By.TAG_NAME, "body").send_keys(Keys.ESCAPE)
         return texts
-
+    
     def _is_dropdown_disabled(self, input_name):
-        """MUI Select 드롭다운 비활성화 여부 확인"""
-        return self.driver.execute_script("""
-            var input = document.querySelector('input[name="' + arguments[0] + '"]');
-            var combobox = input.parentElement.querySelector('[role="combobox"]');
-            return combobox.getAttribute('aria-disabled') === 'true';
-        """, input_name)
+        script = f"return document.querySelector('input[name=\"{input_name}\"]').disabled;"
+        return self.driver.execute_script(script)
+
+    def clear_topic(self):
+        """교육 내용 필드 JS로 강제 초기화"""
+        self.driver.execute_script("""
+            var input = document.querySelector('input[name="topic"]');
+            var nativeInputValueSetter = Object.getOwnPropertyDescriptor(
+                window.HTMLInputElement.prototype, 'value').set;
+            nativeInputValueSetter.call(input, '');
+            input.dispatchEvent(new Event('input', { bubbles: true }));
+        """)
 
     # --- 입력 액션 ---
     def select_school_level(self, level):
@@ -110,8 +132,16 @@ class TSPage(BasePage):
         self._select_option(subject)
 
     def enter_topic(self, text):
-        """교육 내용(주제) 입력"""
-        self.enter_text(self.TOPIC_INPUT, text)
+        """교육 내용 입력 (JS로 초기화 후 입력)"""
+        self.driver.execute_script("""
+            var input = document.querySelector('input[name="topic"]');
+            var setter = Object.getOwnPropertyDescriptor(
+                window.HTMLInputElement.prototype, 'value').set;
+            setter.call(input, '');
+            input.dispatchEvent(new Event('input', { bubbles: true }));
+        """)
+        if text:
+            self.enter_text(self.TOPIC_INPUT, text)
 
     def select_lesson_number(self, number):
         """수업 차시 선택 (드롭다운)"""
@@ -119,19 +149,15 @@ class TSPage(BasePage):
         self._select_option(str(number))
 
     def select_lesson_number_by_keyboard(self, number):
-        """수업 차시를 키보드 숫자 입력으로 선택"""
-        self.driver.execute_script("""
-            var input = document.querySelector('input[name="lesson_number"]');
-            var combobox = input.parentElement.querySelector('[role="combobox"]');
-            combobox.focus();
-            combobox.click();
-        """)
-        self.wait.until(EC.visibility_of_element_located(self.DROPDOWN_LISTBOX))
-        combobox = self.driver.execute_script("""
-            var input = document.querySelector('input[name="lesson_number"]');
+        """수업 차시 키보드 숫자 입력으로 선택"""
+        from selenium.webdriver.common.action_chains import ActionChains
+        element = self.driver.execute_script("""
+            var input = document.querySelector('input[aria-hidden="true"][name="lesson_number"]');
             return input.parentElement.querySelector('[role="combobox"]');
         """)
-        combobox.send_keys(str(number), Keys.RETURN)
+        element.click()
+        self.wait.until(EC.visibility_of_element_located(self.DROPDOWN_LISTBOX))
+        ActionChains(self.driver).send_keys(str(number)).send_keys(Keys.RETURN).perform()
 
     def enter_comment(self, text):
         """기타 요청사항 입력"""
@@ -148,13 +174,23 @@ class TSPage(BasePage):
         self.driver.execute_script("arguments[0].click();", radio)
 
     def click_generate(self):
-        """생성/다시 생성 버튼 클릭"""
-        self.click(self.GENERATE_BUTTON)
+        """생성/다시 생성 버튼 클릭 (팝업 자동 처리)"""
+        button = self.wait.until(EC.presence_of_element_located(self.GENERATE_BUTTON))
+        self.driver.execute_script("arguments[0].click();", button)
+        try:
+            dialog_btn = WebDriverWait(self.driver, 3).until(
+                EC.element_to_be_clickable(self.REGENERATE_DIALOG_BUTTON)
+            )
+            dialog_btn.click()
+        except TimeoutException:
+            pass
+
 
     # --- 파일 업로드 ---
     def upload_file_by_click(self, filepath):
-        """클릭하여 파일 업로드 (hidden input에 직접 파일 경로 전달)"""
-        file_input = self.wait.until(EC.presence_of_element_located(self.FILE_INPUT))
+        """파일 업로드 (hidden input에 직접 파일 경로 전달)"""
+        file_input = self.driver.find_element(*self.FILE_INPUT)
+        self.driver.execute_script("arguments[0].style.display = 'block';", file_input)
         file_input.send_keys(filepath)
 
     def upload_file_by_drag_drop(self, filepath):
@@ -171,6 +207,40 @@ class TSPage(BasePage):
             dropzone.dispatchEvent(event);
         """, dropzone, filepath)
 
+    def upload_multiple_files_by_drag_drop(self, filepaths):
+        """여러 파일 동시 업로드 시도 (다중 업로드 실패 테스트용)"""
+        file_input = self.driver.find_element(*self.FILE_INPUT)
+        # multiple 속성 강제 추가
+        self.driver.execute_script(
+            "arguments[0].setAttribute('multiple', '');", file_input
+        )
+        self.driver.execute_script(
+            "arguments[0].style.display = 'block';", file_input
+        )
+        # 여러 파일 경로를 줄바꿈으로 구분해서 한번에 전달
+        file_input.send_keys('\n'.join(filepaths))
+        
+
+    def is_upload_failed(self):
+        """파일 업로드 실패 여부 확인"""
+        try:
+            WebDriverWait(self.driver, 5).until(
+                EC.presence_of_element_located(
+                    (By.CSS_SELECTOR, "[data-status='error'] [data-testid='circle-exclamationIcon']")
+                )
+            )
+            return True
+        except TimeoutException:
+            return False
+    
+    def click_markdown_download(self):
+        """마크다운 다운로드 클릭"""
+        self.click(self.MARKDOWN_DOWNLOAD)
+
+    def click_hwp_download(self):
+        """HWP 다운로드 클릭"""
+        self.click(self.HWP_DOWNLOAD)
+
     # --- 상태 확인 (검증용) ---
     def is_generation_complete(self):
         """생성 완료 여부 확인 (성공 아이콘 등장)"""
@@ -181,9 +251,22 @@ class TSPage(BasePage):
             return False
 
     def wait_for_generation_complete(self, timeout=120):
-        """수업지도안 생성 완료까지 대기 (최대 timeout초)"""
+        """수업지도안 생성 완료까지 대기"""
         try:
+            # 1단계: 생성 시작 대기 (스피너 등장)
+            WebDriverWait(self.driver, 10).until(
+                EC.presence_of_element_located(
+                    (By.CSS_SELECTOR, ".MuiCircularProgress-root")
+                )
+            )
+            # 2단계: 스피너 사라질 때까지 대기
             WebDriverWait(self.driver, timeout).until(
+                EC.invisibility_of_element_located(
+                    (By.CSS_SELECTOR, ".MuiCircularProgress-root")
+                )
+            )
+            # 3단계: 성공 아이콘 등장 확인
+            WebDriverWait(self.driver, 10).until(
                 EC.visibility_of_element_located(self.RESULT_SUCCESS_ICON)
             )
             return True
@@ -201,10 +284,13 @@ class TSPage(BasePage):
         return button.is_enabled()
 
     def is_generating(self):
-        """생성 중 여부 확인 (버튼 비활성화 상태)"""
-        button = self.wait.until(EC.presence_of_element_located(self.GENERATE_BUTTON))
-        return not button.is_enabled()
-
+        """생성 중 여부 확인 (로딩 스피너로 판단)"""
+        try:
+            self.driver.find_element(By.CSS_SELECTOR, ".MuiCircularProgress-root")
+            return True
+        except:
+            return False
+        
     def is_grade_dropdown_disabled(self):
         """학년 드롭다운 비활성화 여부 확인"""
         return self._is_dropdown_disabled("school_year")
