@@ -1,6 +1,8 @@
-.env
 README.md
-**/__pycache__/
-**/allure-results/
+screenshots/
 __pycache__/
+*.pyc
+*.pyo
 .pytest_cache/
+allure-results/
+.env
