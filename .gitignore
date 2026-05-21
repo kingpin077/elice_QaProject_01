@@ -1,7 +1,6 @@
 .env
-README2.md
+README.md
 **/__pycache__/
 **/allure-results/
 __pycache__/
-allure-results/
 .pytest_cache/

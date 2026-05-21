@@ -14,6 +14,9 @@ VALID_ID          = "qa5team2-01@elicer.com"  # 가입된 계정 이메일
 VALID_PASSWORD    = "test0426!"               # 가입된 계정 비밀번호
 UNREGISTERED_ID   = "notregistered@test.com"  # 미가입 계정 이메일
 
+LOCK_TEST_ID       = "qa5team2-locktest@elicer.com"  # LI-010 전용 아이디
+LOCK_TEST_PASSWORD    = "test0426!"               # LI-010 전용 비밀번호
+
 
 class TestLogin:
     """로그인 기능 검증 테스트"""
@@ -89,21 +92,21 @@ class TestLogin:
         error_messages = li_page.wait_for_error_containing("잘못된 이메일")
         assert any("잘못된 이메일" in msg for msg in error_messages), \
             f"[BUG] 로컬 파트만 입력 시 오류 메시지가 출력되지 않았습니다. 실제: {error_messages}"
-        logger.info(f"[LI-004] 1단계 오류 메시지: {error_messages}")
+        logger.info(f"케이스1 [LI-004] 1단계 오류 메시지: {error_messages}")
 
         # 2단계: @ 추가 (미완성)
         email_field.send_keys("@")
         error_messages = li_page.get_all_error_messages()
         assert any("잘못된 이메일" in msg for msg in error_messages), \
             f"[BUG] '@' 입력 후에도 오류 메시지가 유지되어야 합니다. 실제: {error_messages}"
-        logger.info(f"[LI-004] 2단계 오류 메시지: {error_messages}")
+        logger.info(f"케이스1 [LI-004] 2단계 오류 메시지: {error_messages}")
 
         # 3단계: . 없는 도메인 추가 (미완성)
         email_field.send_keys("example")
         error_messages = li_page.get_all_error_messages()
         assert any("잘못된 이메일" in msg for msg in error_messages), \
             f"[BUG] 도메인 입력 후에도 오류 메시지가 유지되어야 합니다. 실제: {error_messages}"
-        logger.info(f"[LI-004] 3단계 오류 메시지: {error_messages}")
+        logger.info(f"케이스1 [LI-004] 3단계 오류 메시지: {error_messages}")
 
         # 4단계: 완성된 이메일 → 오류 메시지 사라져야 함
         email_field.send_keys(".com")
@@ -112,7 +115,7 @@ class TestLogin:
         error_elements = driver.find_elements(*li_page.ERROR_MESSAGE)
         assert len(error_elements) == 0, \
             "[BUG] 완성된 이메일(xxx@xxx.xxx) 입력 후 오류 메시지가 사라지지 않았습니다."
-        logger.info("[LI-004] 4단계 케이스 1: xxx@xxx.xxx 형식 오류 메시지 정상 제거")
+        logger.info("케이스1 [LI-004] 4단계-1 케이스 1: xxx@xxx.xxx 형식 오류 메시지 정상 제거")
 
         # 4단계 케이스 2: xxx@xxx.xx.xx 형식
         li_page.open()
@@ -122,7 +125,7 @@ class TestLogin:
         error_elements = driver.find_elements(*li_page.ERROR_MESSAGE)
         assert len(error_elements) == 0, \
             "[BUG] 완성된 이메일(xxx@xxx.xx.xx) 입력 후 오류 메시지가 사라지지 않았습니다."
-        logger.info("[LI-004] 4단계 케이스 2: xxx@xxx.xx.xx 형식 오류 메시지 정상 제거")
+        logger.info("케이스1 [LI-004] 4단계-2: xxx@xxx.xx.xx 형식 오류 메시지 정상 제거")
 
         # -- 케이스 2: '@' 없는 입력 → 토스트 메세지 확인 -------------------
         li_page.open()
@@ -132,7 +135,7 @@ class TestLogin:
         msg = li_page.get_field_validation_message(li_page.LOGIN_ID_INPUT)
         assert "@" in msg, \
             f"[BUG] '@' 미포함 입력 시 토스트 메시지가 출력되지 않았습니다. 실제: {msg}"
-        logger.info(f"[LI-004] 케이스 2 토스트 메시지: {msg}")
+        logger.info(f"[LI-004] 케이스 2-1 토스트 메시지: {msg}")
 
         # -- 케이스 3: '@' 앞부분 없는 입력 → 토스트 메세지 확인 ------------
         li_page.open()
@@ -142,7 +145,7 @@ class TestLogin:
         msg = li_page.get_field_validation_message(li_page.LOGIN_ID_INPUT)
         assert "앞" in msg, \
             f"[BUG] '@' 앞부분 미입력 시 토스트 메시지가 출력되지 않았습니다. 실제: {msg}"
-        logger.info(f"[LI-004] 케이스 3 토스트 메시지: {msg}")
+        logger.info(f"[LI-004] 케이스 2-2 토스트 메시지: {msg}")
 
         # -- 케이스 4: '@' 뒷부분 없는 입력 → 토스트 메세지 확인 ---------
         li_page.open()
@@ -152,7 +155,7 @@ class TestLogin:
         msg = li_page.get_field_validation_message(li_page.LOGIN_ID_INPUT)
         assert "뒷" in msg, \
             f"[BUG] '@' 뒷부분 미입력 시 토스트 메시지가 출력되지 않았습니다. 실제: {msg}"
-        logger.info(f"[LI-004] 케이스 4 토스트 메시지: {msg}")
+        logger.info(f"[LI-004] 케이스 2-3 토스트 메시지: {msg}")
 
     # ---------------------------------------------------------------------------------
     def test_LI_005_unregistered_email(self, driver):
@@ -256,8 +259,8 @@ class TestLogin:
     # ---------------------------------------------------------------------------------
     def test_LI_010_login_attempt_limit(self, driver):
         """
-        [LI-010] 비밀번호 연속 틀림 테스트
-        틀린 비밀번호로 여러 번 로그인 시도 시
+        [LI-010] 로그인 연속 틀림 테스트
+        틀린 것으로 여러 번 로그인 시도 시
         일정 횟수 초과 후 로그인 제한 메시지(5분 후에 시도하십시오)가 출력되어야 한다.
         """
         li_page = LIPage(driver)
@@ -265,7 +268,7 @@ class TestLogin:
 
         for attempt in range(10):
             li_page.clear_field_with_keyboard(li_page.LOGIN_ID_INPUT)
-            li_page.enter_id(VALID_ID)
+            li_page.enter_id(LOCK_TEST_ID) 
             li_page.clear_field_with_keyboard(li_page.PASSWORD_INPUT)
             li_page.enter_password(f"WrongPassword{attempt}!1")
             li_page.click_login()
@@ -281,14 +284,14 @@ class TestLogin:
             f"[BUG] 로그인 시도 제한 메시지가 출력되지 않았습니다. 실제: {error_messages}"
         logger.info(f"[LI-010] 제한 메시지: {error_messages}")
 
-        # 잠금 확인 후 → 올바른 비밀번호로 즉시 재시도
+        # 잠금 확인 후 → 올바른 계정으로 즉시 재시도
         li_page.clear_field_with_keyboard(li_page.LOGIN_ID_INPUT)
-        li_page.enter_id(VALID_ID)
+        li_page.enter_id(LOCK_TEST_ID)
         li_page.clear_field_with_keyboard(li_page.PASSWORD_INPUT)
-        li_page.enter_password(VALID_PASSWORD)  # 올바른 비밀번호
+        li_page.enter_password(LOCK_TEST_PASSWORD)  # 올바른 비밀번호
         li_page.click_login()
 
-        # 올바른 비밀번호로도 로그인이 차단되어야 함
+        # 올바른 계정으로도 로그인이 차단되어야 함
         error_messages = li_page.wait_for_error_containing_any(["5분 후", "일치하지 않"])
         assert any("5분 후" in msg for msg in error_messages), \
             f"[BUG] 잠금 후 올바른 비밀번호로도 로그인이 차단되어야 합니다. 실제: {error_messages}"
