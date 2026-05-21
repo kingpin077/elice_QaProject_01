@@ -1,2 +1,9 @@
+README.md
+screenshots/
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+allure-results/
 .env
-README2.md
+
