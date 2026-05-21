@@ -379,25 +379,27 @@ class TestSignup:
         logger.info(f"[SI-012] 이름 길이 초과 메시지: {actual_msg}")
 
     # ---------------------------------------------------------------------------------
-    def test_SI_013_signup_success(self, driver):
-        """
-        [SI-013] 회원가입 정상 통과 테스트
-        유효한 정보 입력 후 회원가입 시도 시
-        정상적으로 가입되고 메인 페이지로 이동해야 한다.
-        ***주의: 가입한 계정은 회원탈퇴 테스트(AD-001)와 세트로 테스트 해야함
-        """
-        si_page = SIPage(driver)
-        si_page.open()
-        si_page.click_SI_button()
+    
+    ####### 나중에 회원 탈퇴 테스트가 완성되면 연동되게 하려고 주석처리#######
+    # def test_SI_013_signup_success(self, driver):
+    #     """
+    #     [SI-013] 회원가입 정상 통과 테스트
+    #     유효한 정보 입력 후 회원가입 시도 시
+    #     정상적으로 가입되고 메인 페이지로 이동해야 한다.
+    #     ***주의: 가입한 계정은 회원탈퇴 테스트(AD-001)와 세트로 테스트 해야함
+    #     """
+    #     si_page = SIPage(driver)
+    #     si_page.open()
+    #     si_page.click_SI_button()
 
-        si_page.enter_email(SIGNUP_TEST_EMAIL)
-        si_page.enter_password(VALID_PASSWORD)
-        si_page.enter_name(VALID_NAME)
-        si_page.check_all_terms()
-        si_page.click_create_account()
+    #     si_page.enter_email(SIGNUP_TEST_EMAIL)
+    #     si_page.enter_password(VALID_PASSWORD)
+    #     si_page.enter_name(VALID_NAME)
+    #     si_page.check_all_terms()
+    #     si_page.click_create_account()
 
-        assert si_page.is_signup_successful(), \
-            f"[BUG] 회원가입 후 메인 페이지 이동에 실패했습니다. 현재 URL: {driver.current_url}"
-        logger.info(f"[SI-013] 가입 이메일: {SIGNUP_TEST_EMAIL}")
-        logger.info(f"[SI-013] 이동된 URL: {driver.current_url}")
+    #     assert si_page.is_signup_successful(), \
+    #         f"[BUG] 회원가입 후 메인 페이지 이동에 실패했습니다. 현재 URL: {driver.current_url}"
+    #     logger.info(f"[SI-013] 가입 이메일: {SIGNUP_TEST_EMAIL}")
+    #     logger.info(f"[SI-013] 이동된 URL: {driver.current_url}")
 
