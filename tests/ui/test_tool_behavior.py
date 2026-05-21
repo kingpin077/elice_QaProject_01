@@ -67,4 +67,4 @@ def test_student_record_generation_flow(logged_in_driver, base_url):
     assert ai_result != "-", "AI 생성 결과가 여전히 기본 대시('-') 상태에 머물러 있습니다."
     assert len(ai_result.strip()) > 5, "AI 생성 결과 문장이 너무 짧거나 비어있습니다."
     
-    print(f"\n[테스트 완료] TB-002 성공! 최종 생성 문장 요약: {ai_result[:30]}...")
+    print(f"\n[테스트 완료] TB-002 성공! 최종 생성 문장:\n{ai_result}")
