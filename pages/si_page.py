@@ -48,7 +48,7 @@ class SIPage(BasePage):
     def is_signup_successful(self):
         """회원가입 성공 후 메인 페이지 진입 여부 확인"""
         try:
-            self.wait.until(EC.url_contains("ai-helpy-chat"))
+            self.wait.until(EC.url_contains("qaproject.elice.io/ai-helpy-chat"))
             return True
         except TimeoutException:
             return False

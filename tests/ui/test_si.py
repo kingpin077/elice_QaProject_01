@@ -5,11 +5,13 @@
 import pytest
 import logging
 from pages.si_page import SIPage
+from pages.ad_page import AdPage
+from selenium.common.exceptions import TimeoutException
 
 logger = logging.getLogger(__name__)
 
 # --- 테스트 공통 데이터 ------------------------------------------------------------
-VALID_EMAIL    = "qa_testuser@mailtest.com"   # 실제 가입되지 않은 테스트용 이메일
+VALID_EMAIL    = "qa_test.user@mailtest.com"   # 실제 가입되지 않은 테스트용 이메일
 VALID_PASSWORD = "Test123!@#"                 # 유효한 비밀번호 (8자 이상, 영문+숫자+특수문자)
 VALID_NAME     = "테스트유저"                 # 이름 필드 정상 입력
 SIGNUP_TEST_EMAIL = "qa.signup.test@elicer.com"  # 회원가입/탈퇴 테스트 전용 계정
@@ -336,48 +338,103 @@ class TestSignup:
         각 입력 필드에 500자 이상 입력 시 '길이가 너무 깁니다' 안내 메시지가 출력되어야 한다.
         """
         si_page = SIPage(driver)
+        failures = []
 
-        # 500자 이상 테스트 데이터 (유효한 형식 유지)
-        long_email    = "a" * 490 + "@test.com"   # 499자, 유효한 이메일 형식
-        long_password = "A1!" + "a" * 497          # 500자, 비밀번호 형식 충족
-        long_name     = "테" * 500                  # 500자
+        long_email    = "a" * 490 + "@test.com"
+        long_password = "A1!" + "a" * 497
+        long_name     = "테" * 500
 
-        si_page.open()
-        si_page.click_SI_button()
-        si_page.enter_email(long_email)
-        si_page.enter_password(VALID_PASSWORD)
-        si_page.enter_name(VALID_NAME)
-        si_page.check_all_terms()
-        si_page.click_create_account()
-        actual_msg = si_page.get_alert_message()
-        assert "길이" in actual_msg, \
-            f"[BUG] 500자 초과 이메일 입력 시 길이 안내 메시지가 아닌 서버 오류 발생. 실제 메시지: {actual_msg}"
-        logger.info(f"[SI-012] 이메일 길이 초과 메시지: {actual_msg}")
+            # 케이스 1: 이메일
+        accidentally_signed_up = False
+        try:
+            si_page.open()
+            si_page.click_SI_button()
+            si_page.enter_email(long_email)
+            si_page.enter_password(VALID_PASSWORD)
+            si_page.enter_name(VALID_NAME)
+            si_page.check_all_terms()
+            si_page.click_create_account()
 
-        si_page.open()
-        si_page.click_SI_button()
-        si_page.enter_email(VALID_EMAIL)
-        si_page.enter_password(long_password)
-        si_page.enter_name(VALID_NAME)
-        si_page.check_all_terms()
-        si_page.click_create_account()
-        actual_msg = si_page.get_alert_message()
-        assert "길이" in actual_msg, \
-            f"[BUG] 500자 초과 비밀번호 입력 시 길이 안내 메시지가 아닌 서버 오류 발생. 실제 메시지: {actual_msg}"
-        logger.info(f"[SI-012] 비밀번호 길이 초과 메시지: {actual_msg}")
+            if si_page.is_signup_successful():
+                accidentally_signed_up = True
+                failures.append("[BUG] 이메일 500자 초과 시 가입이 성공했습니다.")  # ← 가입됐으면 여기서 끝
+            else:
+                actual_msg = si_page.get_alert_message()  # ← 가입 안 됐을 때만 실행
+                assert "길이" in actual_msg
+                logger.info(f"[SI-012] 이메일 길이 초과 메시지: {actual_msg}")
 
-        si_page.open()
-        si_page.click_SI_button()
-        si_page.enter_email(VALID_EMAIL)
-        si_page.enter_password(VALID_PASSWORD)
-        si_page.enter_name(long_name)
-        si_page.check_all_terms()
-        si_page.click_create_account()
-        actual_msg = si_page.get_alert_message()
-        assert "길이" in actual_msg, \
-            f"[BUG] 500자 초과 이름 입력 시 길이 안내 메시지가 아닌 서버 오류 발생. 실제 메시지: {actual_msg}"
-        logger.info(f"[SI-012] 이름 길이 초과 메시지: {actual_msg}")
+        except (AssertionError, TimeoutException):
+            failures.append(f"[BUG] 이메일 500자 초과 시 길이 안내 메시지가 출력되지 않았습니다.")
 
+        finally:
+            if accidentally_signed_up:
+                try:
+                    AdPage(driver).delete_account(long_email)
+                    logger.warning("[SI-012] 이메일 케이스 - 의도치 않은 가입 → 회원탈퇴 완료")
+                except Exception as e:
+                    logger.error(f"[SI-012] 이메일 케이스 - 회원탈퇴 실패: {e}")
+
+            # 케이스 2: 비밀번호
+        accidentally_signed_up = False
+        try:
+            si_page.open()
+            si_page.click_SI_button()
+            si_page.enter_email(VALID_EMAIL)
+            si_page.enter_password(long_password)
+            si_page.enter_name(VALID_NAME)
+            si_page.check_all_terms()
+            si_page.click_create_account()
+
+            if si_page.is_signup_successful():
+                accidentally_signed_up = True
+                failures.append("[BUG] 비밀번호 500자 초과 시 가입이 성공했습니다.")  # ← 가입됐으면 여기서 끝
+            else:
+                actual_msg = si_page.get_alert_message()  # ← 가입 안 됐을 때만 실행
+                assert "길이" in actual_msg
+                logger.info(f"[SI-012] 비밀번호 길이 초과 메시지: {actual_msg}")
+
+        except (AssertionError, TimeoutException):
+            failures.append(f"[BUG] 비밀번호 500자 초과 시 길이 안내 메시지가 출력되지 않았습니다.")
+
+        finally:
+            if accidentally_signed_up:
+                try:
+                    AdPage(driver).delete_account(VALID_EMAIL)
+                    logger.warning("[SI-012] 비밀번호 케이스 - 의도치 않은 가입 → 회원탈퇴 완료")
+                except Exception as e:
+                    logger.error(f"[SI-012] 비밀번호 케이스 - 회원탈퇴 실패: {e}")
+
+        # 케이스 3: 이름
+        accidentally_signed_up = False
+        try:
+            si_page.open()
+            si_page.click_SI_button()
+            si_page.enter_email(VALID_EMAIL)
+            si_page.enter_password(VALID_PASSWORD)
+            si_page.enter_name(long_name)
+            si_page.check_all_terms()
+            si_page.click_create_account()
+
+            if si_page.is_signup_successful():
+                accidentally_signed_up = True
+                failures.append("[BUG] 이름 500자 초과 시 가입이 성공했습니다.")  # ← 가입됐으면 여기서 끝
+            else:
+                actual_msg = si_page.get_alert_message()  # ← 가입 안 됐을 때만 실행
+                assert "길이" in actual_msg
+                logger.info(f"[SI-012] 이름 길이 초과 메시지: {actual_msg}")
+
+        except (AssertionError, TimeoutException):
+            failures.append(f"[BUG] 이름 500자 초과 시 길이 안내 메시지가 출력되지 않았습니다.")
+
+        finally:
+            if accidentally_signed_up:
+                try:
+                    AdPage(driver).delete_account(VALID_EMAIL)
+                    logger.warning("[SI-012] 이름 케이스 - 의도치 않은 가입 → 회원탈퇴 완료")
+                except Exception as e:
+                    logger.error(f"[SI-012] 이름 케이스 - 회원탈퇴 실패: {e}")
+
+        assert not failures, "\n".join(failures)
     # ---------------------------------------------------------------------------------
     
     ####### 나중에 회원 탈퇴 테스트가 완성되면 연동되게 하려고 주석처리#######
