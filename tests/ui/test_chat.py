@@ -107,10 +107,11 @@ class TestChat:
 
             screenshot_path = chat_page.save_full_page_screenshot(
                 f"CH-003_same_question_response_{i + 1}.png"
-            
-            
-            logger.info(f"CH-003-{i + 1} 스크린샷 저장 완료: {screenshot_path}")
             )
+                
+            logger.info(f"CH-003-{i + 1} 스크린샷 저장 완료: {screenshot_path}")
+            
+        logger.info(f"[CH-003] 스크린샷 저장 완료, 수동 검증 대기중: {screenshot_path}")
 
 
 
@@ -343,8 +344,8 @@ class TestChat:
                 current_url = logged_in_driver.current_url
 
                 assert current_url == target_url, (
-                    logger.info(f"검색 결과 클릭 후 대화 상세 페이지로 이동하지 않았습니다. ")
-                    logger.info(f"현재 URL: {current_url}, 기대 URL: {target_url}")
+                    f"검색 결과 클릭 후 대화 상세 페이지로 이동하지 않았습니다. "
+                    f"현재 URL: {current_url}, 기대 URL: {target_url}"
                 )
 
 
@@ -393,8 +394,8 @@ class TestChat:
         current_url = logged_in_driver.current_url
 
         assert current_url == target_url, (
-        logger.info(f"좌측 사이드바 최신 대화 기록으로 이동하지 않았습니다. ")
-        logger.info(f"현재 URL: {current_url}, 기대 URL: {target_url}")
+        f"좌측 사이드바 최신 대화 기록으로 이동하지 않았습니다. "
+        f"현재 URL: {current_url}, 기대 URL: {target_url}"
         )
         # 이동한 화면에 이전 질문이 포함되어 있는지 확인
         page_text = logged_in_driver.find_element(By.TAG_NAME, "body").text
