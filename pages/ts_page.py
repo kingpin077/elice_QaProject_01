@@ -110,16 +110,14 @@ class TSPage(BasePage):
         raise ValueError(f"'{text}' 옵션을 찾을 수 없습니다.")
 
     def _get_dropdown_options(self, input_name):
+        """드롭다운 열고 옵션 목록 읽은 후 첫 번째 옵션 선택으로 닫기"""
         self._open_dropdown(input_name)
         options = self.wait.until(EC.presence_of_all_elements_located(self.DROPDOWN_OPTION))
         texts = [opt.text for opt in options]
-        self.driver.find_element(By.TAG_NAME, "body").send_keys(Keys.ESCAPE)
-        # backdrop 사라질 때까지 대기
+        options[0].click()
         try:
-            WebDriverWait(self.driver, 3).until(
-                EC.invisibility_of_element_located(
-                    (By.CSS_SELECTOR, ".MuiBackdrop-root")
-                )
+            WebDriverWait(self.driver, 3).until_not(
+                EC.presence_of_element_located((By.CSS_SELECTOR, ".MuiModal-backdrop"))
             )
         except:
             pass

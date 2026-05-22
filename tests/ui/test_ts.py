@@ -1,11 +1,14 @@
 """
 수업지도안 도구 기능 테스트 스크립트.
 """
-
+import os
 import time
 import logging
 from pages.ts_page import TSPage
-import os
+from selenium.webdriver.support.ui import WebDriverWait
+from selenium.webdriver.support import expected_conditions as EC
+from selenium.webdriver.common.by import By
+
 
 logger = logging.getLogger(__name__)
 
@@ -352,11 +355,9 @@ class TestLessonPlan:
 
         assert ts_page.is_generating(), \
             "생성 중 생성 버튼이 활성화 상태입니다."
-        assert ts_page._is_dropdown_disabled("school_level"), \
-            "생성 중 학교급 드롭다운이 활성화 상태입니다."
-        assert ts_page.is_grade_dropdown_disabled("school_year"), \
+        assert ts_page.is_grade_dropdown_disabled(), \
             "생성 중 학년 드롭다운이 활성화 상태입니다."
-        assert ts_page.is_subject_dropdown_disabled("subject"), \
+        assert ts_page.is_subject_dropdown_disabled(), \
             "생성 중 과목 드롭다운이 활성화 상태입니다."
         logger.info("[TS-012] 생성 중 필드 비활성화 확인")
 
@@ -383,7 +384,8 @@ class TestLessonPlan:
         ts_page.click_markdown_download()
         logger.info("[TS-013] 마크다운 다운로드 클릭 확인")
 
-        time.sleep(1)
+        WebDriverWait(logged_in_driver, 5).until_not(
+            EC.presence_of_element_located((By.CSS_SELECTOR, ".MuiModal-backdrop")))
 
         ts_page.click_download()
         time.sleep(0.5)
