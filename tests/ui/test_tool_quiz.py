@@ -208,7 +208,6 @@ class TestToolMakeQuizSubjective:
 class TestToolDifficultySingle:
     """난이도별 퀴즈 생성 결과 차이 검증 - 객관식(단일 선택)"""
 
-    TQ_ID     = "TQ_005"
     QUIZ_TYPE = "객관식 (단일 선택)"
 
     @allure.title("[TQ-005] 퀴즈 난이도 테스트 (객관식/단일 정답)")
@@ -245,7 +244,7 @@ class TestToolDifficultySingle:
             easy_result = quiz_page.wait_for_new_response()
             screenshot = quiz_page.capture_screenshot()
             allure.attach(screenshot, name="[하] 난이도 퀴즈 결과", attachment_type=allure.attachment_type.PNG)
-            save_screenshot(screenshot, f"{self.TQ_ID}_E.png")
+            save_screenshot(screenshot, "TQ_005_E.png")
 
         assert easy_result, "[실패] '하' 난이도 퀴즈가 생성되지 않았습니다."
 
@@ -257,7 +256,7 @@ class TestToolDifficultySingle:
             normal_result = quiz_page.wait_for_new_response()
             screenshot = quiz_page.capture_screenshot()
             allure.attach(screenshot, name="[중] 난이도 퀴즈 결과", attachment_type=allure.attachment_type.PNG)
-            save_screenshot(screenshot, f"{self.TQ_ID}_M.png")
+            save_screenshot(screenshot, "TQ_005_M.png")
 
         assert normal_result, "[실패] '중' 난이도 퀴즈가 생성되지 않았습니다."
 
@@ -269,7 +268,7 @@ class TestToolDifficultySingle:
             hard_result = quiz_page.wait_for_new_response()
             screenshot = quiz_page.capture_screenshot()
             allure.attach(screenshot, name="[상] 난이도 퀴즈 결과", attachment_type=allure.attachment_type.PNG)
-            save_screenshot(screenshot, f"{self.TQ_ID}_H.png")
+            save_screenshot(screenshot, "TQ_005_H.png")
 
         assert hard_result, "[실패] '상' 난이도 퀴즈가 생성되지 않았습니다."
 
@@ -279,7 +278,6 @@ class TestToolDifficultySingle:
 class TestToolDifficultyMultiple:
     """난이도별 퀴즈 생성 결과 차이 검증 - 객관식(복수 선택)"""
 
-    TQ_ID     = "TQ_006"
     QUIZ_TYPE = "객관식 (복수 선택)"
 
     @allure.title("[TQ-006] 퀴즈 난이도 테스트 (객관식/복수 정답)")
@@ -316,7 +314,7 @@ class TestToolDifficultyMultiple:
             easy_result = quiz_page.wait_for_new_response()
             screenshot = quiz_page.capture_screenshot()
             allure.attach(screenshot, name="[하] 난이도 퀴즈 결과", attachment_type=allure.attachment_type.PNG)
-            save_screenshot(screenshot, f"{self.TQ_ID}_E.png")
+            save_screenshot(screenshot, "TQ_006_E.png")
 
         assert easy_result, "[실패] '하' 난이도 퀴즈가 생성되지 않았습니다."
 
@@ -328,7 +326,7 @@ class TestToolDifficultyMultiple:
             normal_result = quiz_page.wait_for_new_response()
             screenshot = quiz_page.capture_screenshot()
             allure.attach(screenshot, name="[중] 난이도 퀴즈 결과", attachment_type=allure.attachment_type.PNG)
-            save_screenshot(screenshot, f"{self.TQ_ID}_M.png")
+            save_screenshot(screenshot, "TQ_006_M.png")
 
         assert normal_result, "[실패] '중' 난이도 퀴즈가 생성되지 않았습니다."
 
@@ -340,7 +338,7 @@ class TestToolDifficultyMultiple:
             hard_result = quiz_page.wait_for_new_response()
             screenshot = quiz_page.capture_screenshot()
             allure.attach(screenshot, name="[상] 난이도 퀴즈 결과", attachment_type=allure.attachment_type.PNG)
-            save_screenshot(screenshot, f"{self.TQ_ID}_H.png")
+            save_screenshot(screenshot, "TQ_006_H.png")
 
         assert hard_result, "[실패] '상' 난이도 퀴즈가 생성되지 않았습니다."
 
@@ -350,7 +348,6 @@ class TestToolDifficultyMultiple:
 class TestToolDifficultySubjective:
     """난이도별 퀴즈 생성 결과 차이 검증 - 주관식"""
 
-    TQ_ID     = "TQ_007"
     QUIZ_TYPE = "주관식"
 
     @allure.title("[TQ-007] 퀴즈 난이도 테스트 (주관식)")
@@ -387,7 +384,7 @@ class TestToolDifficultySubjective:
             easy_result = quiz_page.wait_for_new_response()
             screenshot = quiz_page.capture_screenshot()
             allure.attach(screenshot, name="[하] 난이도 퀴즈 결과", attachment_type=allure.attachment_type.PNG)
-            save_screenshot(screenshot, f"{self.TQ_ID}_E.png")
+            save_screenshot(screenshot, "TQ_007_E.png")
 
         assert easy_result, "[실패] '하' 난이도 퀴즈가 생성되지 않았습니다."
 
@@ -399,7 +396,7 @@ class TestToolDifficultySubjective:
             normal_result = quiz_page.wait_for_new_response()
             screenshot = quiz_page.capture_screenshot()
             allure.attach(screenshot, name="[중] 난이도 퀴즈 결과", attachment_type=allure.attachment_type.PNG)
-            save_screenshot(screenshot, f"{self.TQ_ID}_M.png")
+            save_screenshot(screenshot, "TQ_007_M.png")
 
         assert normal_result, "[실패] '중' 난이도 퀴즈가 생성되지 않았습니다."
 
@@ -411,7 +408,7 @@ class TestToolDifficultySubjective:
             hard_result = quiz_page.wait_for_new_response()
             screenshot = quiz_page.capture_screenshot()
             allure.attach(screenshot, name="[상] 난이도 퀴즈 결과", attachment_type=allure.attachment_type.PNG)
-            save_screenshot(screenshot, f"{self.TQ_ID}_H.png")
+            save_screenshot(screenshot, "TQ_007_H.png")
 
         assert hard_result, "[실패] '상' 난이도 퀴즈가 생성되지 않았습니다."
 

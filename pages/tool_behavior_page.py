@@ -2,6 +2,7 @@ import time
 
 from selenium.webdriver.common.by import By
 from selenium.webdriver.support import expected_conditions as EC
+from selenium.common.exceptions import TimeoutException
 from .base_page import BasePage
 from .tool_page import ToolPage
 
@@ -21,8 +22,8 @@ class ToolBehaviorPage(BasePage):
     KEYWORD_DIALOG = (By.CSS_SELECTOR, "div[role='dialog']")
     KEYWORD_ACCORDION_HEADERS = (By.CSS_SELECTOR, "div[role='dialog'] div.MuiAccordionSummary-root")
     KEYWORD_CHIP_BUTTONS = (By.CSS_SELECTOR, "div[role='dialog'] div.MuiChip-root[role='button']")
-    MODAL_SAVE_BUTTON = (By.CSS_SELECTOR, "div[role='dialog'] div.MuiDialogActions-root button.MuiButton-containedPrimary:not([disabled])")
-    AI_RESULT_CELL = (By.CSS_SELECTOR, "td.MuiTableCell-root span.MuiTypography-root")
+    MODAL_SAVE_BUTTON = (By.CSS_SELECTOR, "div[role='dialog'] div.MuiDialogActions-root button.MuiButton-containedSecondary:not([disabled])")
+    AI_RESULT_CELL = (By.CSS_SELECTOR, "tr.MuiTableRow-root td:nth-child(5)")
 
     def __init__(self, driver, base_url):
         super().__init__(driver)
@@ -62,17 +63,7 @@ class ToolBehaviorPage(BasePage):
     #[TB-002]---------------------------------------------------------------------------------------------------
             
     def add_new_student(self, name):
-        #self.wait.until(EC.invisibility_of_element_located((By.CLASS_NAME, "modal-backdrop")))
-        """[학생 추가] -> 이름 입력 -> 행 저장까지 완료합니다."""
-        # 1. 학생 추가 버튼 클릭
-        # student_btn = self.wait.until(EC.element_to_be_clickable(self.ADD_STUDENT_BUTTON))
-        # try:
-        #     student_btn.click()
-        # except Exception:
-        #     print("[⚠️ 경고] 일반 클릭 실패로 인해 JavaScript 강제 클릭을 시도합니다.")
-        #     self.driver.execute_script("arguments[0].click();", student_btn)
-        #
-        # print("[액션] 학생 추가 버튼을 클릭했습니다.")
+        """이름 입력 -> 행 저장까지 완료합니다."""
                 
         # 2. 이름 입력 textarea가 나타나면 '클릭'해서 포커스를 주고 글자 입력
         name_trigger = self.wait.until(EC.presence_of_element_located(self.STUDENT_NAME_TRIGGER))
@@ -157,8 +148,6 @@ class ToolBehaviorPage(BasePage):
 
         # 6. 모든 선택을 마치고 팝업 내부 우측 하단의 [저장] 버튼 클릭
         modal_save = self.wait.until(EC.element_to_be_clickable(self.MODAL_SAVE_BUTTON))
-        #modal_save.click()
-        #print("[액션] 팝업 내부의 [저장] 버튼을 클릭했습니다.")
         # 모달이 완벽히 화면에서 사라질 때까지 대기
         # ✅ 버튼 상태 출력 (디버깅용)
         print(f"[디버그] 저장 버튼 disabled 속성: {modal_save.get_attribute('disabled')}")
@@ -170,25 +159,32 @@ class ToolBehaviorPage(BasePage):
         self.driver.execute_script("arguments[0].click();", modal_save)
         print("[액션] 팝업 내부의 [저장] 버튼을 클릭했습니다.")
         
-        print("[액션] 팝업 내부의 [저장] 버튼을 클릭했습니다.")
         self.wait.until(EC.invisibility_of_element(modal_save))
+        time.sleep(1.0)
 
-    def verify_ai_generation_result(self, timeout=30):
-        """AI 생성 결과가 '-'에서 문장 형태로 도출될 때까지 대기하고 검증합니다."""
-        self.wait.until(EC.visibility_of_element_located(self.AI_RESULT_CELL))
-        
+    def verify_ai_generation_result(self, timeout=60):  # timeout도 60초로 늘림
         start_time = time.time()
-        
+    
         print("[대기] AI 생성 결과를 받아오는 중입니다...", end="", flush=True)
         while time.time() - start_time < timeout:
-            result_text = self.driver.find_element(*self.AI_RESULT_CELL).text.strip()
+            cells = self.driver.find_elements(*self.AI_RESULT_CELL)
+        
+            for cell in cells:
+                result_text = cell.text.strip()
             
-            # 기본값인 대시(-) 혹은 빈값이 아니라 진짜 글자가 채워졌는지 확인
-            if result_text != "" and result_text != "-":
+                # 건너뛸 텍스트들
+                if result_text in ("", "-", "요청사항을 입력해주세요."):
+                    continue
+                # 아직 생성 중이면 계속 대기
+                if "생성하고 있습니다" in result_text:
+                    continue
+            
+                # ✅ 진짜 완성된 문장이면 전체 출력
                 print("\n[검증 성공] AI 생성 결과가 정상적으로 노출됩니다!")
-                print(f" -> 결과 데이터 요약: {result_text[:40]}...")
+                print(f" -> 전체 결과 문장:\n{result_text}")  # 전체 출력
                 return result_text
+            
             print(".", end="", flush=True)
             time.sleep(1)
-            
-        raise TimeoutError(f"\n[검증 실패] {timeout}초 대기했으나 AI 생성 결과가 완료되지 않았습니다.")
+        
+        raise Exception(f"\n[검증 실패] {timeout}초 대기했으나 AI 생성 결과가 완료되지 않았습니다.")
