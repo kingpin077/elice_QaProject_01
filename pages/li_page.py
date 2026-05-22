@@ -4,10 +4,11 @@
 
 from selenium.webdriver.common.by import By
 from selenium.webdriver.support import expected_conditions as EC
+from selenium.webdriver.support.ui import WebDriverWait
 from selenium.common.exceptions import TimeoutException, StaleElementReferenceException
 from selenium.webdriver.common.keys import Keys
 from .base_page import BasePage
-import time
+
 
 class LIPage(BasePage):
     """로그인 화면 조작 및 검증 클래스"""
@@ -23,8 +24,8 @@ class LIPage(BasePage):
     PASSWORD_INPUT = (By.CSS_SELECTOR, "input[name='password']")  # 비밀번호 입력
 
     # --- 버튼 Locators -------------------------------------------------
-    LOGIN_BUTTON      = (By.CSS_SELECTOR, "button[type='submit']")                    # 로그인 버튼
-    PASSWORD_TOGGLE   = (By.CSS_SELECTOR, "[data-testid='VisibilityOffOutlinedIcon']") # 비밀번호 표시/숨김 토글 ⚠️ 확인 필요
+    LOGIN_BUTTON    = (By.CSS_SELECTOR, "button[type='submit']")                     # 로그인 버튼
+    PASSWORD_TOGGLE = (By.CSS_SELECTOR, "[data-testid='VisibilityOffOutlinedIcon']") # 비밀번호 표시/숨김 토글
 
     # --- 오류 메시지 Locators -------------------------------------------------
     ERROR_MESSAGE = (By.CLASS_NAME, "Mui-error")  # 인라인 오류 메시지
@@ -95,37 +96,43 @@ class LIPage(BasePage):
         elements = self.driver.find_elements(*self.ERROR_MESSAGE)
         return [el.text for el in elements if el.text.strip()]
 
-    def wait_for_error_containing(self, expected_text):
+    def wait_for_error_containing(self, expected_text, timeout=10):
         """특정 텍스트를 포함한 오류 메시지가 나타날 때까지 대기 후 전체 에러 목록 반환"""
-        import time
-        timeout = 10
-        start_time = time.time()
-
-        while time.time() - start_time < timeout:
-            elements = self.driver.find_elements(*self.ERROR_MESSAGE)
-            for el in elements:
-                if expected_text in el.text:
-                    return self.get_all_error_messages()
-            time.sleep(0.5)
-
-        raise TimeoutException(f"'{expected_text}' 오류 메시지가 {timeout}초 내에 나타나지 않았습니다.")
+        try:
+            WebDriverWait(self.driver, timeout).until(
+                lambda d: any(
+                    expected_text in el.text
+                    for el in d.find_elements(*self.ERROR_MESSAGE)
+                )
+            )
+            return self.get_all_error_messages()
+        except TimeoutException:
+            raise TimeoutException(
+                f"'{expected_text}' 오류 메시지가 {timeout}초 내에 나타나지 않았습니다."
+            )
 
     def get_field_validation_message(self, locator):
         """브라우저 기본 유효성 검사 토스트 메시지 반환 (HTML5 native validation)"""
         element = self.driver.find_element(*locator)
         return self.driver.execute_script("return arguments[0].validationMessage;", element)
 
-    def wait_for_error_containing_any(self, expected_texts):
+    def wait_for_error_containing_any(self, expected_texts, timeout=10):
         """여러 텍스트 중 하나라도 포함한 오류 메시지가 나타날 때까지 대기"""
-        import time
-        timeout = 10
-        start_time = time.time()
+        try:
+            WebDriverWait(self.driver, timeout).until(
+                lambda d: any(
+                    any(text in el.text for text in expected_texts)
+                    for el in d.find_elements(*self.ERROR_MESSAGE)
+                )
+            )
+            return self.get_all_error_messages()
+        except TimeoutException:
+            raise TimeoutException(
+                f"{expected_texts} 중 하나의 오류 메시지가 {timeout}초 내에 나타나지 않았습니다."
+            )
 
-        while time.time() - start_time < timeout:
-            elements = self.driver.find_elements(*self.ERROR_MESSAGE)
-            for el in elements:
-                if any(text in el.text for text in expected_texts):
-                    return self.get_all_error_messages()
-            time.sleep(0.5)
-
-        raise TimeoutException(f"{expected_texts} 중 하나의 오류 메시지가 {timeout}초 내에 나타나지 않았습니다.")
+    def wait_for_no_error(self, timeout=5):
+        """오류 메시지가 사라질 때까지 대기"""
+        WebDriverWait(self.driver, timeout).until(
+            lambda d: len(d.find_elements(*self.ERROR_MESSAGE)) == 0
+        )
