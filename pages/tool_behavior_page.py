@@ -75,7 +75,7 @@ class ToolBehaviorPage(BasePage):
         self.driver.execute_script("arguments[0].scrollIntoView({block: 'center'});", name_trigger)
         self.driver.execute_script("arguments[0].click();", name_trigger)
         print("[액션] 이름 입력 트리거 영역을 클릭했습니다.")
-        time.sleep(0.5)
+        #time.sleep(0.5)
         name_input = self.wait.until(EC.presence_of_element_located(self.STUDENT_NAME_INPUT))
         self.driver.execute_script("arguments[0].focus();", name_input)
         
@@ -118,7 +118,7 @@ class ToolBehaviorPage(BasePage):
             try:
                 self.driver.execute_script("arguments[0].scrollIntoView({block: 'center'});", btn)
                 btn.click()
-                time.sleep(0.3)  # 아코디언 애니메이션 오픈 대기
+                #time.sleep(0.3)  # 아코디언 애니메이션 오픈 대기
             except Exception as e:
                 print(f" -> {idx}번째 탭 클릭 중 예외 발생 (패스): {e}")
 
@@ -165,7 +165,7 @@ class ToolBehaviorPage(BasePage):
         print("[액션] 팝업 내부의 [저장] 버튼을 클릭했습니다.")
         
         self.wait.until(EC.invisibility_of_element(modal_save))
-        time.sleep(1.0)
+        #time.sleep(1.0)
 
     def verify_ai_generation_result(self, timeout=60):  # timeout도 60초로 늘림
         start_time = time.time()
@@ -187,7 +187,7 @@ class ToolBehaviorPage(BasePage):
                     return result_text
             
             print(".", end="", flush=True)
-            time.sleep(1)
+            #time.sleep(1)
         
         raise Exception(f"\n[검증 실패] {timeout}초 대기했으나 AI 생성 결과가 완료되지 않았습니다.")
     
@@ -216,7 +216,7 @@ class ToolBehaviorPage(BasePage):
             time.sleep(0.5)
 
         # 3. 클릭 후 학생 수 재확인
-        time.sleep(1.0)
+        #time.sleep(1.0)
         after_text = self.get_student_count_text()
         print(f"[확인] 버튼 클릭 후 학생 수: {after_text}")
 

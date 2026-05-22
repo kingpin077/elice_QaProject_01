@@ -18,7 +18,7 @@ class ToolQuizPage(BasePage):
     BREADCRUMB_TOOLS   = (By.CSS_SELECTOR, "a[href='/ai-helpy-chat/tools']")
     DROPDOWN_LISTBOX   = (By.CSS_SELECTOR, "[role='listbox']")
     TYPE_COMBOBOX      = (By.ID, "mui-component-select-quiz_configs.0.option_type")
-    DIFFICULTY_COMBOBOX = (By.ID, "mui-component-select-quiz_configs.0.difficulty")
+    DIFFICULTY_COMBOBOX = (By.ID, "mui-component-select-quiz_configs.0.diff iculty")
     TOPIC_INPUT        = (By.CSS_SELECTOR, "textarea[name='content']")
     GENERATE_BTN       = (By.CSS_SELECTOR, "button[form='tool-factory-create_quiz_from_context']")
     # 퀴즈 생성 완료 시 나타나는 성공 메시지
