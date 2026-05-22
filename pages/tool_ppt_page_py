@@ -1,0 +1,39 @@
+from selenium.webdriver.common.by import By
+from selenium.webdriver.support.ui import WebDriverWait
+from .base_page import BasePage
+from .tool_page import ToolPage
+from pathlib import Path
+import time
+
+TOOL_INDEX = 3
+
+
+class ToolPptPage(BasePage):
+    """PPT 생성 페이지의 액션을 정의하는 클래스"""
+
+    def __init__(self, driver, base_url):
+        super().__init__(driver)
+        self.base_url = base_url
+        self.long_wait = WebDriverWait(driver, 300)
+
+    def open(self):
+        """도구 목록 페이지에서 data-index로 PPT 생성 도구 진입"""
+        tool_page = ToolPage(self.driver, self.base_url)
+        tool_page.open()
+        tool_page.click_tool_by_index(self.TOOL_INDEX)
+
+    def wait_for_ppt_download(download_dir, timeout=60):
+        """다운로드 폴더에 pptx 파일이 생성될 때까지 대기합니다."""
+        download_path = Path(download_dir)
+        end_time = time.time() + timeout
+
+        while time.time() < end_time:
+            ppt_files = list(download_path.glob("*.pptx"))
+            temp_files = list(download_path.glob("*.crdownload"))
+
+            if ppt_files and not temp_files:
+                return ppt_files[0]
+
+            time.sleep(1)
+
+        raise TimeoutError("PPT 파일 다운로드가 완료되지 않았습니다.")
