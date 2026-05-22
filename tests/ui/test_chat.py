@@ -50,7 +50,8 @@ class TestChat:
 
         logger.info(f"전송한 메시지: {QA_TEST_MESSAGE}")
         logger.info(f"AI 응답 내용: {response_text}")
-        print(f"\n✅ 전체 스크린샷 저장 완료: {screenshot_path}")
+
+        logger.info(f"[CH-001] 스크린샷 저장 완료, 수동 검증 대기중: {screenshot_path}")
         
 
     #[CH-002]-----------------------------------------------------------------------
@@ -79,15 +80,12 @@ class TestChat:
         # 응답 여부 확인
         assert len(response_text.strip()) > 0, "AI 응답 텍스트가 비어있습니다."
 
-        time.sleep(2)
-
         # 5. screenshots 이미지 생성
         screenshot_path = chat_page.save_full_page_screenshot(
             "CH-002_long_question_full_response.png"
         )
 
-        print(f"\n✅ 전체 스크린샷 저장 완료: {screenshot_path}")
-        logger.info(f"CH-002 스크린샷 저장 완료: {screenshot_path}")
+        logger.info(f"[CH-002] 스크린샷 저장 완료, 수동 검증 대기중: {screenshot_path}")
 
     
     #[CH-003]-----------------------------------------------------------------------
@@ -107,14 +105,13 @@ class TestChat:
             assert response_text is not None, f"{i + 1}번째 AI 응답 요소를 찾을 수 없습니다."
             assert len(response_text.strip()) > 0, f"{i + 1}번째 AI 응답 텍스트가 비어있습니다."
 
-            time.sleep(2)
-
             screenshot_path = chat_page.save_full_page_screenshot(
                 f"CH-003_same_question_response_{i + 1}.png"
+            
+            
+            logger.info(f"CH-003-{i + 1} 스크린샷 저장 완료: {screenshot_path}")
             )
 
-            print(f"\n✅ {i + 1}번째 질문/응답 완료 - 스크린샷 저장: {screenshot_path}")
-            logger.info(f"CH-003-{i + 1} 스크린샷 저장 완료: {screenshot_path}")
 
 
     #[CH-004]-----------------------------------------------------------------------
@@ -136,13 +133,12 @@ class TestChat:
         assert first_response is not None, "첫 번째 AI 응답 요소를 찾을 수 없습니다."
         assert len(first_response.strip()) > 0, "첫 번째 AI 응답 텍스트가 비어있습니다."
 
-        time.sleep(2)
-
         first_screenshot_path = chat_page.save_full_page_screenshot(
             "CH-004_context_memory_first_message.png"
         )
 
-        print(f"\n✅ 1차 문맥 입력 후 스크린샷 저장 완료: {first_screenshot_path}")
+        logger.info(f"[CH-004-1차] 전송한 메시지: {first_message}")
+        logger.info(f"\n✅ 1차 문맥 입력 후 스크린샷 저장 완료: {first_screenshot_path}")
 
         chat_page.send_message(second_message)
 
@@ -151,15 +147,13 @@ class TestChat:
         assert second_response is not None, "첫 번째 AI 응답 요소를 찾을 수 없습니다."
         assert len(second_response.strip()) > 0, "첫 번째 AI 응답 텍스트가 비어있습니다."
 
-        time.sleep(2)
-
         second_screenshot_path = chat_page.save_full_page_screenshot(
             "CH-004_context_memory_second_question_response.png"
         )
 
-        print(f"\n✅ 2차 문맥 확인 질문 후 스크린샷 저장 완료: {second_screenshot_path}")
-        print("\n✅ [CH-004] 문맥 유지 응답 테스트 완료")
-        logger.info(f"CH-004 전체 스크린샷 저장 완료: {second_screenshot_path}")
+        logger.info(f"[CH-004-2차] 전송한 메시지: {second_message}")
+        logger.info(f"\n✅ 2차 문맥 확인 질문 후 스크린샷 저장 완료: {second_screenshot_path}")
+        logger.info(f"[CH-004] 스크린샷 저장 완료, 수동 검증 대기중")
 
 
     # [CH-005]-----------------------------------------------------------------------
@@ -180,12 +174,12 @@ class TestChat:
         assert response_text is not None, "AI 응답 요소를 찾을 수 없습니다."
         assert len(response_text.strip()) > 0, "AI 응답 텍스트가 비어있습니다."
 
-        time.sleep(2)
-
         screenshot_path = chat_page.save_full_page_screenshot(
             "CH-005_code_generation_response.png"
         )
-        logger.info(f"CH-005 스크린샷 저장 완료: {screenshot_path}")
+
+        logger.info(f"[CH-005] 전송한 메시지: {test_message}")
+        logger.info(f"[CH-005] 스크린샷 저장 완료, 수동 검증 대기중: {screenshot_path}")
 
 
     #[CH-006]-----------------------------------------------------------------------
@@ -207,12 +201,12 @@ class TestChat:
         assert response_text is not None, "AI 응답 요소를 찾을 수 없습니다."
         assert len(response_text.strip()) > 0, "AI 응답 텍스트가 비어있습니다."
 
-        time.sleep(2)
-
         screenshot_path = chat_page.save_full_page_screenshot(
             "CH-006_code_explanation_response.png"
         )
-        logger.info(f"CH-006 스크린샷 저장 완료: {screenshot_path}")
+
+        logger.info(f"[CH-006] 전송한 메시지: {test_message}")
+        logger.info(f"[CH-006] 스크린샷 저장 완료, 수동 검증 대기중: {screenshot_path}")
 
 
     #[CH-009], [CH-010]-----------------------------------------------------------------------
@@ -224,8 +218,10 @@ class TestChat:
         """
         chat_page = ChatPage(logged_in_driver)
 
+        # 플러스 버튼 클릭
         chat_page.click_plus_button()
 
+        # 이미지 생성 클릭
         chat_page.click_image_generation_menu()
 
         first_message = ("고양이 이미지 생성해줘.")
@@ -236,26 +232,36 @@ class TestChat:
 
         chat_page.send_message(first_message)
 
+        # 이미지 수가 이전보다 증가했는지 확인
         chat_page.wait_for_generated_image_count_increased(before_image_count)
+
+        # 이미지 생성 대기
+        chat_page.wait_for_latest_generated_image_loaded()
 
         first_screenshot_path = chat_page.save_full_page_screenshot(
             "CH-009_first_image_response.png"
         )
-        logger.info(f"CH-009, CH-010 이미지 스크린샷 저장 완료: {first_screenshot_path}")
+        logger.info(f"[CH-009] 전송한 메시지: {first_message}")
+        logger.info(f"[CH-009] 스크린샷 저장 완료 {first_screenshot_path}")
 
         # 이미지 수정
         before_image_count = chat_page.get_generated_image_count()
 
         chat_page.send_message(second_message)
 
+        # 이미지 수가 이전보다 증가했는지 확인
         chat_page.wait_for_generated_image_count_increased(before_image_count)
+
+        # 이미지 생성 대기
+        chat_page.wait_for_latest_generated_image_loaded()
 
         second_screenshot_path = chat_page.save_full_page_screenshot(
             "CH-010_second_image_response.png"
         )
 
-        print("\n✅ [CH-009], [CH-010] 이미지 생성 및 수정 테스트 완료")
-        logger.info(f"CH-009, CH-010 이미지 수정 스크린샷 저장 완료: {second_screenshot_path}")
+        logger.info(f"[CH-010] 전송한 메시지: {second_message}")
+        logger.info(f"[CH-010] 스크린샷 저장 완료 {second_screenshot_path}")
+        logger.info(f"[CH-010], [CH-009] 스크린샷 저장 완료, 수동 검증 대기중")
 
 
     #[CH-011]-----------------------------------------------------------------------
@@ -266,24 +272,25 @@ class TestChat:
         """
         chat_page = ChatPage(logged_in_driver)
 
+        # 플러스 버튼 클릭
         chat_page.click_plus_button()
 
+        # ppt 생성 클릭
         chat_page.click_ppt_generation_menu()
 
         test_message = "QA를 설명하는 PPT 짧게 생성해줘"
 
         chat_page.send_message(test_message)
 
-        response_text = chat_page.wait_for_ai_response()
-
-        time.sleep(3)
+        # PPT 생성 완료 후 '생성 결과 받기' 버튼이 활성화될 때까지 대기
+        chat_page.wait_for_ppt_result_button_ready()
         
-        assert response_text is not None, "AI 응답 요소를 찾을 수 없습니다."
-
         screenshot_path = chat_page.save_full_page_screenshot(
             "CH-011_ppt_respons.png"
         )
-        logger.info(f"CH-011 스크린샷 저장 완료: {screenshot_path}")
+        logger.info(f"[CH-011] 전송한 메시지: {test_message}")
+        logger.info(f"[CH-011] PPT 생성 결과 버튼 활성화 확인 완료")
+        logger.info(f"[CH-011] 스크린샷 저장 완료, 수동 검증 대기중: {screenshot_path}")
 
 
     #[CH-012], [CH-013]-------------------------------------------------------------
@@ -336,17 +343,17 @@ class TestChat:
                 current_url = logged_in_driver.current_url
 
                 assert current_url == target_url, (
-                    f"검색 결과 클릭 후 대화 상세 페이지로 이동하지 않았습니다. "
-                    f"현재 URL: {current_url}, 기대 URL: {target_url}"
+                    logger.info(f"검색 결과 클릭 후 대화 상세 페이지로 이동하지 않았습니다. ")
+                    logger.info(f"현재 URL: {current_url}, 기대 URL: {target_url}")
                 )
 
 
-                print("\n✅ [CH-012], [CH-013] 검색어 입력 후 검색 결과 클릭 및 페이지 이동 확인 완료")
+                logger.info(f"[CH-012], [CH-cd013] 검색어 입력 후 검색 결과 클릭 및 페이지 이동 확인 완료")
 
                 break
         else:
             raise NoSuchElementException(
-                f"'{QA_TEST_MESSAGE}'가 포함된 검색 결과를 찾을 수 없습니다."
+                logger.info(f"'{QA_TEST_MESSAGE}'가 포함된 검색 결과를 찾을 수 없습니다.")
             )
         logger.info("[CH-012/013] 검색 결과 클릭 및 대화 기록 불러오기 검증 완료")
 
@@ -386,15 +393,14 @@ class TestChat:
         current_url = logged_in_driver.current_url
 
         assert current_url == target_url, (
-        f"좌측 사이드바 최신 대화 기록으로 이동하지 않았습니다. "
-        f"현재 URL: {current_url}, 기대 URL: {target_url}"
+        logger.info(f"좌측 사이드바 최신 대화 기록으로 이동하지 않았습니다. ")
+        logger.info(f"현재 URL: {current_url}, 기대 URL: {target_url}")
         )
         # 이동한 화면에 이전 질문이 포함되어 있는지 확인
         page_text = logged_in_driver.find_element(By.TAG_NAME, "body").text
 
         assert QA_TEST_MESSAGE in page_text, (
-            f"불러온 대화 기록 화면에 이전 질문 '{QA_TEST_MESSAGE}' 문구가 없습니다."
+            logger.info(f"불러온 대화 기록 화면에 이전 질문 '{QA_TEST_MESSAGE}' 문구가 없습니다.")
         )
 
-        print("\n✅ [CH-014] 좌측 사이드바 최신 대화 기록 클릭 및 이전 질문 일치 확인 완료")
         logger.info("[CH-014] 좌측 사이드바 최신 대화 기록 클릭 및 이전 질문 일치 검증 완료")

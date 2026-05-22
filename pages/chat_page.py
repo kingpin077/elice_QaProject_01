@@ -57,11 +57,13 @@ class ChatPage(BasePage):
         "div[data-variant='assistant'] img[src]"
     )
 
+    # PPT 생성 결과 받기 버튼
+    PPT_RESULT_BUTTON = (
+        By.CSS_SELECTOR,
+        "button.MuiLoadingButton-root[type='button']"
+    )
 
 
-
-
-    
     def __init__(self, driver):
         super().__init__(driver)
         self.long_wait = WebDriverWait(driver, 200)
@@ -132,10 +134,9 @@ class ChatPage(BasePage):
         )
 
         for item in menu_items:
-            for item in menu_items:
-                if item.text.strip() == "이미지 생성":
-                    item.click()
-                    return
+            if item.text.strip() == "이미지 생성":
+                item.click()
+                return
 
             
         raise NoSuchElementException("'이미지 생성' 메뉴를 찾을 수 없습니다.")
@@ -149,8 +150,8 @@ class ChatPage(BasePage):
 
         for item in menu_items:
             if item.text.strip() == "PPT 생성":
-                    item.click()
-                    return
+                item.click()
+                return
             
         raise NoSuchElementException("'PPT 생성' 메뉴를 찾을 수 없습니다.")
     
@@ -164,4 +165,43 @@ class ChatPage(BasePage):
         """AI 생성 이미지 개수가 증가할 때까지 대기합니다."""
         self.long_wait.until(
             lambda driver: len(driver.find_elements(*self.GENERATED_IMAGES)) > before_count
+        )
+
+    def is_latest_generated_image_loaded(self, driver):
+        """가장 마지막 생성 이미지가 완전히 로딩됐는지 확인합니다."""
+        images = driver.find_elements(*self.GENERATED_IMAGES)
+
+        if not images:
+            return False
+
+        # 맨 마지막 이미지 하나만 가져옴
+        last_image = images[-1]
+
+        return (
+            last_image.is_displayed()
+            and last_image.get_property("complete")
+            and last_image.size["width"] > 0
+            and last_image.size["height"] > 0
+        )
+
+    def wait_for_latest_generated_image_loaded(self):
+        """가장 마지막 생성 이미지가 완전히 로딩될 때까지 대기합니다."""
+        self.long_wait.until(self.is_latest_generated_image_loaded)
+
+
+    # next(..., None) => 조건에 맞는 버튼을 찾으면 첫 번째 버튼을 반환하고,못 찾으면 None을 반환
+    def wait_for_ppt_result_button_ready(self):
+        """PPT 생성 결과 받기 버튼이 활성화될 때까지 대기합니다."""
+        return self.long_wait.until(
+            lambda driver: next(
+                (
+                    button for button in driver.find_elements(*self.PPT_RESULT_BUTTON)
+                    if button.is_displayed()
+                    and button.is_enabled()
+                    and "생성 결과 받기" in button.text
+                    and button.get_attribute("disabled") is None
+                    and button.get_attribute("aria-disabled") != "true"
+                ),
+                None
+            )
         )
