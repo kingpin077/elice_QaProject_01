@@ -287,7 +287,6 @@ def pytest_runtest_makereport(item, call):
                 f"자세한 화면 캡처는 본 티켓의 *첨부파일*을 확인해 주세요."
                 #f"📊 *Allure - 자세한 화면 캡처 및 로그 확인:* [{report_url}|{report_url}]"
             )
-
             #5. Jira 환경변수가 설정된 경우에만 티켓 생성
             if all([JIRA_URL, JIRA_EMAIL, JIRA_API_TOKEN, JIRA_PROJECT_KEY]):
                  issue_key = create_jira_bug_ticket(summary, description)
