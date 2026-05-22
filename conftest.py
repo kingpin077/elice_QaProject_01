@@ -293,7 +293,6 @@ def pytest_runtest_makereport(item, call):
             if all([JIRA_URL, JIRA_EMAIL, JIRA_API_TOKEN, JIRA_PROJECT_KEY]):
                 issue_key = create_jira_bug_ticket(summary, description)
 
-
             # #6. 티켓 생성이 성공했다면 스크린샷 첨부
             # if issue_key:
             #     attach_image_to_jira(issue_key, screenshot_bytes)
