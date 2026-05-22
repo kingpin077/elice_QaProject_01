@@ -290,6 +290,8 @@ def pytest_runtest_makereport(item, call):
             
 
             #5. Jira 환경변수가 설정된 경우에만 티켓 생성
+            issue_key = None
+
             if all([JIRA_URL, JIRA_EMAIL, JIRA_API_TOKEN, JIRA_PROJECT_KEY]):
                  issue_key = create_jira_bug_ticket(summary, description)
 

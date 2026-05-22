@@ -13,17 +13,22 @@ class ToolBehaviorPage(BasePage):
     SCHOOL_LEVEL_COMBOBOX = (By.CSS_SELECTOR, "div[role='combobox'][class*='MuiSelect-select']")
     DROPDOWN_OPTIONS = (By.CSS_SELECTOR, "ul[role='listbox'] li")
     NEXT_BUTTON = (By.CSS_SELECTOR, "button[type='submit'][form='student_record_generation']")
+    
     #[TB-002]-----------------------------------------------------------------------------------------------
-    ADD_STUDENT_BUTTON = (By.CSS_SELECTOR, "button.MuiButton-outlinedSecondary[type='button']")
     STUDENT_NAME_TRIGGER = (By.CSS_SELECTOR, "td.MuiTableCell-footer p.MuiTypography-body2[aria-hidden='false']")
-    STUDENT_NAME_INPUT = (By.CSS_SELECTOR, "td.MuiTableCell-footer textarea[placeholder='이름을 입력해주세요.']:not([aria-hidden='true'])")
+    STUDENT_NAME_INPUT = (By.CSS_SELECTOR, "td.MuiTableCell-footer textarea:not([aria-hidden='true'])")
     ROW_SAVE_BUTTON = (By.CSS_SELECTOR, "button[class*='MuiButton-textPrimary']")
     KEYWORD_SELECT_TRIGGER = (By.CSS_SELECTOR, "td.MuiTableCell-footer button.MuiButtonBase-root")
     KEYWORD_DIALOG = (By.CSS_SELECTOR, "div[role='dialog']")
     KEYWORD_ACCORDION_HEADERS = (By.CSS_SELECTOR, "div[role='dialog'] div.MuiAccordionSummary-root")
     KEYWORD_CHIP_BUTTONS = (By.CSS_SELECTOR, "div[role='dialog'] div.MuiChip-root[role='button']")
     MODAL_SAVE_BUTTON = (By.CSS_SELECTOR, "div[role='dialog'] div.MuiDialogActions-root button.MuiButton-containedSecondary:not([disabled])")
+    AI_RESULT_SPINNER = (By.CSS_SELECTOR, "tr.MuiTableRow-root td:nth-child(5) .MuiCircularProgress-root")
     AI_RESULT_CELL = (By.CSS_SELECTOR, "tr.MuiTableRow-root td:nth-child(5)")
+
+    #[TB-003]------------------------------------------------------------------------------------------------
+    ADD_STUDENT_BUTTON = (By.CSS_SELECTOR, "button.MuiButton-outlinedSecondary[type='button']")
+    STUDENT_ROW = (By.CSS_SELECTOR, "tr.MuiTableRow-root.MuiTableRow-hover")
 
     def __init__(self, driver, base_url):
         super().__init__(driver)
@@ -167,24 +172,52 @@ class ToolBehaviorPage(BasePage):
     
         print("[대기] AI 생성 결과를 받아오는 중입니다...", end="", flush=True)
         while time.time() - start_time < timeout:
-            cells = self.driver.find_elements(*self.AI_RESULT_CELL)
+            # SPINNER = (...) 이 줄 삭제하고
+            spinners = self.driver.find_elements(*self.AI_RESULT_SPINNER)
         
-            for cell in cells:
-                result_text = cell.text.strip()
-            
-                # 건너뛸 텍스트들
-                if result_text in ("", "-", "요청사항을 입력해주세요."):
-                    continue
-                # 아직 생성 중이면 계속 대기
-                if "생성하고 있습니다" in result_text:
-                    continue
-            
-                # ✅ 진짜 완성된 문장이면 전체 출력
-                print("\n[검증 성공] AI 생성 결과가 정상적으로 노출됩니다!")
-                print(f" -> 전체 결과 문장:\n{result_text}")  # 전체 출력
-                return result_text
+            if len(spinners) == 0:
+            # 스피너 없으면 생성 완료 → 텍스트 가져오기
+                cells = self.driver.find_elements(*self.AI_RESULT_CELL)
+                for cell in cells:
+                    result_text = cell.text.strip()
+                    if result_text in ("", "-", "요청사항을 입력해주세요."):
+                        continue
+                    print("\n[검증 성공] AI 생성 결과가 정상적으로 노출됩니다!")
+                    print(f" -> 전체 결과 문장:\n{result_text}")
+                    return result_text
             
             print(".", end="", flush=True)
             time.sleep(1)
         
         raise Exception(f"\n[검증 실패] {timeout}초 대기했으나 AI 생성 결과가 완료되지 않았습니다.")
+    
+    #[TB-003]------------------------------------------------------------------------------------
+    def get_student_count_text(self):
+        """'총 N명' 텍스트를 가져옵니다."""
+        elements = self.driver.find_elements(By.CSS_SELECTOR, "div.MuiStack-root:has(input[type='text'].MuiInputBase-input) p.MuiTypography-body2")
+        return elements[1].text.strip()
+        
+        #search_input = self.driver.find_element(By.CSS_SELECTOR, "input[placeholder='학생 이름 검색']")
+        #count_el = search_input.find_element(By.XPATH, "./ancestor::div[contains(@class,'MuiStack-root')]/p[contains(@class,'MuiTypography-body2')]")
+        #return count_el.text.strip()
+
+    def try_add_student_without_keyword(self, try_count=3):
+        """키워드 없는 학생이 있을 때 학생 추가 버튼을 여러 번 눌러도 추가가 안 됨을 검증합니다."""
+    
+        # 1. 클릭 전 현재 학생 수 텍스트 기록
+        before_text = self.get_student_count_text()
+        print(f"[확인] 버튼 클릭 전 학생 수: {before_text}")
+
+        # 2. 학생 추가 버튼을 try_count번 클릭 시도
+        for i in range(1, try_count + 1):
+            btn = self.wait.until(EC.element_to_be_clickable(self.ADD_STUDENT_BUTTON))
+            btn.click()
+            print(f"[액션] 학생 추가 버튼 {i}번째 클릭 시도")
+            time.sleep(0.5)
+
+        # 3. 클릭 후 학생 수 재확인
+        time.sleep(1.0)
+        after_text = self.get_student_count_text()
+        print(f"[확인] 버튼 클릭 후 학생 수: {after_text}")
+
+        return before_text, after_text
