@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """
-딥다이브 도구 페이지의 UI 요소와 액션을 정의한 Page Object 클래스.
+심층 조사 도구 페이지의 UI 요소와 액션을 정의한 Page Object 클래스.
 """
 
 from selenium.webdriver.common.by import By
@@ -12,7 +12,7 @@ from .tool_page import ToolPage
 
 
 class ToolDeepdivePage(BasePage):
-    """딥다이브 도구 페이지 조작 클래스"""
+    """심층 조사 도구 페이지 조작 클래스"""
     TOOL_INDEX = 5
 
     BREADCRUMB_TOOLS    = (By.CSS_SELECTOR, "a[href='/ai-helpy-chat/tools']")
@@ -32,7 +32,7 @@ class ToolDeepdivePage(BasePage):
         self.long_wait = WebDriverWait(driver, 2400)  # 심층 조사 최대 40분 대기
 
     def open(self):
-        """도구 목록 페이지에서 data-index로 딥다이브 도구 진입"""
+        """도구 목록 페이지에서 data-index로 심층 조사 도구 진입"""
         tool_page = ToolPage(self.driver, self.base_url)
         tool_page.open()
         tool_page.click_tool_by_index(self.TOOL_INDEX)
