@@ -1,5 +1,8 @@
 # -*- coding: utf-8 -*-
+import time
+
 from pages.tool_behavior_page import ToolBehaviorPage
+from selenium.webdriver.support import expected_conditions as EC
 
 
 #[TB-001]-----------------------------------------------------------------------
@@ -67,4 +70,35 @@ def test_student_record_generation_flow(logged_in_driver, base_url):
     assert ai_result != "-", "AI 생성 결과가 여전히 기본 대시('-') 상태에 머물러 있습니다."
     assert len(ai_result.strip()) > 5, "AI 생성 결과 문장이 너무 짧거나 비어있습니다."
     
-    print(f"\n[테스트 완료] TB-002 성공! 최종 생성 문장 요약: {ai_result[:30]}...")
+    print(f"\n[테스트 완료] TB-002 성공! 최종 생성 문장:\n{ai_result}")
+
+#[TB-003]---------------------------------------------------------------------------------------------------
+def test_add_student_blocked_without_keyword(logged_in_driver, base_url):
+    """
+    시나리오: 이름만 입력된 학생이 있을 때 학생 추가 버튼을 3번 눌러도 추가가 안 됨을 검증한다.
+    """
+    tool_behavior_page = ToolBehaviorPage(logged_in_driver, base_url)
+
+    print("\n[테스트 시작] TB-003: 키워드 미선택 시 학생 추가 차단 검증")
+    tool_behavior_page.navigate_to_tool_behavior_page()
+
+    add_btn = tool_behavior_page.wait.until(
+        EC.element_to_be_clickable(tool_behavior_page.ADD_STUDENT_BUTTON)
+    )
+    add_btn.click()
+    print("[액션] 학생 추가 버튼을 클릭해 입력 행을 열었습니다.")
+    time.sleep(0.5)
+
+    # 1. 이름만 입력하고 저장 (키워드는 선택 안 함)
+    print("\n[액션] 이름만 입력하고 키워드는 선택하지 않습니다.")
+    tool_behavior_page.add_new_student("홍길동")
+
+    # 2. 학생 추가 버튼 3번 클릭 시도
+    print("\n[액션] 학생 추가 버튼을 3번 클릭합니다.")
+    before_text, after_text = tool_behavior_page.try_add_student_without_keyword(try_count=3)
+
+    assert before_text == after_text, (
+        f"[실패] 학생이 추가되면 안 되는데 {before_text} → {after_text}로 변경되었습니다."
+    )
+    print(f"\n[테스트 완료] TB-003 성공! 학생 수 변화 없음 ({before_text} 유지)")
+    
