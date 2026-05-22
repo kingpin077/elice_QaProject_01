@@ -79,8 +79,6 @@ class TestChat:
         # 응답 여부 확인
         assert len(response_text.strip()) > 0, "AI 응답 텍스트가 비어있습니다."
 
-        time.sleep(2)
-
         # 5. screenshots 이미지 생성
         screenshot_path = chat_page.save_full_page_screenshot(
             "CH-002_long_question_full_response.png"
@@ -106,8 +104,6 @@ class TestChat:
 
             assert response_text is not None, f"{i + 1}번째 AI 응답 요소를 찾을 수 없습니다."
             assert len(response_text.strip()) > 0, f"{i + 1}번째 AI 응답 텍스트가 비어있습니다."
-
-            time.sleep(2)
 
             screenshot_path = chat_page.save_full_page_screenshot(
                 f"CH-003_same_question_response_{i + 1}.png"
@@ -135,8 +131,6 @@ class TestChat:
 
         assert first_response is not None, "첫 번째 AI 응답 요소를 찾을 수 없습니다."
         assert len(first_response.strip()) > 0, "첫 번째 AI 응답 텍스트가 비어있습니다."
-
-        time.sleep(2)
 
         first_screenshot_path = chat_page.save_full_page_screenshot(
             "CH-004_context_memory_first_message.png"
@@ -180,8 +174,6 @@ class TestChat:
         assert response_text is not None, "AI 응답 요소를 찾을 수 없습니다."
         assert len(response_text.strip()) > 0, "AI 응답 텍스트가 비어있습니다."
 
-        time.sleep(2)
-
         screenshot_path = chat_page.save_full_page_screenshot(
             "CH-005_code_generation_response.png"
         )
@@ -206,8 +198,6 @@ class TestChat:
 
         assert response_text is not None, "AI 응답 요소를 찾을 수 없습니다."
         assert len(response_text.strip()) > 0, "AI 응답 텍스트가 비어있습니다."
-
-        time.sleep(2)
 
         screenshot_path = chat_page.save_full_page_screenshot(
             "CH-006_code_explanation_response.png"
