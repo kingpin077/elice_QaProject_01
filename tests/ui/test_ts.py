@@ -354,9 +354,9 @@ class TestLessonPlan:
             "생성 중 생성 버튼이 활성화 상태입니다."
         assert ts_page._is_dropdown_disabled("school_level"), \
             "생성 중 학교급 드롭다운이 활성화 상태입니다."
-        assert ts_page._is_dropdown_disabled("school_year"), \
+        assert ts_page.is_grade_dropdown_disabled("school_year"), \
             "생성 중 학년 드롭다운이 활성화 상태입니다."
-        assert ts_page._is_dropdown_disabled("subject"), \
+        assert ts_page.is_subject_dropdown_disabled("subject"), \
             "생성 중 과목 드롭다운이 활성화 상태입니다."
         logger.info("[TS-012] 생성 중 필드 비활성화 확인")
 
@@ -383,6 +383,8 @@ class TestLessonPlan:
         ts_page.click_markdown_download()
         logger.info("[TS-013] 마크다운 다운로드 클릭 확인")
 
+        time.sleep(1)
+
         ts_page.click_download()
         time.sleep(0.5)
         ts_page.click_hwp_download()
@@ -401,9 +403,9 @@ class TestLessonPlan:
 
         # 계정 상태 자동 감지
         if ts_page.is_already_generated():
-            logger.info("[TS-001] 이미 생성된 계정 - 다시 생성 모드")
+            logger.info("[TS-014] 이미 생성된 계정 - 다시 생성 모드")
         else:
-            logger.info("[TS-001] 첫 생성 계정 - 초기 생성 모드")
+            logger.info("[TS-014] 첫 생성 계정 - 초기 생성 모드")
             ts_page.fill_required_fields(
                 school_level=DEFAULT_SCHOOL_LEVEL,
                 grade=DEFAULT_GRADE,
@@ -448,9 +450,9 @@ class TestLessonPlan:
 
         # 계정 상태 자동 감지
         if ts_page.is_already_generated():
-            logger.info("[TS-001] 이미 생성된 계정 - 다시 생성 모드")
+            logger.info("[TS-015] 이미 생성된 계정 - 다시 생성 모드")
         else:
-            logger.info("[TS-001] 첫 생성 계정 - 초기 생성 모드")
+            logger.info("[TS-015] 첫 생성 계정 - 초기 생성 모드")
             ts_page.fill_required_fields(
                 school_level=DEFAULT_SCHOOL_LEVEL,
                 grade=DEFAULT_GRADE,

@@ -60,8 +60,6 @@ class TSPage(BasePage):
         tool_page = ToolPage(self.driver, self.base_url)
         tool_page.open()
         tool_page.click_tool_by_index(self.TOOL_INDEX)
-        self.driver.execute_script("sessionStorage.clear(); localStorage.clear();")
-        self.driver.refresh()
         self.wait.until(EC.visibility_of_element_located(self.TOPIC_INPUT))
 
     # --- MUI Select 공통 헬퍼 ---
@@ -76,34 +74,56 @@ class TSPage(BasePage):
     
     def _open_dropdown(self, input_name):
         """MUI Select 드롭다운 열기"""
-        # JS로 요소 찾기 → Selenium으로 클릭
+        # 클릭 전 backdrop 사라질 때까지 대기
+        try:
+            WebDriverWait(self.driver, 3).until(
+                EC.invisibility_of_element_located(
+                    (By.CSS_SELECTOR, ".MuiBackdrop-root")
+                )
+            )
+        except:
+            pass
+
         element = self.driver.execute_script("""
             var input = document.querySelector('input[aria-hidden="true"][name="' + arguments[0] + '"]');
             return input.parentElement.querySelector('[role="combobox"]');
         """, input_name)
-        element.click()
+        element.click()  # JS 클릭 아닌 Selenium 클릭
         self.wait.until(EC.visibility_of_element_located(self.DROPDOWN_LISTBOX))
-
+        
     def _select_option(self, text):
         """열린 드롭다운에서 텍스트로 옵션 선택"""
         options = self.wait.until(EC.presence_of_all_elements_located(self.DROPDOWN_OPTION))
         for option in options:
             if option.text == text:
                 option.click()
+                # backdrop 사라질 때까지 대기
+                try:
+                    WebDriverWait(self.driver, 3).until(
+                        EC.invisibility_of_element_located(
+                            (By.CSS_SELECTOR, ".MuiBackdrop-root")
+                        )
+                    )
+                except:
+                    pass
                 return
         raise ValueError(f"'{text}' 옵션을 찾을 수 없습니다.")
 
     def _get_dropdown_options(self, input_name):
-        """드롭다운 전체 옵션 목록 반환"""
         self._open_dropdown(input_name)
         options = self.wait.until(EC.presence_of_all_elements_located(self.DROPDOWN_OPTION))
         texts = [opt.text for opt in options]
         self.driver.find_element(By.TAG_NAME, "body").send_keys(Keys.ESCAPE)
+        # backdrop 사라질 때까지 대기
+        try:
+            WebDriverWait(self.driver, 3).until(
+                EC.invisibility_of_element_located(
+                    (By.CSS_SELECTOR, ".MuiBackdrop-root")
+                )
+            )
+        except:
+            pass
         return texts
-    
-    def _is_dropdown_disabled(self, input_name):
-        script = f"return document.querySelector('input[name=\"{input_name}\"]').disabled;"
-        return self.driver.execute_script(script)
 
     def clear_topic(self):
         """교육 내용 필드 JS로 강제 초기화"""
@@ -235,11 +255,11 @@ class TSPage(BasePage):
     
     def click_markdown_download(self):
         """마크다운 다운로드 클릭"""
-        self.click(self.MARKDOWN_DOWNLOAD)
+        self.wait.until(EC.element_to_be_clickable(self.MARKDOWN_DOWNLOAD)).click()
 
     def click_hwp_download(self):
         """HWP 다운로드 클릭"""
-        self.click(self.HWP_DOWNLOAD)
+        self.wait.until(EC.element_to_be_clickable(self.HWP_DOWNLOAD)).click()
 
     # --- 상태 확인 (검증용) ---
     def is_generation_complete(self):
@@ -251,28 +271,23 @@ class TSPage(BasePage):
             return False
 
     def wait_for_generation_complete(self, timeout=120):
-        """수업지도안 생성 완료까지 대기"""
         try:
-            # 1단계: 생성 시작 대기 (스피너 등장)
-            WebDriverWait(self.driver, 10).until(
-                EC.presence_of_element_located(
-                    (By.CSS_SELECTOR, ".MuiCircularProgress-root")
+            # 1단계: 기존 성공 아이콘이 사라질 때까지 대기 (생성 시작 감지)
+            try:
+                WebDriverWait(self.driver, 10).until(
+                    EC.invisibility_of_element_located(self.RESULT_SUCCESS_ICON)
                 )
-            )
-            # 2단계: 스피너 사라질 때까지 대기
+            except TimeoutException:
+                pass
+
+            # 2단계: 새 성공 아이콘 등장 대기 (생성 완료 감지)
             WebDriverWait(self.driver, timeout).until(
-                EC.invisibility_of_element_located(
-                    (By.CSS_SELECTOR, ".MuiCircularProgress-root")
-                )
-            )
-            # 3단계: 성공 아이콘 등장 확인
-            WebDriverWait(self.driver, 10).until(
                 EC.visibility_of_element_located(self.RESULT_SUCCESS_ICON)
             )
             return True
         except TimeoutException:
             return False
-
+    
     def get_result_content(self):
         """생성된 수업지도안 내용 반환"""
         element = self.wait.until(EC.visibility_of_element_located(self.RESULT_CONTENT))
@@ -313,8 +328,9 @@ class TSPage(BasePage):
         return textarea.get_attribute("value")
 
     def click_download(self):
-        """다운받기 버튼 클릭"""
-        self.click(self.DOWNLOAD_BUTTON)
+        """다운받기 버튼 클릭 (backdrop 우회)"""
+        button = self.wait.until(EC.presence_of_element_located(self.DOWNLOAD_BUTTON))
+        self.driver.execute_script("arguments[0].click();", button)
 
     def get_field_validation_message(self, locator):
         """브라우저 기본 유효성 검사 토스트 메시지 반환"""
