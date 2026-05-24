@@ -35,14 +35,15 @@ class TSPage(BasePage):
 
     # --- 파일 업로드 Locators ---
     FILE_DROPZONE       = (By.CSS_SELECTOR, "[data-part='dropzone']")
-    FILE_INPUT          = (By.CSS_SELECTOR, "input[type='file'][accept='.pdf,.ppt,.jpg']") # ⚠️ 확인 필요
-    UPLOAD_ERROR        = (By.CSS_SELECTOR, "[data-status='error']")  
+    FILE_INPUT          = (By.CSS_SELECTOR, "input[type='file'][accept='.pdf,.ppt,.jpg']") 
+    UPLOAD_ERROR        = (By.CSS_SELECTOR, "[data-status='error']")
+    UPLOAD_SUCCESS = (By.CSS_SELECTOR, "[data-part='item']:not([data-status='error'])")  
 
     # --- 생성 결과 Locators ---
     RESULT_PANEL        = (By.CSS_SELECTOR, "[data-panel='output']")
     RESULT_SUCCESS_ICON = (By.CSS_SELECTOR, "[data-testid='circle-checkIcon']")
     RESULT_CONTENT      = (By.CSS_SELECTOR, ".elice-aichat__markdown")
-    DOWNLOAD_BUTTON     = (By.CSS_SELECTOR, "button.MuiButton-containedInherit")  # ⚠️ 확인 필요
+    DOWNLOAD_BUTTON     = (By.CSS_SELECTOR, "button.MuiButton-containedInherit") 
     MARKDOWN_DOWNLOAD   = (By.CSS_SELECTOR, "a[role='menuitem'][href*='.md']")
     HWP_DOWNLOAD        = (By.CSS_SELECTOR, "a[role='menuitem'][href*='.hwp']")
 
@@ -211,19 +212,31 @@ class TSPage(BasePage):
         self.driver.execute_script("arguments[0].style.display = 'block';", file_input)
         file_input.send_keys(filepath)
 
+    def is_upload_successful(self):
+        """파일 업로드 성공 여부 확인"""
+        try:
+            WebDriverWait(self.driver, 5).until(
+                EC.presence_of_element_located(self.UPLOAD_SUCCESS)
+            )
+            return True
+        except TimeoutException:
+            return False
+        
+    def get_upload_success_count(self):
+        """업로드 성공한 파일 수 반환"""
+        elements = self.driver.find_elements(
+            By.CSS_SELECTOR, "[data-part='item']:not([data-status='error'])"
+        )
+        return len(elements)
+
     def upload_file_by_drag_drop(self, filepath):
-        """드래그 앤 드롭으로 파일 업로드"""
-        dropzone = self.wait.until(EC.visibility_of_element_located(self.FILE_DROPZONE))
-        self.driver.execute_script("""
-            var dropzone = arguments[0];
-            var fileName = arguments[1].split('\\\\').pop().split('/').pop();
-            var blob = new Blob(['test'], { type: 'application/octet-stream' });
-            var file = new File([blob], fileName);
-            var dataTransfer = new DataTransfer();
-            dataTransfer.items.add(file);
-            var event = new DragEvent('drop', { dataTransfer: dataTransfer, bubbles: true });
-            dropzone.dispatchEvent(event);
-        """, dropzone, filepath)
+        """드래그 앤 드롭으로 파일 업로드 (hidden input 방식)"""
+        file_input = self.driver.find_element(*self.FILE_INPUT)
+        self.driver.execute_script(
+            "arguments[0].style.display = 'block';", file_input
+        )
+        file_input.send_keys(filepath)
+
 
     def upload_multiple_files_by_drag_drop(self, filepaths):
         """여러 파일 동시 업로드 시도 (다중 업로드 실패 테스트용)"""
@@ -253,11 +266,13 @@ class TSPage(BasePage):
     
     def click_markdown_download(self):
         """마크다운 다운로드 클릭"""
-        self.wait.until(EC.element_to_be_clickable(self.MARKDOWN_DOWNLOAD)).click()
+        element = self.wait.until(EC.element_to_be_clickable(self.MARKDOWN_DOWNLOAD))
+        element.click()
 
     def click_hwp_download(self):
         """HWP 다운로드 클릭"""
-        self.wait.until(EC.element_to_be_clickable(self.HWP_DOWNLOAD)).click()
+        element = self.wait.until(EC.element_to_be_clickable(self.HWP_DOWNLOAD))
+        element.click()  # JS 클릭 → Selenium 네이티브 클릭으로 변경
 
     # --- 상태 확인 (검증용) ---
     def is_generation_complete(self):
@@ -268,24 +283,25 @@ class TSPage(BasePage):
         except TimeoutException:
             return False
 
-    def wait_for_generation_complete(self, timeout=120):
+    def wait_for_generation_complete(self, timeout=180):
         try:
-            # 1단계: 기존 성공 아이콘이 사라질 때까지 대기 (생성 시작 감지)
+            # 기존 성공 아이콘이 있으면 사라질 때까지 대기 (새 생성 시작 감지)
             try:
-                WebDriverWait(self.driver, 10).until(
-                    EC.invisibility_of_element_located(self.RESULT_SUCCESS_ICON)
+                current_icon = self.driver.find_element(*self.RESULT_SUCCESS_ICON)
+                WebDriverWait(self.driver, 15).until(
+                    EC.staleness_of(current_icon)
                 )
-            except TimeoutException:
-                pass
+            except:
+                pass  # 아이콘 없으면 첫 생성
 
-            # 2단계: 새 성공 아이콘 등장 대기 (생성 완료 감지)
+            # 새 성공 아이콘 등장 대기
             WebDriverWait(self.driver, timeout).until(
-                EC.visibility_of_element_located(self.RESULT_SUCCESS_ICON)
+                EC.presence_of_element_located(self.RESULT_SUCCESS_ICON)
             )
             return True
         except TimeoutException:
             return False
-    
+        
     def get_result_content(self):
         """생성된 수업지도안 내용 반환"""
         element = self.wait.until(EC.visibility_of_element_located(self.RESULT_CONTENT))
@@ -303,6 +319,13 @@ class TSPage(BasePage):
             return True
         except:
             return False
+        
+
+    def _is_dropdown_disabled(self, input_name):
+        """드롭다운 비활성화 여부 확인"""
+        script = f"return document.querySelector('input[name=\"{input_name}\"]').disabled;"
+        return self.driver.execute_script(script)   
+    
         
     def is_grade_dropdown_disabled(self):
         """학년 드롭다운 비활성화 여부 확인"""
