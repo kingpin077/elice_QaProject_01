@@ -2,6 +2,7 @@ import time
 
 from selenium.webdriver.common.by import By
 from selenium.webdriver.support import expected_conditions as EC
+from selenium.common.exceptions import TimeoutException
 from .base_page import BasePage
 from .tool_page import ToolPage
 
@@ -12,17 +13,22 @@ class ToolBehaviorPage(BasePage):
     SCHOOL_LEVEL_COMBOBOX = (By.CSS_SELECTOR, "div[role='combobox'][class*='MuiSelect-select']")
     DROPDOWN_OPTIONS = (By.CSS_SELECTOR, "ul[role='listbox'] li")
     NEXT_BUTTON = (By.CSS_SELECTOR, "button[type='submit'][form='student_record_generation']")
+    
     #[TB-002]-----------------------------------------------------------------------------------------------
-    ADD_STUDENT_BUTTON = (By.CSS_SELECTOR, "button.MuiButton-outlinedSecondary[type='button']")
     STUDENT_NAME_TRIGGER = (By.CSS_SELECTOR, "td.MuiTableCell-footer p.MuiTypography-body2[aria-hidden='false']")
-    STUDENT_NAME_INPUT = (By.CSS_SELECTOR, "td.MuiTableCell-footer textarea[placeholder='이름을 입력해주세요.']:not([aria-hidden='true'])")
+    STUDENT_NAME_INPUT = (By.CSS_SELECTOR, "td.MuiTableCell-footer textarea:not([aria-hidden='true'])")
     ROW_SAVE_BUTTON = (By.CSS_SELECTOR, "button[class*='MuiButton-textPrimary']")
     KEYWORD_SELECT_TRIGGER = (By.CSS_SELECTOR, "td.MuiTableCell-footer button.MuiButtonBase-root")
     KEYWORD_DIALOG = (By.CSS_SELECTOR, "div[role='dialog']")
     KEYWORD_ACCORDION_HEADERS = (By.CSS_SELECTOR, "div[role='dialog'] div.MuiAccordionSummary-root")
     KEYWORD_CHIP_BUTTONS = (By.CSS_SELECTOR, "div[role='dialog'] div.MuiChip-root[role='button']")
-    MODAL_SAVE_BUTTON = (By.CSS_SELECTOR, "div[role='dialog'] div.MuiDialogActions-root button.MuiButton-containedPrimary:not([disabled])")
-    AI_RESULT_CELL = (By.CSS_SELECTOR, "td.MuiTableCell-root span.MuiTypography-root")
+    MODAL_SAVE_BUTTON = (By.CSS_SELECTOR, "div[role='dialog'] div.MuiDialogActions-root button.MuiButton-containedSecondary:not([disabled])")
+    AI_RESULT_SPINNER = (By.CSS_SELECTOR, "tr.MuiTableRow-root td:nth-child(5) .MuiCircularProgress-root")
+    AI_RESULT_CELL = (By.CSS_SELECTOR, "tr.MuiTableRow-root td:nth-child(5)")
+
+    #[TB-003]------------------------------------------------------------------------------------------------
+    ADD_STUDENT_BUTTON = (By.CSS_SELECTOR, "button.MuiButton-outlinedSecondary[type='button']")
+    STUDENT_ROW = (By.CSS_SELECTOR, "tr.MuiTableRow-root.MuiTableRow-hover")
 
     def __init__(self, driver, base_url):
         super().__init__(driver)
@@ -62,24 +68,14 @@ class ToolBehaviorPage(BasePage):
     #[TB-002]---------------------------------------------------------------------------------------------------
             
     def add_new_student(self, name):
-        #self.wait.until(EC.invisibility_of_element_located((By.CLASS_NAME, "modal-backdrop")))
-        """[학생 추가] -> 이름 입력 -> 행 저장까지 완료합니다."""
-        # 1. 학생 추가 버튼 클릭
-        # student_btn = self.wait.until(EC.element_to_be_clickable(self.ADD_STUDENT_BUTTON))
-        # try:
-        #     student_btn.click()
-        # except Exception:
-        #     print("[⚠️ 경고] 일반 클릭 실패로 인해 JavaScript 강제 클릭을 시도합니다.")
-        #     self.driver.execute_script("arguments[0].click();", student_btn)
-        #
-        # print("[액션] 학생 추가 버튼을 클릭했습니다.")
+        """이름 입력 -> 행 저장까지 완료합니다."""
                 
         # 2. 이름 입력 textarea가 나타나면 '클릭'해서 포커스를 주고 글자 입력
         name_trigger = self.wait.until(EC.presence_of_element_located(self.STUDENT_NAME_TRIGGER))
         self.driver.execute_script("arguments[0].scrollIntoView({block: 'center'});", name_trigger)
         self.driver.execute_script("arguments[0].click();", name_trigger)
         print("[액션] 이름 입력 트리거 영역을 클릭했습니다.")
-        time.sleep(0.5)
+        #time.sleep(0.5)
         name_input = self.wait.until(EC.presence_of_element_located(self.STUDENT_NAME_INPUT))
         self.driver.execute_script("arguments[0].focus();", name_input)
         
@@ -122,7 +118,7 @@ class ToolBehaviorPage(BasePage):
             try:
                 self.driver.execute_script("arguments[0].scrollIntoView({block: 'center'});", btn)
                 btn.click()
-                time.sleep(0.3)  # 아코디언 애니메이션 오픈 대기
+                #time.sleep(0.3)  # 아코디언 애니메이션 오픈 대기
             except Exception as e:
                 print(f" -> {idx}번째 탭 클릭 중 예외 발생 (패스): {e}")
 
@@ -157,8 +153,6 @@ class ToolBehaviorPage(BasePage):
 
         # 6. 모든 선택을 마치고 팝업 내부 우측 하단의 [저장] 버튼 클릭
         modal_save = self.wait.until(EC.element_to_be_clickable(self.MODAL_SAVE_BUTTON))
-        #modal_save.click()
-        #print("[액션] 팝업 내부의 [저장] 버튼을 클릭했습니다.")
         # 모달이 완벽히 화면에서 사라질 때까지 대기
         # ✅ 버튼 상태 출력 (디버깅용)
         print(f"[디버그] 저장 버튼 disabled 속성: {modal_save.get_attribute('disabled')}")
@@ -170,25 +164,60 @@ class ToolBehaviorPage(BasePage):
         self.driver.execute_script("arguments[0].click();", modal_save)
         print("[액션] 팝업 내부의 [저장] 버튼을 클릭했습니다.")
         
-        print("[액션] 팝업 내부의 [저장] 버튼을 클릭했습니다.")
         self.wait.until(EC.invisibility_of_element(modal_save))
+        #time.sleep(1.0)
 
-    def verify_ai_generation_result(self, timeout=30):
-        """AI 생성 결과가 '-'에서 문장 형태로 도출될 때까지 대기하고 검증합니다."""
-        self.wait.until(EC.visibility_of_element_located(self.AI_RESULT_CELL))
-        
+    def verify_ai_generation_result(self, timeout=60):  # timeout도 60초로 늘림
         start_time = time.time()
-        
+    
         print("[대기] AI 생성 결과를 받아오는 중입니다...", end="", flush=True)
         while time.time() - start_time < timeout:
-            result_text = self.driver.find_element(*self.AI_RESULT_CELL).text.strip()
+            # SPINNER = (...) 이 줄 삭제하고
+            spinners = self.driver.find_elements(*self.AI_RESULT_SPINNER)
+        
+            if len(spinners) == 0:
+            # 스피너 없으면 생성 완료 → 텍스트 가져오기
+                cells = self.driver.find_elements(*self.AI_RESULT_CELL)
+                for cell in cells:
+                    result_text = cell.text.strip()
+                    if result_text in ("", "-", "요청사항을 입력해주세요."):
+                        continue
+                    print("\n[검증 성공] AI 생성 결과가 정상적으로 노출됩니다!")
+                    print(f" -> 전체 결과 문장:\n{result_text}")
+                    return result_text
             
-            # 기본값인 대시(-) 혹은 빈값이 아니라 진짜 글자가 채워졌는지 확인
-            if result_text != "" and result_text != "-":
-                print("\n[검증 성공] AI 생성 결과가 정상적으로 노출됩니다!")
-                print(f" -> 결과 데이터 요약: {result_text[:40]}...")
-                return result_text
             print(".", end="", flush=True)
-            time.sleep(1)
-            
-        raise TimeoutError(f"\n[검증 실패] {timeout}초 대기했으나 AI 생성 결과가 완료되지 않았습니다.")
+            #time.sleep(1)
+        
+        raise Exception(f"\n[검증 실패] {timeout}초 대기했으나 AI 생성 결과가 완료되지 않았습니다.")
+    
+    #[TB-003]------------------------------------------------------------------------------------
+    def get_student_count_text(self):
+        """'총 N명' 텍스트를 가져옵니다."""
+        elements = self.driver.find_elements(By.CSS_SELECTOR, "div.MuiStack-root:has(input[type='text'].MuiInputBase-input) p.MuiTypography-body2")
+        return elements[1].text.strip()
+        
+        #search_input = self.driver.find_element(By.CSS_SELECTOR, "input[placeholder='학생 이름 검색']")
+        #count_el = search_input.find_element(By.XPATH, "./ancestor::div[contains(@class,'MuiStack-root')]/p[contains(@class,'MuiTypography-body2')]")
+        #return count_el.text.strip()
+
+    def try_add_student_without_keyword(self, try_count=3):
+        """키워드 없는 학생이 있을 때 학생 추가 버튼을 여러 번 눌러도 추가가 안 됨을 검증합니다."""
+    
+        # 1. 클릭 전 현재 학생 수 텍스트 기록
+        before_text = self.get_student_count_text()
+        print(f"[확인] 버튼 클릭 전 학생 수: {before_text}")
+
+        # 2. 학생 추가 버튼을 try_count번 클릭 시도
+        for i in range(1, try_count + 1):
+            btn = self.wait.until(EC.element_to_be_clickable(self.ADD_STUDENT_BUTTON))
+            btn.click()
+            print(f"[액션] 학생 추가 버튼 {i}번째 클릭 시도")
+            time.sleep(0.5)
+
+        # 3. 클릭 후 학생 수 재확인
+        #time.sleep(1.0)
+        after_text = self.get_student_count_text()
+        print(f"[확인] 버튼 클릭 후 학생 수: {after_text}")
+
+        return before_text, after_text
