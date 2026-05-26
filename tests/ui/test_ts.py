@@ -176,7 +176,7 @@ class TestLessonPlan:
         # PDF - 클릭 업로드
         ts_page.upload_file_by_click(os.path.abspath(TEST_FILE_PDF))
         assert ts_page.is_upload_successful(), "[BUG] [TS-005] PDF 업로드 실패"
-        logger.info("[TS-005] PDF 클릭 업로드 확인 ")
+        logger.info("[TS-005] PDF 클릭 업로드 확인")
 
         ts_page.open()
 
