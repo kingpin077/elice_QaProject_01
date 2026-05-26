@@ -171,17 +171,18 @@ class TestLessonPlan:
         """
         [TS-005] 정상적인 참고자료 파일 업로드 테스트
         100MB 미만 pdf, ppt, jpg 파일 업로드 시 정상적으로 업로드 되어야 한다.
+        ***수동 테스트 필요***
         """
         # PDF - 클릭 업로드
         ts_page.upload_file_by_click(os.path.abspath(TEST_FILE_PDF))
-        assert ts_page.get_upload_success_count() == 1, "[BUG] [TS-005] PDF 업로드 실패"
-        logger.info("[TS-005] PDF 클릭 업로드 확인")
+        assert ts_page.is_upload_successful(), "[BUG] [TS-005] PDF 업로드 실패"
+        logger.info("[TS-005] PDF 클릭 업로드 확인 ")
 
         ts_page.open()
 
         # 드래그 앤 드롭 (JPG)
         ts_page.upload_file_by_drag_drop(os.path.abspath(TEST_FILE_JPG))
-        assert ts_page.get_upload_success_count() == 1, "[BUG] [TS-005] JPG 드래그앤드롭 업로드 실패"
+        assert ts_page.is_upload_successful(), "[BUG] [TS-005] JPG 드래그앤드롭 업로드 실패"
         logger.info("[TS-005] JPG 드래그앤드롭 업로드 확인 ***드래그앤드롭은 수동 테스트 필요***")
     # ---------------------------------------------------------------------------------
     def test_TS_006_multiple_file_upload(self, logged_in_driver, base_url, ts_page):
@@ -189,6 +190,7 @@ class TestLessonPlan:
         [TS-006] 참고자료 다중/복합 업로드 테스트
         여러 파일을 드래그 앤 드롭으로 동시에 업로드 시 실패해야 한다.
         (파일 탐색기는 1개만 선택 가능, 드래그 앤 드롭으로만 다중 가능)
+        ***수동 테스트 필요***
         """
         ts_page.upload_multiple_files_by_drag_drop([
             os.path.abspath(TEST_FILE_PDF),

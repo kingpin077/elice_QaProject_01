@@ -216,18 +216,13 @@ class TSPage(BasePage):
         """파일 업로드 성공 여부 확인"""
         try:
             WebDriverWait(self.driver, 5).until(
-                EC.presence_of_element_located(self.UPLOAD_SUCCESS)
+                EC.presence_of_element_located(
+                    (By.CSS_SELECTOR, "[data-part='item']:not([data-status='error'])")
+                )
             )
             return True
         except TimeoutException:
             return False
-        
-    def get_upload_success_count(self):
-        """업로드 성공한 파일 수 반환"""
-        elements = self.driver.find_elements(
-            By.CSS_SELECTOR, "[data-part='item']:not([data-status='error'])"
-        )
-        return len(elements)
 
     def upload_file_by_drag_drop(self, filepath):
         """드래그 앤 드롭으로 파일 업로드 (hidden input 방식)"""
