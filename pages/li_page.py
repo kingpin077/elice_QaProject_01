@@ -75,7 +75,7 @@ class LIPage(BasePage):
     def is_login_successful(self):
         """로그인 성공 후 메인 페이지 URL 진입 여부 확인"""
         try:
-            self.wait.until(EC.url_contains("ai-helpy-chat"))
+            self.wait.until(EC.url_contains("qaproject.elice.io/ai-helpy-chat"))
             return True
         except TimeoutException:
             return False
