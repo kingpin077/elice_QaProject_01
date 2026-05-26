@@ -48,7 +48,7 @@ class TestLessonPlan:
         [TS-001] 도구(수업지도안) 정상 입력 테스트
         임의의 학교, 학년, 과목, 내용, 차시, 기타 요청사항 입력 후
         빠른 생성, 정교한 생성 모두 정상적으로 생성되어야 한다.
-        ***생성 내용의 정확성은 수동 검증 필요
+        *** 생성 내용의 정확성은 수동 검증 필요
         """
         if ts_page.is_already_generated():
             logger.info("[TS-001] 이미 생성된 계정 - 다시 생성 모드")
@@ -68,7 +68,7 @@ class TestLessonPlan:
         ts_page.click_generate()
 
         assert ts_page.wait_for_generation_complete(timeout=120), \
-            "빠른 생성이 완료되지 않았습니다."
+            "[BUG] 빠른 생성이 완료되지 않았습니다."
         content = ts_page.get_result_content()
         assert len(content.strip()) > 0, "[BUG] 빠른 생성 결과가 비어있습니다."
         logger.info(f"[TS-001] 빠른 생성 완료, 내용 길이: {len(content)}")
@@ -78,13 +78,18 @@ class TestLessonPlan:
         ts_page.click_generate()
 
         assert ts_page.wait_for_generation_complete(timeout=300), \
-            "정교한 생성이 완료되지 않았습니다."
+            "[BUG] 정교한 생성이 완료되지 않았습니다."
         content = ts_page.get_result_content()
         assert len(content.strip()) > 0, "[BUG] 정교한 생성 결과가 비어있습니다."
         logger.info(f"[TS-001] 정교한 생성 완료, 내용 길이: {len(content)}")
 
     # ---------------------------------------------------------------------------------
-    def test_TS_002_grade_linked_to_school_level(self, logged_in_driver, base_url, ts_page):
+    @pytest.mark.parametrize("school_level, expected_grades", [
+        ("초등학교", ["1학년", "2학년", "3학년", "4학년", "5학년", "6학년"]),
+        ("중학교",   ["1학년", "2학년", "3학년"]),
+        ("고등학교", ["1학년", "2학년", "3학년"]),
+    ])
+    def test_TS_002_grade_linked_to_school_level(self, logged_in_driver, base_url, ts_page, school_level, expected_grades):
         """
         [TS-002] 학교급에 연동되어 있는 학년 테스트
         학교급 선택 전 학년 드롭다운은 비활성화,
@@ -97,26 +102,19 @@ class TestLessonPlan:
         else:
             logger.info("[TS-002] 이미 생성된 계정 - 초기 비활성화 확인 생략")
 
-        ts_page.select_school_level("초등학교")
+        ts_page.select_school_level(school_level)
         grades = ts_page.get_grade_options()
-        assert grades == ["1학년", "2학년", "3학년", "4학년", "5학년", "6학년"], \
-            f"[BUG] 초등학교 학년 목록이 올바르지 않습니다. 실제: {grades}"
-        logger.info(f"[TS-002] 초등학교 학년: {grades}")
-
-        ts_page.select_school_level("중학교")
-        grades = ts_page.get_grade_options()
-        assert grades == ["1학년", "2학년", "3학년"], \
-            f"[BUG] 중학교 학년 목록이 올바르지 않습니다. 실제: {grades}"
-        logger.info(f"[TS-002] 중학교 학년: {grades}")
-
-        ts_page.select_school_level("고등학교")
-        grades = ts_page.get_grade_options()
-        assert grades == ["1학년", "2학년", "3학년"], \
-            f"[BUG] 고등학교 학년 목록이 올바르지 않습니다. 실제: {grades}"
-        logger.info(f"[TS-002] 고등학교 학년: {grades}")
+        assert grades == expected_grades, \
+            f"[BUG] {school_level} 학년 목록이 올바르지 않습니다. 실제: {grades}"
+        logger.info(f"[TS-002] {school_level} 학년: {grades}")
 
     # ---------------------------------------------------------------------------------
-    def test_TS_003_subject_linked_to_school_level(self, logged_in_driver, base_url, ts_page):
+    @pytest.mark.parametrize("school_level, expected_subjects", [
+        ("초등학교", ["국어", "영어", "수학", "사회", "과학", "도덕", "음악", "미술", "체육", "실과"]),
+        ("중학교",   ["국어", "영어", "수학", "사회", "과학", "정보", "도덕", "기술·가정", "음악", "미술", "체육"]),
+        ("고등학교", ["국어", "영어", "수학", "사회", "과학", "한국사", "정보", "제2외국어/한문", "기술·가정", "예술", "체육"]),
+    ])
+    def test_TS_003_subject_linked_to_school_level(self, logged_in_driver, base_url, ts_page, school_level, expected_subjects):
         """
         [TS-003] 학교급에 연동되어 있는 과목 테스트
         학교급 선택 전 과목 드롭다운은 비활성화,
@@ -129,48 +127,33 @@ class TestLessonPlan:
         else:
             logger.info("[TS-003] 이미 생성된 계정 - 초기 비활성화 확인 생략")
 
-        ts_page.select_school_level("초등학교")
+        ts_page.select_school_level(school_level)
         subjects = ts_page.get_subject_options()
-        expected = ["국어", "영어", "수학", "사회", "과학", "도덕", "음악", "미술", "체육", "실과"]
-        assert subjects == expected, \
-            f"[BUG] 초등학교 과목 목록이 올바르지 않습니다. 실제: {subjects}"
-        logger.info(f"[TS-003] 초등학교 과목: {subjects}")
-
-        ts_page.select_school_level("중학교")
-        subjects = ts_page.get_subject_options()
-        expected = ["국어", "영어", "수학", "사회", "과학", "정보", "도덕", "기술·가정", "음악", "미술", "체육"]
-        assert subjects == expected, \
-            f"[BUG] 중학교 과목 목록이 올바르지 않습니다. 실제: {subjects}"
-        logger.info(f"[TS-003] 중학교 과목: {subjects}")
-
-        ts_page.select_school_level("고등학교")
-        subjects = ts_page.get_subject_options()
-        expected = ["국어", "영어", "수학", "사회", "과학", "한국사", "정보", "제2외국어/한문", "기술·가정", "예술", "체육"]
-        assert subjects == expected, \
-            f"[BUG] 고등학교 과목 목록이 올바르지 않습니다. 실제: {subjects}"
-        logger.info(f"[TS-003] 고등학교 과목: {subjects}")
+        assert subjects == expected_subjects, \
+            f"{school_level} 과목 목록이 올바르지 않습니다. 실제: {subjects}"
+        logger.info(f"[TS-003] {school_level} 과목: {subjects}")
 
     # ---------------------------------------------------------------------------------
-    def test_TS_004_lesson_number_keyboard_input(self, logged_in_driver, base_url, ts_page):
+    @pytest.mark.parametrize("number", range(1, 9))
+    def test_TS_004_lesson_number_keyboard_input(self, logged_in_driver, base_url, ts_page, number):
         """
         [TS-004] 수업 차시 키보드 입력 테스트
         수업 차시 필드에서 키보드 숫자(1~8) 입력 후 엔터 시
         입력한 숫자에 맞는 차시가 선택되어야 한다.
         """
-        for number in range(1, 9):
-            ts_page.select_lesson_number_by_keyboard(number)
-            actual = logged_in_driver.find_element(
-                *ts_page.LESSON_NUMBER_INPUT
-            ).get_attribute("value")
-            assert actual == str(number), \
-                f"[BUG] 키보드 {number} 입력 후 차시가 '{actual}'로 선택되었습니다."
-            logger.info(f"[TS-004] {number}차시 키보드 선택 확인")
+        ts_page.select_lesson_number_by_keyboard(number)
+        actual = logged_in_driver.find_element(
+            *ts_page.LESSON_NUMBER_INPUT
+        ).get_attribute("value")
+        assert actual == str(number), \
+            f"[BUG] 키보드 {number} 입력 후 차시가 '{actual}'로 선택되었습니다."
+        logger.info(f"[TS-004] {number}차시 키보드 선택 확인")
 
     # ---------------------------------------------------------------------------------
     def test_TS_005_file_upload_normal(self, logged_in_driver, base_url, ts_page):
         """
         [TS-005] 정상적인 참고자료 파일 업로드 테스트
-        100MB 미만 pdf, ppt, jpg 파일 업로드 시 정상적으로 업로드 되어야 한다.
+        100MB 미만 pdf, jpg 파일 업로드 시 정상적으로 업로드 되어야 한다.
         ***수동 테스트 필요***
         """
         # PDF - 클릭 업로드
@@ -180,44 +163,39 @@ class TestLessonPlan:
 
         ts_page.open()
 
-        # 드래그 앤 드롭 (JPG)
+        # JPG - 드래그앤드롭 업로드
         ts_page.upload_file_by_drag_drop(os.path.abspath(TEST_FILE_JPG))
         assert ts_page.is_upload_successful(), "[BUG] [TS-005] JPG 드래그앤드롭 업로드 실패"
-        logger.info("[TS-005] JPG 드래그앤드롭 업로드 확인 ***드래그앤드롭은 수동 테스트 필요***")
+        logger.info("[TS-005] JPG 드래그앤드롭 업로드 확인 ***수동 테스트 필요***")
+
     # ---------------------------------------------------------------------------------
     def test_TS_006_multiple_file_upload(self, logged_in_driver, base_url, ts_page):
         """
         [TS-006] 참고자료 다중/복합 업로드 테스트
         여러 파일을 드래그 앤 드롭으로 동시에 업로드 시 실패해야 한다.
-        (파일 탐색기는 1개만 선택 가능, 드래그 앤 드롭으로만 다중 가능)
         ***수동 테스트 필요***
         """
         ts_page.upload_multiple_files_by_drag_drop([
             os.path.abspath(TEST_FILE_PDF),
             os.path.abspath(TEST_FILE_JPG)
         ])
-
         assert ts_page.is_upload_failed(), "[BUG] 다중 파일 업로드 시 실패해야 합니다."
-        logger.info("[TS-006] 다중 파일 드래그앤드롭 업로드 실패 확인 ***드래그앤드롭은 수동 테스트 필요***")
-    # ---------------------------------------------------------------------------------
-    def test_TS_007_unsupported_file_type(self, logged_in_driver, base_url, ts_page):
-        """
-        [TS-007] 참고자료 지원하지 않는 파일 테스트
-        pdf, ppt, jpg 외 파일 업로드 시 업로드가 실패해야 한다.
-        """
-        ts_page.upload_file_by_click(os.path.abspath(TEST_FILE_INVALID))
-        assert ts_page.is_upload_failed(), "[BUG] [TS-007] 미지원 파일 업로드 시 실패해야 합니다."
-        logger.info("[TS-007] 미지원 파일 업로드 실패 확인")
+        logger.info("[TS-006] 다중 파일 드래그앤드롭 업로드 실패 확인 ***수동 테스트 필요***")
 
     # ---------------------------------------------------------------------------------
-    def test_TS_008_file_size_over_limit(self, logged_in_driver, base_url, ts_page):
+    @pytest.mark.parametrize("filepath, description", [
+        (TEST_FILE_INVALID, "미지원 파일(.txt)"),
+        (TEST_FILE_LARGE,   "100MB 초과 파일"),
+    ])
+    def test_TS_007_008_upload_failed(self, logged_in_driver, base_url, ts_page, filepath, description):
         """
-        [TS-008] 참고자료 최대 파일 크기 넘는 테스트
-        100MB 이상 파일 업로드 시 업로드가 실패해야 한다.
+        [TS-007, TS-008] 업로드 실패 테스트
+        미지원 파일 형식 또는 100MB 초과 파일 업로드 시 실패해야 한다.
         """
-        ts_page.upload_file_by_click(os.path.abspath(TEST_FILE_LARGE))
-        assert ts_page.is_upload_failed(), "[BUG] [TS-008] 100MB 초과 파일 업로드 시 실패해야 합니다."
-        logger.info("[TS-008] 100MB 초과 파일 업로드 실패 확인")
+        ts_page.upload_file_by_click(os.path.abspath(filepath))
+        assert ts_page.is_upload_failed(), \
+            f"[BUG] [{description}] 업로드 시 실패해야 합니다."
+        logger.info(f"[TS-007/008] {description} 업로드 실패 확인")
 
     # ---------------------------------------------------------------------------------
     def test_TS_009_required_fields_only(self, logged_in_driver, base_url, ts_page):
@@ -233,7 +211,6 @@ class TestLessonPlan:
             topic=DEFAULT_TOPIC,
             lesson_number=DEFAULT_LESSON_NUM
         )
-        # 참고자료, 기타 요청사항 미입력 상태
         assert ts_page.is_generate_button_enabled(), \
             "[BUG] 필수 항목 입력 후 생성 버튼이 비활성화 상태입니다."
         logger.info("[TS-009] 생성 버튼 활성화 확인")
@@ -249,7 +226,7 @@ class TestLessonPlan:
         [TS-010] 기타 요청사항 길이 제한 초과 테스트
         200자 초과 입력 시도 시 200자까지만 입력되어야 한다.
         """
-        long_text = "가" * 250  # 200자 초과 입력 시도
+        long_text = "가" * 250
         ts_page.enter_comment(long_text)
 
         actual_value = ts_page.get_comment_value()
@@ -275,7 +252,6 @@ class TestLessonPlan:
         assert ts_page.wait_for_generation_complete(), "[BUG] 초기 생성 실패"
         logger.info("[TS-011] 초기 생성 완료")
 
-        # 교육 내용 제거
         ts_page.clear_topic()
         logger.info("[TS-011] 교육 내용 제거 완료")
 
@@ -304,7 +280,6 @@ class TestLessonPlan:
         )
         ts_page.click_generate()
 
-        # 생성 시작 대기 (스피너 등장 확인)
         WebDriverWait(logged_in_driver, 15).until(
             lambda d: ts_page.is_generating()
         )
@@ -332,19 +307,16 @@ class TestLessonPlan:
                 lesson_number=DEFAULT_LESSON_NUM
             )
             ts_page.click_generate()
-            assert ts_page.wait_for_generation_complete(), "수업지도안 생성 실패"
+            assert ts_page.wait_for_generation_complete(), "[BUG] 수업지도안 생성 실패"
 
-        # 생성 완료 후 다운받기 (메뉴 한 번만 열기)
         ts_page.click_download()
 
-        # 마크다운 링크 확인 및 클릭
         md_element = logged_in_driver.find_element(*ts_page.MARKDOWN_DOWNLOAD)
         assert ".md" in md_element.get_attribute("href"), \
             "[BUG] 마크다운 다운로드 링크가 올바르지 않습니다."
         ts_page.click_markdown_download()
         logger.info("[TS-013] 마크다운 다운로드 클릭 확인")
 
-        # HWP 링크 확인 및 클릭 (메뉴 열린 상태 유지)
         hwp_element = logged_in_driver.find_element(*ts_page.HWP_DOWNLOAD)
         assert ".hwp" in hwp_element.get_attribute("href"), \
             "[BUG] HWP 다운로드 링크가 올바르지 않습니다."
@@ -353,7 +325,6 @@ class TestLessonPlan:
         ts_page.click_hwp_download()
         logger.info("[TS-013] HWP 다운로드 클릭 확인")
 
-        # 새 탭이 열렸다 닫힐 때까지 대기 (다운로드 시작 확인)
         try:
             WebDriverWait(logged_in_driver, 5).until(
                 lambda d: len(d.window_handles) > len(initial_handles)
@@ -362,15 +333,14 @@ class TestLessonPlan:
                 lambda d: len(d.window_handles) == len(initial_handles)
             )
         except TimeoutException:
-            pass  # 새 탭이 너무 빨리 닫혔으면 무시
+            pass
 
     # ---------------------------------------------------------------------------------
     def test_TS_014_same_input_regeneration(self, logged_in_driver, base_url, ts_page):
         """
         [TS-014] 동일 입력 재생성 테스트
-        동일한 입력값으로 다시 생성 시 핵심 내용은 유지되면서
-        내용이 변경되거나 동일해야 한다.
-        *** 내용 비교는 주관적이므로 생성 완료 여부만 자동 검증
+        동일한 입력값으로 다시 생성 시 생성 완료 여부 자동 검증
+        *** 내용 비교는 주관적이므로 수동 확인 필요
         """
         if ts_page.is_already_generated():
             logger.info("[TS-014] 이미 생성된 계정 - 다시 생성 모드")
@@ -385,19 +355,17 @@ class TestLessonPlan:
             )
             ts_page.enter_comment(DEFAULT_COMMENT)
 
-        # 1차 생성
         ts_page.click_generate()
         assert ts_page.wait_for_generation_complete(), "[BUG] 1차 생성 실패"
         first_content = ts_page.get_result_content()
         logger.info(f"[TS-014] 1차 생성 완료, 내용 길이: {len(first_content)}")
 
-        # 동일 입력으로 재생성
         ts_page.click_generate()
         assert ts_page.wait_for_generation_complete(), "[BUG] 2차 생성 실패"
         second_content = ts_page.get_result_content()
         logger.info(f"[TS-014] 2차 생성 완료, 내용 길이: {len(second_content)}")
 
-        assert len(second_content.strip()) > 0, "재생성 결과가 비어있습니다."
+        assert len(second_content.strip()) > 0, "[BUG] 재생성 결과가 비어있습니다."
         logger.info("[TS-014] 동일 입력 재생성 완료 ✅ (내용 동일/유사 여부는 수동 확인 필요)")
 
     # ---------------------------------------------------------------------------------
@@ -420,7 +388,6 @@ class TestLessonPlan:
             )
             ts_page.enter_comment(DEFAULT_COMMENT)
 
-        # 빠른 생성 시간 측정
         ts_page.select_quick_generation()
         quick_start = time.time()
         ts_page.click_generate()
@@ -428,7 +395,6 @@ class TestLessonPlan:
         quick_time = time.time() - quick_start
         logger.info(f"[TS-015] 빠른 생성 소요 시간: {quick_time:.1f}초")
 
-        # 정교한 생성 시간 측정
         ts_page.select_accurate_generation()
         accurate_start = time.time()
         ts_page.click_generate()
