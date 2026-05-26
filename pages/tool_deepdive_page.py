@@ -7,6 +7,7 @@ from selenium.webdriver.common.by import By
 from selenium.webdriver.common.keys import Keys
 from selenium.webdriver.support import expected_conditions as EC
 from selenium.webdriver.support.ui import WebDriverWait
+from selenium.common.exceptions import TimeoutException
 from .base_page import BasePage
 from .tool_page import ToolPage
 
@@ -61,7 +62,7 @@ class ToolDeepdivePage(BasePage):
         """확인 모달이 떠 있으면 '취소' 클릭. 모달이 없으면 무시."""
         try:
             WebDriverWait(self.driver, 5).until(EC.element_to_be_clickable(self.CANCEL_REGEN_BTN)).click()
-        except Exception:
+        except TimeoutException:
             pass
 
     def click_regenerate(self):
@@ -70,7 +71,7 @@ class ToolDeepdivePage(BasePage):
         WebDriverWait(self.driver, 60).until(EC.element_to_be_clickable(self.GENERATE_BTN)).click()
         try:
             WebDriverWait(self.driver, 10).until(EC.element_to_be_clickable(self.CONFIRM_REGEN_BTN)).click()
-        except Exception:
+        except TimeoutException:
             pass
 
     def clear_instructions(self):
@@ -110,7 +111,7 @@ class ToolDeepdivePage(BasePage):
         try:
             element = self.wait.until(EC.visibility_of_element_located(self.TOPIC_ERROR_MSG))
             return "1자 이상 500자 이하로 입력해주세요" in element.text
-        except Exception:
+        except TimeoutException:
             return False
 
     def is_instructions_error_visible(self):
@@ -118,5 +119,5 @@ class ToolDeepdivePage(BasePage):
         try:
             self.wait.until(EC.visibility_of_element_located(self.INSTRUCTIONS_ERROR_MSG))
             return True
-        except Exception:
+        except TimeoutException:
             return False

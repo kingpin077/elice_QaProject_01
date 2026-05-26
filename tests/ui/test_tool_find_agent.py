@@ -1,12 +1,22 @@
 # -*- coding: utf-8 -*-
 """
 에이전트 탐색 기능에 대한 UI 시나리오 테스트 스크립트.
-FA-001 ~
+SA-001 ~
 """
 
 import allure
 import logging
-from pages.find_agent_page import FindAgentPage, AgentBuilderPage
+from pathlib import Path
+from pages.find_agent_page import FindAgentPage
+from pages.find_agent_builder_page import AgentBuilderPage
+from pages.find_agent_my_page import MyAgentsPage
+
+PROJECT_ROOT   = Path(__file__).parent.parent.parent
+IMAGE_FILE     = PROJECT_ROOT / "test_upload_file" / "test_file.jpg"
+MOD_FILE       = PROJECT_ROOT / "test_upload_file" / "test_file_mod.jpg"
+KNOWLEDGE_FILE = PROJECT_ROOT / "test_upload_file" / "agent_test_file.txt"
+PDF_FILE       = PROJECT_ROOT / "test_upload_file" / "test_file.pdf"
+XLSX_FILE      = PROJECT_ROOT / "test_upload_file" / "학생 데이터.xlsx"
 
 logger = logging.getLogger(__name__)
 
@@ -16,10 +26,10 @@ logger = logging.getLogger(__name__)
 class TestFindAgentPageLoad:
     """에이전트 탐색 페이지 로드 검증"""
 
-    @allure.title("[FA-001] 에이전트 탐색 페이지 정상 로드 확인")
+    @allure.title("[SA-001] 에이전트 탐색 페이지 정상 로드 확인")
     def test_fa001_page_loaded(self, logged_in_driver, base_url):
         """
-        [FA-001] 사이드바에서 '에이전트 탐색' 클릭 시
+        [SA-001] 사이드바에서 '에이전트 탐색' 클릭 시
         에이전트 탐색 페이지가 정상적으로 로드되어야 한다.
         """
         find_agent_page = FindAgentPage(logged_in_driver, base_url)
@@ -47,10 +57,10 @@ class TestFindAgentPageLoad:
 class TestFindAgentBuilderNavigation:
     """에이전트 만들기 페이지 이동 및 뒤로가기 검증"""
 
-    @allure.title("[FA-002] 만들기 버튼 클릭 후 뒤로가기 시 에이전트 탐색 페이지 복귀 확인")
+    @allure.title("[SA-002] 만들기 버튼 클릭 후 뒤로가기 시 에이전트 탐색 페이지 복귀 확인")
     def test_fa002_builder_navigation_and_back(self, logged_in_driver, base_url):
         """
-        [FA-002] 에이전트 탐색 페이지에서 '만들기' 버튼 클릭 시 빌더 페이지로 이동되고,
+        [SA-002] 에이전트 탐색 페이지에서 '만들기' 버튼 클릭 시 빌더 페이지로 이동되고,
         뒤로가기 버튼 클릭 시 에이전트 탐색 페이지로 정상 복귀되어야 한다.
         """
         find_agent_page = FindAgentPage(logged_in_driver, base_url)
@@ -73,3 +83,622 @@ class TestFindAgentBuilderNavigation:
             f"[실패] 에이전트 탐색 페이지 URL이 아닙니다. 현재 URL: {current_url}"
 
         logger.info(f"빌더 이동({builder_url}) → 뒤로가기 → 탐색 페이지 복귀({current_url}) 확인")
+
+
+@allure.feature("에이전트")
+@allure.story("내 에이전트 네비게이션")
+class TestFindAgentMyAgentsNavigation:
+    """내 에이전트 페이지 이동 및 뒤로가기 검증"""
+
+    @allure.title("[SA-003] 내 에이전트 페이지에서 뒤로가기 클릭 시 에이전트 탐색 페이지 복귀 확인")
+    def test_sa003_my_agents_back(self, logged_in_driver, base_url):
+        """
+        [SA-003] 내 에이전트 페이지에서 뒤로가기 클릭 시
+        에이전트 탐색 페이지로 정상 복귀되어야 한다.
+        """
+        find_agent_page = FindAgentPage(logged_in_driver, base_url)
+        my_agents_page = MyAgentsPage(logged_in_driver, base_url)
+
+        find_agent_page.open()
+        find_agent_page.click_my_agents()
+
+        my_agents_url = logged_in_driver.current_url
+        assert "/ai-helpy-chat/agents/mine" in my_agents_url, \
+            f"[실패] 내 에이전트 페이지로 이동되지 않았습니다. 현재 URL: {my_agents_url}"
+
+        my_agents_page.click_back()
+
+        assert find_agent_page.is_page_loaded(), \
+            "[실패] 뒤로가기 후 에이전트 탐색 페이지로 복귀되지 않았습니다."
+
+        current_url = logged_in_driver.current_url
+        logger.info(f"내 에이전트 이동({my_agents_url}) → 뒤로가기 → 탐색 페이지 복귀({current_url}) 확인")
+
+    @allure.title("[SA-004] 내 에이전트 페이지에서 만들기 버튼 클릭 시 빌더 페이지 이동 확인")
+    def test_sa004_my_agents_to_builder(self, logged_in_driver, base_url):
+        """
+        [SA-004] 내 에이전트 페이지에서 만들기 버튼 클릭 시
+        에이전트 빌더 페이지로 정상 이동되어야 한다.
+        """
+        find_agent_page = FindAgentPage(logged_in_driver, base_url)
+        my_agents_page = MyAgentsPage(logged_in_driver, base_url)
+
+        find_agent_page.open()
+        find_agent_page.click_my_agents()
+
+        my_agents_url = logged_in_driver.current_url
+        assert "/ai-helpy-chat/agents/mine" in my_agents_url, \
+            f"[실패] 내 에이전트 페이지로 이동되지 않았습니다. 현재 URL: {my_agents_url}"
+
+        my_agents_page.click_make_agent()
+
+        current_url = logged_in_driver.current_url
+        assert "/ai-helpy-chat/agents/" in current_url and "/builder" in current_url, \
+            f"[실패] 내 에이전트 페이지의 만들기 버튼으로 빌더 페이지 이동에 실패했습니다. 현재 URL: {current_url}"
+
+        logger.info(f"내 에이전트({my_agents_url}) → 만들기 → 빌더({current_url}) 확인")
+
+
+@allure.feature("에이전트")
+@allure.story("에이전트 제작")
+class TestAgentBuilderValidation:
+    """에이전트 만들기 버튼 유효성 검증"""
+
+    @allure.title("[SA-005] 에이전트 만들기 버튼 필수 항목(이름·규칙) 입력 검증")
+    def test_sa005_create_button_requires_name_and_rules(self, logged_in_driver, base_url):
+        """
+        [SA-005] 이름과 규칙 중 하나라도 비어 있으면 만들기 버튼이 비활성화되고,
+        둘 다 입력 시에만 만들기 버튼이 활성화되어야 한다.
+        """
+        find_agent_page = FindAgentPage(logged_in_driver, base_url)
+        builder_page = AgentBuilderPage(logged_in_driver, base_url)
+
+        find_agent_page.open()
+        find_agent_page.click_make_agent()
+        builder_page.click_form_tab()
+
+        # 1. 이름·규칙 모두 비어있을 때 만들기 버튼 비활성화
+        assert not builder_page.is_create_button_enabled(), \
+            "[실패] 이름·규칙 미입력 상태에서 만들기 버튼이 활성화되어 있습니다."
+        logger.info("[1/4] 이름·규칙 미입력 → 만들기 버튼 비활성화 확인")
+
+        # 2. 이름만 입력 시 만들기 버튼 비활성화
+        builder_page.enter_name("테스트")
+        assert not builder_page.is_create_button_enabled(), \
+            "[실패] 이름만 입력(규칙 미입력) 상태에서 만들기 버튼이 활성화되어 있습니다."
+        logger.info("[2/4] 이름만 입력(규칙 미입력) → 만들기 버튼 비활성화 확인")
+
+        # 3. 이름 지우고 규칙만 입력 시 만들기 버튼 비활성화
+        builder_page.clear_name()
+        builder_page.enter_system_prompt("테스트")
+        assert not builder_page.is_create_button_enabled(), \
+            "[실패] 규칙만 입력(이름 미입력) 상태에서 만들기 버튼이 활성화되어 있습니다."
+        logger.info("[3/4] 규칙만 입력(이름 미입력) → 만들기 버튼 비활성화 확인")
+
+        # 4. 이름·규칙 둘 다 입력 시 만들기 버튼 활성화 (React validation 처리 대기)
+        builder_page.clear_system_prompt()
+        builder_page.enter_name("테스트")
+        builder_page.enter_system_prompt("테스트")
+        assert builder_page.wait_for_create_button_enabled(), \
+            "[실패] 이름·규칙 모두 입력 후에도 만들기 버튼이 비활성화 상태입니다."
+        logger.info("[4/4] 이름·규칙 모두 입력 → 만들기 버튼 활성화 확인")
+
+
+@allure.feature("에이전트")
+@allure.story("에이전트 제작")
+class TestAgentCreation:
+    """에이전트 생성 및 목록 검증"""
+
+    _AGENT_NAME  = "SA-006_테스트에이전트"
+    _AGENT_RULES = "SA-006_테스트규칙"
+
+    @allure.title("[SA-006] 에이전트 생성 후 내 에이전트 목록 확인 및 설정 검증")
+    def test_sa006_create_and_verify_agent(self, logged_in_driver, base_url):
+        """
+        [SA-006] 이름·규칙 입력 후 만들기 → 나만 보기 저장 → 내 에이전트 목록에서 확인 →
+        수정하기 클릭 후 입력했던 이름·규칙과 일치하는지 검증한다.
+        """
+        find_agent_page = FindAgentPage(logged_in_driver, base_url)
+        builder_page    = AgentBuilderPage(logged_in_driver, base_url)
+        my_agents_page  = MyAgentsPage(logged_in_driver, base_url)
+
+        # 빌더 진입 및 폼 작성
+        find_agent_page.open()
+        find_agent_page.click_make_agent()
+        builder_page.click_form_tab()
+        builder_page.enter_name(self._AGENT_NAME)
+        builder_page.enter_system_prompt(self._AGENT_RULES)
+        builder_page.wait_for_create_button_enabled()
+        logger.info("[1/6] 빌더 진입 및 이름·규칙 입력 완료")
+
+        # 만들기 클릭 → 공개 설정 다이얼로그 → 나만 보기 저장
+        builder_page.click_create()
+        builder_page.select_private_and_save()
+        logger.info("[2/6] 만들기 버튼 클릭 → 나만 보기 저장 완료")
+
+        # 뒤로가기 → 에이전트 탐색 페이지 복귀 → 내 에이전트 이동
+        builder_page.click_back()
+        find_agent_page.click_my_agents()
+        logger.info("[3/6] 뒤로가기 → 에이전트 탐색 → 내 에이전트 이동 완료")
+
+        # 목록 스크롤 후 생성된 에이전트 확인
+        my_agents_page.scroll_to_bottom()
+        assert my_agents_page.is_agent_visible(self._AGENT_NAME), \
+            f"[실패] '{self._AGENT_NAME}' 에이전트가 목록에 없습니다."
+        logger.info(f"[4/6] 스크롤 후 '{self._AGENT_NAME}' 에이전트 목록 확인")
+
+        # 수정(펜) 버튼 → 빌더 설정 검증
+        my_agents_page.click_edit(self._AGENT_NAME)
+        actual_name  = builder_page.get_name_value()
+        actual_rules = builder_page.get_system_prompt_value()
+        assert actual_name == self._AGENT_NAME, \
+            f"[실패] 에이전트 이름 불일치. 입력: '{self._AGENT_NAME}', 실제: '{actual_name}'"
+        assert actual_rules == self._AGENT_RULES, \
+            f"[실패] 규칙 불일치. 입력: '{self._AGENT_RULES}', 실제: '{actual_rules}'"
+        logger.info("[5/6] 수정하기 진입 후 이름·규칙 설정 일치 검증 완료")
+
+        # 내 에이전트로 이동 후 에이전트 삭제
+        find_agent_page.open()
+        find_agent_page.click_my_agents()
+        my_agents_page.delete_agent(self._AGENT_NAME)
+        assert not my_agents_page.is_agent_visible(self._AGENT_NAME), \
+            f"[실패] '{self._AGENT_NAME}' 에이전트가 삭제 후에도 목록에 남아있습니다."
+        logger.info("[6/6] 에이전트 삭제 후 목록에서 사라짐 확인")
+
+
+@allure.feature("에이전트")
+@allure.story("에이전트 제작")
+class TestAgentOrgCreation:
+    """기관 내 공유 에이전트 생성 및 탐색 목록 노출 / 삭제 검증"""
+
+    _AGENT_NAME  = "SA-007_기관공유에이전트"
+    _AGENT_RULES = "SA-007_기관공유규칙"
+
+    @allure.title("[SA-007] 기관 내 공유 에이전트 생성 후 에이전트 탐색 목록 노출 확인")
+    def test_sa007_create_org_agent_and_verify_in_list(self, logged_in_driver, base_url):
+        """
+        [SA-007] 기관 내 공유로 에이전트 생성 후
+        에이전트 탐색 페이지 목록에 노출되는지 검증한다.
+        """
+        find_agent_page = FindAgentPage(logged_in_driver, base_url)
+        builder_page    = AgentBuilderPage(logged_in_driver, base_url)
+
+        # 빌더 진입 및 폼 작성
+        find_agent_page.open()
+        find_agent_page.click_make_agent()
+        builder_page.click_form_tab()
+        builder_page.enter_name(self._AGENT_NAME)
+        builder_page.enter_system_prompt(self._AGENT_RULES)
+        builder_page.wait_for_create_button_enabled()
+        logger.info("[1/5] 빌더 진입 및 이름·규칙 입력 완료")
+
+        # 만들기 → 기관 내 공유 선택 후 저장
+        builder_page.click_create()
+        builder_page.select_organization_and_save()
+        logger.info("[2/5] 만들기 클릭 → 기관 내 공유 저장 완료")
+
+        # 뒤로가기 → 사이드바 재클릭으로 탐색 목록 새로고침 → 에이전트 확인 (서버 반영 대기)
+        builder_page.click_back()
+        find_agent_page.open()  # 사이드바 버튼 재클릭으로 목록 갱신
+        assert find_agent_page.wait_until_agent_visible(self._AGENT_NAME), \
+            f"[실패] '{self._AGENT_NAME}' 에이전트가 탐색 목록에 없습니다."
+        logger.info(f"[3/5] '{self._AGENT_NAME}' 에이전트 탐색 목록 확인")
+
+        # 에이전트 탐색 페이지에서 줄임 메뉴(···)로 삭제
+        find_agent_page.delete_agent(self._AGENT_NAME)
+        logger.info("[4/5] 에이전트 탐색 페이지에서 삭제 완료")
+
+        # 삭제 후 에이전트 탐색 목록에서 사라짐 확인
+        find_agent_page.open()
+        find_agent_page.scroll_to_bottom()
+        assert not find_agent_page.is_agent_visible(self._AGENT_NAME), \
+            f"[실패] '{self._AGENT_NAME}' 에이전트가 삭제 후에도 탐색 목록에 남아있습니다."
+        logger.info(f"[5/5] 에이전트 삭제 후 탐색 목록에서 사라짐 확인")
+
+
+@allure.feature("에이전트")
+@allure.story("에이전트 제작")
+class TestAgentDetailFields:
+    """한줄 소개·카테고리 저장 검증"""
+
+    _AGENT_NAME   = "SA-008_상세필드에이전트"
+    _AGENT_RULES  = "SA-008_테스트규칙"
+    _DESCRIPTION  = "SA-008_한줄소개테스트"
+    _PURPOSE      = "education"
+    _PURPOSE_TEXT = "교육 지원"
+
+    @allure.title("[SA-008] 한줄 소개·카테고리 입력 후 수정 화면에서 저장 검증")
+    def test_sa008_description_and_purpose_saved(self, logged_in_driver, base_url):
+        """
+        [SA-008] 한줄 소개와 카테고리를 입력 후 에이전트 생성 시
+        내 에이전트 카드에 한줄 소개가 표시되고, 수정 화면에서 입력값이 유지되어야 한다.
+        """
+        find_agent_page = FindAgentPage(logged_in_driver, base_url)
+        builder_page    = AgentBuilderPage(logged_in_driver, base_url)
+        my_agents_page  = MyAgentsPage(logged_in_driver, base_url)
+
+        # 빌더 진입 및 필드 입력
+        find_agent_page.open()
+        find_agent_page.click_make_agent()
+        builder_page.click_form_tab()
+        builder_page.enter_name(self._AGENT_NAME)
+        builder_page.enter_system_prompt(self._AGENT_RULES)
+        builder_page.enter_description(self._DESCRIPTION)
+        builder_page.select_purpose(self._PURPOSE)
+        builder_page.wait_for_create_button_enabled()
+        logger.info("[1/5] 빌더 진입 및 이름·규칙·한줄소개·카테고리 입력 완료")
+
+        # 만들기 → 나만 보기 저장
+        builder_page.click_create()
+        builder_page.select_private_and_save()
+        logger.info("[2/5] 만들기 클릭 → 나만 보기 저장 완료")
+
+        # 내 에이전트 이동 → 카드에 한줄 소개 표시 확인
+        builder_page.click_back()
+        find_agent_page.click_my_agents()
+        my_agents_page.scroll_to_bottom()
+        card = my_agents_page.find_agent_card(self._AGENT_NAME)
+        assert card is not None, \
+            f"[실패] '{self._AGENT_NAME}' 에이전트가 목록에 없습니다."
+        assert self._DESCRIPTION in card.text, \
+            f"[실패] 카드에 한줄 소개 '{self._DESCRIPTION}'가 표시되지 않습니다. 카드 텍스트: '{card.text}'"
+        logger.info(f"[3/5] 내 에이전트 카드에 한줄 소개 '{self._DESCRIPTION}' 표시 확인")
+
+        # 수정(펜) → 한줄소개·카테고리 저장 검증
+        my_agents_page.click_edit(self._AGENT_NAME)
+        actual_desc    = builder_page.get_description_value()
+        actual_purpose = builder_page.get_selected_purpose_text()
+        assert actual_desc == self._DESCRIPTION, \
+            f"[실패] 한줄 소개 불일치. 입력: '{self._DESCRIPTION}', 실제: '{actual_desc}'"
+        assert self._PURPOSE_TEXT in actual_purpose, \
+            f"[실패] 카테고리 불일치. 기대: '{self._PURPOSE_TEXT}', 실제: '{actual_purpose}'"
+        logger.info(f"[4/5] 수정 화면에서 한줄 소개·카테고리 저장 검증 완료")
+
+        # 내 에이전트로 이동 후 삭제
+        find_agent_page.open()
+        find_agent_page.click_my_agents()
+        my_agents_page.delete_agent(self._AGENT_NAME)
+        assert not my_agents_page.is_agent_visible(self._AGENT_NAME), \
+            f"[실패] '{self._AGENT_NAME}' 에이전트가 삭제 후에도 목록에 남아있습니다."
+        logger.info("[5/5] 에이전트 삭제 후 목록에서 사라짐 확인")
+
+
+@allure.feature("에이전트")
+@allure.story("에이전트 제작")
+class TestAgentConversationStarters:
+    """시작 대화 미리보기 패널 표시 검증"""
+
+    _AGENT_NAME  = "SA-009_시작대화에이전트"
+    _AGENT_RULES = "SA-009_테스트규칙"
+    _STARTERS    = ["첫번째질문", "두번째질문", "세번째질문", "네번째질문"]
+
+    @allure.title("[SA-009] 시작 대화 4개 입력 후 미리보기 패널 표시 검증")
+    def test_sa009_conversation_starters_preview(self, logged_in_driver, base_url):
+        """
+        [SA-009] 시작 대화를 4개 입력 시 빌더 오른쪽 미리보기 패널에
+        입력한 텍스트와 일치하는 버튼 4개가 표시되어야 한다.
+        """
+        find_agent_page = FindAgentPage(logged_in_driver, base_url)
+        builder_page    = AgentBuilderPage(logged_in_driver, base_url)
+        my_agents_page  = MyAgentsPage(logged_in_driver, base_url)
+
+        # 빌더 진입 및 기본 필드 입력
+        find_agent_page.open()
+        find_agent_page.click_make_agent()
+        builder_page.click_form_tab()
+        builder_page.enter_name(self._AGENT_NAME)
+        builder_page.enter_system_prompt(self._AGENT_RULES)
+        logger.info("[1/5] 빌더 진입 및 이름·규칙 입력 완료")
+
+        # 시작 대화 4개 입력 → 미리보기 패널 확인
+        for i, starter in enumerate(self._STARTERS):
+            builder_page.enter_starter(i, starter)
+        preview_texts = builder_page.get_preview_starter_texts()
+        assert len(preview_texts) == len(self._STARTERS), \
+            f"[실패] 미리보기 시작 대화 버튼 수 불일치. 기대: {len(self._STARTERS)}, 실제: {len(preview_texts)}"
+        for starter in self._STARTERS:
+            assert starter in preview_texts, \
+                f"[실패] 미리보기에 '{starter}' 버튼이 표시되지 않습니다. 실제 목록: {preview_texts}"
+        logger.info(f"[2/5] 미리보기 패널에 시작 대화 {len(preview_texts)}개 표시 확인: {preview_texts}")
+
+        # 만들기 → 나만 보기 저장
+        builder_page.wait_for_create_button_enabled()
+        builder_page.click_create()
+        builder_page.select_private_and_save()
+        logger.info("[3/5] 만들기 클릭 → 나만 보기 저장 완료")
+
+        # 내 에이전트 이동 → 에이전트 목록 확인
+        builder_page.click_back()
+        find_agent_page.click_my_agents()
+        my_agents_page.scroll_to_bottom()
+        assert my_agents_page.is_agent_visible(self._AGENT_NAME), \
+            f"[실패] '{self._AGENT_NAME}' 에이전트가 내 에이전트 목록에 없습니다."
+        logger.info(f"[4/5] 내 에이전트 목록에서 '{self._AGENT_NAME}' 확인")
+
+        # 삭제 및 목록에서 사라짐 확인
+        my_agents_page.delete_agent(self._AGENT_NAME)
+        assert not my_agents_page.is_agent_visible(self._AGENT_NAME), \
+            f"[실패] '{self._AGENT_NAME}' 에이전트가 삭제 후에도 목록에 남아있습니다."
+        logger.info("[5/5] 에이전트 삭제 후 목록에서 사라짐 확인")
+
+
+@allure.feature("에이전트")
+@allure.story("에이전트 제작")
+class TestAgentFeatureCheckboxes:
+    """기능 체크박스 선택 저장 검증"""
+
+    _AGENT_NAME  = "SA-010_기능체크에이전트"
+    _AGENT_RULES = "SA-010_테스트규칙"
+    _CHECKED     = ["web_search", "image_generation"]
+    _UNCHECKED   = ["web_browsing", "code_execution"]
+
+    @allure.title("[SA-010] 기능 체크박스 선택 후 수정 화면에서 저장 검증")
+    def test_sa010_feature_checkboxes_saved(self, logged_in_driver, base_url):
+        """
+        [SA-010] 웹 검색·이미지 생성 체크박스 선택 후 에이전트 생성 시
+        수정 화면에서 선택한 항목은 체크, 선택하지 않은 항목은 미체크 상태여야 한다.
+        """
+        find_agent_page = FindAgentPage(logged_in_driver, base_url)
+        builder_page    = AgentBuilderPage(logged_in_driver, base_url)
+        my_agents_page  = MyAgentsPage(logged_in_driver, base_url)
+
+        # 빌더 진입 및 기본 필드 입력
+        find_agent_page.open()
+        find_agent_page.click_make_agent()
+        builder_page.click_form_tab()
+        builder_page.enter_name(self._AGENT_NAME)
+        builder_page.enter_system_prompt(self._AGENT_RULES)
+        logger.info("[1/5] 빌더 진입 및 이름·규칙 입력 완료")
+
+        # 웹 검색·이미지 생성 체크박스 선택
+        for value in self._CHECKED:
+            builder_page.click_checkbox(value)
+        logger.info(f"[2/5] 체크박스 선택 완료: {self._CHECKED}")
+
+        # 만들기 → 나만 보기 저장
+        builder_page.wait_for_create_button_enabled()
+        builder_page.click_create()
+        builder_page.select_private_and_save()
+        logger.info("[3/5] 만들기 클릭 → 나만 보기 저장 완료")
+
+        # 내 에이전트 이동 → 수정(펜) → 체크박스 상태 검증
+        builder_page.click_back()
+        find_agent_page.click_my_agents()
+        my_agents_page.scroll_to_bottom()
+        my_agents_page.click_edit(self._AGENT_NAME)
+
+        for value in self._CHECKED:
+            assert builder_page.is_checkbox_checked(value), \
+                f"[실패] '{value}' 체크박스가 체크 상태가 아닙니다."
+        for value in self._UNCHECKED:
+            assert not builder_page.is_checkbox_checked(value), \
+                f"[실패] '{value}' 체크박스가 미체크 상태가 아닙니다."
+        logger.info(f"[4/5] 수정 화면에서 체크박스 상태 검증 완료 — 체크: {self._CHECKED}, 미체크: {self._UNCHECKED}")
+
+        # 내 에이전트로 이동 후 삭제
+        find_agent_page.open()
+        find_agent_page.click_my_agents()
+        my_agents_page.delete_agent(self._AGENT_NAME)
+        assert not my_agents_page.is_agent_visible(self._AGENT_NAME), \
+            f"[실패] '{self._AGENT_NAME}' 에이전트가 삭제 후에도 목록에 남아있습니다."
+        logger.info("[5/5] 에이전트 삭제 후 목록에서 사라짐 확인")
+
+
+@allure.feature("에이전트")
+@allure.story("에이전트 제작")
+class TestAgentPhotoUpload:
+    """프로필 사진 업로드 검증"""
+
+    _AGENT_NAME  = "SA-011_사진업로드에이전트"
+    _AGENT_RULES = "SA-011_테스트규칙"
+
+    @allure.title("[SA-011] 프로필 사진 업로드 후 아바타 반영 확인")
+    def test_sa011_photo_upload(self, logged_in_driver, base_url):
+        """
+        [SA-011] 에이전트 빌더에서 프로필 사진 업로드 시
+        아바타 영역에 업로드한 이미지가 반영되어야 한다.
+        """
+        find_agent_page = FindAgentPage(logged_in_driver, base_url)
+        builder_page    = AgentBuilderPage(logged_in_driver, base_url)
+        my_agents_page  = MyAgentsPage(logged_in_driver, base_url)
+
+        # 빌더 진입 및 기본 필드 입력
+        find_agent_page.open()
+        find_agent_page.click_make_agent()
+        builder_page.click_form_tab()
+        builder_page.enter_name(self._AGENT_NAME)
+        builder_page.enter_system_prompt(self._AGENT_RULES)
+        logger.info("[1/5] 빌더 진입 및 이름·규칙 입력 완료")
+
+        # 사진 업로드
+        builder_page.upload_photo(IMAGE_FILE)
+        logger.info("[2/5] 사진 업로드 완료")
+
+        # 만들기 → 나만 보기 저장
+        builder_page.wait_for_create_button_enabled()
+        builder_page.click_create()
+        builder_page.select_private_and_save()
+        logger.info("[3/5] 만들기 클릭 → 나만 보기 저장 완료")
+
+        # 내 에이전트 이동 → 수정 탭 진입 → 아바타 이미지 반영 확인
+        builder_page.click_back()
+        find_agent_page.click_my_agents()
+        my_agents_page.scroll_to_bottom()
+        my_agents_page.click_edit(self._AGENT_NAME)
+        assert builder_page.is_photo_uploaded(), \
+            "[실패] 수정 탭에서 아바타에 업로드한 이미지가 표시되지 않습니다."
+        logger.info("[4/5] 수정 탭에서 아바타 이미지 저장 확인")
+
+        # 내 에이전트로 이동 후 삭제
+        find_agent_page.open()
+        find_agent_page.click_my_agents()
+        my_agents_page.delete_agent(self._AGENT_NAME)
+        assert not my_agents_page.is_agent_visible(self._AGENT_NAME), \
+            f"[실패] '{self._AGENT_NAME}' 에이전트가 삭제 후에도 목록에 남아있습니다."
+        logger.info("[5/5] 에이전트 삭제 후 목록에서 사라짐 확인")
+
+
+@allure.feature("에이전트")
+@allure.story("에이전트 제작")
+class TestAgentKnowledgeUpload:
+    """지식 파일 업로드 검증"""
+
+    _AGENT_NAME  = "SA-012_지식파일에이전트"
+    _AGENT_RULES = "SA-012_테스트규칙"
+
+    @allure.title("[SA-012] 지식 파일 업로드 후 수정 화면에서 반영 확인")
+    def test_sa012_knowledge_file_upload(self, logged_in_driver, base_url):
+        """
+        [SA-012] 에이전트 빌더에서 지식 파일 업로드 시
+        수정 화면에서 성공 아이콘과 파일명이 표시되어야 한다.
+        """
+        find_agent_page = FindAgentPage(logged_in_driver, base_url)
+        builder_page    = AgentBuilderPage(logged_in_driver, base_url)
+        my_agents_page  = MyAgentsPage(logged_in_driver, base_url)
+
+        # 빌더 진입 및 기본 필드 입력
+        find_agent_page.open()
+        find_agent_page.click_make_agent()
+        builder_page.click_form_tab()
+        builder_page.enter_name(self._AGENT_NAME)
+        builder_page.enter_system_prompt(self._AGENT_RULES)
+        logger.info("[1/5] 빌더 진입 및 이름·규칙 입력 완료")
+
+        # 지식 파일 업로드
+        builder_page.upload_knowledge_file(KNOWLEDGE_FILE)
+        logger.info("[2/5] 지식 파일 업로드 완료")
+
+        # 만들기 → 나만 보기 저장
+        builder_page.wait_for_create_button_enabled()
+        builder_page.click_create()
+        builder_page.select_private_and_save()
+        logger.info("[3/5] 만들기 클릭 → 나만 보기 저장 완료")
+
+        # 내 에이전트 이동 → 수정 탭 진입 → 지식 파일 반영 확인
+        builder_page.click_back()
+        find_agent_page.click_my_agents()
+        my_agents_page.scroll_to_bottom()
+        my_agents_page.click_edit(self._AGENT_NAME)
+        assert builder_page.is_knowledge_file_uploaded(KNOWLEDGE_FILE.name), \
+            f"[실패] 수정 탭에서 지식 파일 '{KNOWLEDGE_FILE.name}'이 표시되지 않습니다."
+        logger.info(f"[4/5] 수정 탭에서 지식 파일 '{KNOWLEDGE_FILE.name}' 및 성공 아이콘 확인")
+
+        # 내 에이전트로 이동 후 삭제
+        find_agent_page.open()
+        find_agent_page.click_my_agents()
+        my_agents_page.delete_agent(self._AGENT_NAME)
+        assert not my_agents_page.is_agent_visible(self._AGENT_NAME), \
+            f"[실패] '{self._AGENT_NAME}' 에이전트가 삭제 후에도 목록에 남아있습니다."
+        logger.info("[5/5] 에이전트 삭제 후 목록에서 사라짐 확인")
+
+
+@allure.feature("에이전트")
+@allure.story("에이전트 수정")
+class TestAgentEdit:
+    """에이전트 전체 필드 수정 및 반영 검증"""
+
+    _INIT_NAME        = "SA-013_수정테스트에이전트"
+    _MOD_NAME         = "SA-013_수정테스트에이전트(수정됨)"
+    _INIT_DESC        = "SA-013_수정테스트"
+    _MOD_DESC         = "SA-013_수정테스트(수정됨)"
+    _INIT_PURPOSE     = "other"
+    _MOD_PURPOSE      = "programming"
+    _MOD_PURPOSE_TEXT = "프로그래밍"
+    _INIT_RULES       = "SA-013_수정테스트규칙"
+    _MOD_RULES        = "SA-013_수정테스트규칙(수정됨)"
+    _INIT_STARTER     = "시작 대화 창"
+    _MOD_STARTER      = "시작 대화 창(수정됨)"
+    _INIT_CHECKED     = ["web_search", "image_generation"]
+    _MOD_CHECKED      = ["web_browsing", "code_execution"]
+    _INIT_PHOTO       = IMAGE_FILE
+    _MOD_PHOTO        = MOD_FILE
+    _INIT_KNOWLEDGE   = PDF_FILE
+    _MOD_KNOWLEDGE    = XLSX_FILE
+
+    @allure.title("[SA-013] 에이전트 전체 필드 수정 후 반영 검증")
+    def test_sa013_edit_agent(self, logged_in_driver, base_url):
+        """
+        [SA-013] 에이전트 전체 필드(이름·소개·카테고리·규칙·시작대화·지식·기능·사진) 수정 후
+        업데이트 시 수정 화면에서 모든 변경 사항이 반영되어야 한다.
+        """
+        find_agent_page = FindAgentPage(logged_in_driver, base_url)
+        builder_page    = AgentBuilderPage(logged_in_driver, base_url)
+        my_agents_page  = MyAgentsPage(logged_in_driver, base_url)
+
+        # 초기 에이전트 생성
+        find_agent_page.open()
+        find_agent_page.click_make_agent()
+        builder_page.click_form_tab()
+        builder_page.enter_name(self._INIT_NAME)
+        builder_page.enter_system_prompt(self._INIT_RULES)
+        builder_page.enter_description(self._INIT_DESC)
+        builder_page.select_purpose(self._INIT_PURPOSE)
+        builder_page.enter_starter(0, self._INIT_STARTER)
+        builder_page.upload_knowledge_file(self._INIT_KNOWLEDGE)
+        for value in self._INIT_CHECKED:
+            builder_page.click_checkbox(value)
+        builder_page.upload_photo(self._INIT_PHOTO)
+        builder_page.wait_for_create_button_enabled()
+        builder_page.click_create()
+        builder_page.select_private_and_save()
+        logger.info("[1/5] 초기 에이전트 생성 완료")
+
+        # 내 에이전트 → 수정 버튼 클릭 → 전체 필드 수정
+        builder_page.click_back()
+        find_agent_page.click_my_agents()
+        my_agents_page.scroll_to_bottom()
+        my_agents_page.click_edit(self._INIT_NAME)
+        builder_page.enter_name(self._MOD_NAME)
+        builder_page.enter_description(self._MOD_DESC)
+        builder_page.select_purpose(self._MOD_PURPOSE)
+        builder_page.enter_system_prompt(self._MOD_RULES)
+        builder_page.enter_starter(0, self._MOD_STARTER)
+        builder_page.delete_knowledge_file(self._INIT_KNOWLEDGE.name)
+        builder_page.upload_knowledge_file(self._MOD_KNOWLEDGE)
+        for value in self._INIT_CHECKED:
+            builder_page.click_checkbox(value)  # 체크 해제
+        for value in self._MOD_CHECKED:
+            builder_page.click_checkbox(value)  # 체크
+        builder_page.upload_photo(self._MOD_PHOTO)
+        logger.info("[2/5] 전체 필드 수정 완료")
+
+        # 업데이트 버튼 클릭 → 저장
+        builder_page.click_update()
+        builder_page.select_private_and_save()
+        logger.info("[3/5] 업데이트 클릭 → 저장 완료")
+
+        # 내 에이전트 → 수정 탭 재진입 → 변경 사항 검증
+        builder_page.click_back()
+        find_agent_page.open()
+        find_agent_page.click_my_agents()
+        my_agents_page.click_edit(self._MOD_NAME)
+
+        assert builder_page.get_name_value() == self._MOD_NAME, \
+            f"[실패] 이름 불일치. 기대: '{self._MOD_NAME}', 실제: '{builder_page.get_name_value()}'"
+        assert builder_page.get_description_value() == self._MOD_DESC, \
+            f"[실패] 한줄 소개 불일치. 기대: '{self._MOD_DESC}', 실제: '{builder_page.get_description_value()}'"
+        assert self._MOD_PURPOSE_TEXT in builder_page.get_selected_purpose_text(), \
+            f"[실패] 카테고리 불일치. 기대: '{self._MOD_PURPOSE_TEXT}', 실제: '{builder_page.get_selected_purpose_text()}'"
+        assert builder_page.get_system_prompt_value() == self._MOD_RULES, \
+            f"[실패] 규칙 불일치. 기대: '{self._MOD_RULES}', 실제: '{builder_page.get_system_prompt_value()}'"
+        assert builder_page.get_starter_value(0) == self._MOD_STARTER, \
+            f"[실패] 시작 대화 불일치. 기대: '{self._MOD_STARTER}', 실제: '{builder_page.get_starter_value(0)}'"
+        assert builder_page.is_knowledge_file_uploaded(self._MOD_KNOWLEDGE.name), \
+            f"[실패] 수정 탭에서 지식 파일 '{self._MOD_KNOWLEDGE.name}'이 표시되지 않습니다."
+        for value in self._MOD_CHECKED:
+            assert builder_page.is_checkbox_checked(value), \
+                f"[실패] '{value}' 체크박스가 체크 상태가 아닙니다."
+        for value in self._INIT_CHECKED:
+            assert not builder_page.is_checkbox_checked(value), \
+                f"[실패] '{value}' 체크박스가 미체크 상태가 아닙니다."
+        assert builder_page.is_photo_uploaded(), \
+            "[실패] 수정 탭에서 프로필 사진이 표시되지 않습니다."
+        logger.info("[4/5] 수정 사항 반영 검증 완료")
+
+        # 에이전트 삭제
+        find_agent_page.open()
+        find_agent_page.click_my_agents()
+        my_agents_page.delete_agent(self._MOD_NAME)
+        assert not my_agents_page.is_agent_visible(self._MOD_NAME), \
+            f"[실패] '{self._MOD_NAME}' 에이전트가 삭제 후에도 목록에 남아있습니다."
+        logger.info("[5/5] 에이전트 삭제 후 목록에서 사라짐 확인")
