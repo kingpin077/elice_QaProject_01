@@ -1,12 +1,10 @@
 import logging
+import os
 
 from selenium.webdriver.common.by import By
 from selenium.webdriver.support import expected_conditions as EC
 from .base_page import BasePage
 from .tool_page import ToolPage
-
-# time 모듈 제거: time.sleep() 사용 금지 방침에 따라 모든 대기는 WebDriverWait으로 대체
-# selenium.common.exceptions.TimeoutException 제거: 미사용
 
 logger = logging.getLogger(__name__)
 
@@ -32,11 +30,13 @@ class ToolBehaviorPage(BasePage):
 
     #[TB-003]------------------------------------------------------------------------------------------------
     ADD_STUDENT_BUTTON = (By.CSS_SELECTOR, "button.MuiButton-outlinedSecondary[type='button']")
-    # STUDENT_ROW 제거: 학생 수 확인을 get_student_count_text()로 대체하여 미사용
 
     #[TB-004]-------------------------------------------------------------------------------------------------
     EXCEL_UPLOAD_BUTTON = (By.CSS_SELECTOR, "button.MuiButton-outlinedSecondary:nth-of-type(2)")
     EXCEL_FILE_INPUT = (By.CSS_SELECTOR, "input[type='file']")
+
+    #[TB-005]-------------------------------------------------------------------------------------------------
+    GENERATE_RESULT_BUTTON = (By.CSS_SELECTOR, "button.MuiButton-containedSecondary:not(.Mui-disabled)")
     
     def __init__(self, driver, base_url):
         super().__init__(driver)
@@ -104,7 +104,6 @@ class ToolBehaviorPage(BasePage):
             try:
                 self.driver.execute_script("arguments[0].scrollIntoView({block: 'center'});", btn)
                 btn.click()
-                # 아코디언 애니메이션 완료 후 다음 칩이 DOM에 나타날 때까지 대기
                 self.wait.until(EC.presence_of_element_located(self.KEYWORD_CHIP_BUTTONS))
             except Exception as e:
                 logger.warning(f" -> {idx}번째 탭 클릭 중 예외 발생 (패스): {e}")
@@ -120,7 +119,6 @@ class ToolBehaviorPage(BasePage):
                     self.driver.execute_script("arguments[0].scrollIntoView({block: 'center'});", chip)
                     chip.click()
                     selected_count += 1
-                    # 칩 클릭 후 저장 버튼 활성화될 때까지 대기
                     self.wait.until(EC.presence_of_element_located(self.MODAL_SAVE_BUTTON))
                     match_found = True
                     break
@@ -139,9 +137,14 @@ class ToolBehaviorPage(BasePage):
 
     def verify_ai_generation_result(self, timeout=60):
         """AI 생성 결과가 스피너에서 완성 문장으로 바뀔 때까지 대기하고 검증합니다."""
-        # 언어 무관하게 스피너(MuiCircularProgress) 유무로 생성 완료 여부를 판단
-        self.wait.until(EC.invisibility_of_element_located(self.AI_RESULT_SPINNER))
-        
+        from selenium.webdriver.support.ui import WebDriverWait
+        long_wait = WebDriverWait(self.driver, timeout)
+
+        # 스피너가 나타날 때까지 대기
+        long_wait.until(EC.presence_of_element_located(self.AI_RESULT_SPINNER))
+        # 스피너가 사라질 때까지 대기
+        long_wait.until(EC.invisibility_of_element_located(self.AI_RESULT_SPINNER))
+
         cells = self.driver.find_elements(*self.AI_RESULT_CELL)
         for cell in cells:
             result_text = cell.text.strip()
@@ -149,7 +152,7 @@ class ToolBehaviorPage(BasePage):
                 continue
             logger.info(f"[검증 성공] AI 생성 결과:\n{result_text}")
             return result_text
-            
+    
         raise Exception("AI 생성 결과를 찾을 수 없습니다.")
 
     #[TB-003]------------------------------------------------------------------------------------
@@ -193,15 +196,33 @@ class ToolBehaviorPage(BasePage):
         self.wait.until(EC.invisibility_of_element(modal_save))
 
     def verify_students_uploaded(self, expected_names, before_text):
-        """업로드된 학생 이름들이 목록에 표시되는지 검증합니다."""
-        self.wait.until(lambda driver: self.get_student_count_text() != before_text)
+        from selenium.webdriver.support.ui import WebDriverWait
+        long_wait = WebDriverWait(self.driver, 30)
+        long_wait.until(lambda driver: self.get_student_count_text() != before_text)
 
         for name in expected_names:
             first_char = name[0]
-            self.wait.until(EC.presence_of_element_located(
+            long_wait.until(EC.presence_of_element_located(
                 (By.CSS_SELECTOR, "tr.MuiTableRow-root td:nth-child(2)")
             ))
             student_cells = self.driver.find_elements(By.CSS_SELECTOR, "tr.MuiTableRow-root td:nth-child(2)")
             found = any(first_char in cell.text for cell in student_cells)
             assert found, f"[실패] '{name}' 학생이 목록에 없습니다."
             logger.info(f"[검증 성공] '{name}' 학생이 목록에 존재합니다.")
+
+    #[TB-005]-------------------------------------------------------------------------------------------------
+    def click_generate_result(self):
+        """생성 결과 받기 버튼을 클릭합니다."""
+        btn = self.wait.until(EC.element_to_be_clickable(self.GENERATE_RESULT_BUTTON))
+        self.driver.execute_script("arguments[0].click();", btn)
+        logger.info("[액션] 생성 결과 받기 버튼을 클릭했습니다.")
+
+    def verify_result_file_downloaded(self, download_dir):
+        """다운로드 폴더에 xlsx 파일이 생성될 때까지 대기하고 검증합니다."""
+        self.wait.until(lambda driver: any(
+            f.endswith(".xlsx") for f in os.listdir(download_dir)
+        ))
+        files = [f for f in os.listdir(download_dir) if f.endswith(".xlsx")]
+        assert len(files) > 0, "[실패] 다운로드된 xlsx 파일이 없습니다."
+        logger.info(f"[검증 성공] 다운로드된 파일 확인: {files[0]}")
+        return files[0]
