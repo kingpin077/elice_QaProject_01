@@ -112,31 +112,25 @@ class TestLogin:
             "[BUG] 완성된 이메일(xxx@xxx.xx.xx) 입력 후 오류 메시지가 사라지지 않았습니다."
         logger.info("[LI-005] 4단계-2: xxx@xxx.xx.xx 형식 오류 메시지 정상 제거")
 
-    # ---------------------------------------------------------------------------------
-    @pytest.mark.parametrize("email, expected_text, description", [
-        ("invalidemail",  "@",  "'@' 미포함 입력"),
-        ("@example.com",  "앞", "'@' 앞부분 없는 입력"),
-        ("test@",         "뒷", "'@' 뒷부분 없는 입력"),
-    ])
-    def test_LI_005_invalid_email_toast(self, driver, li_page, email, expected_text, description):
-        """
-        [LI-005] 이메일 형식 토스트 메시지 검증
-        잘못된 이메일 형식 입력 시 브라우저 토스트 메시지가 출력되어야 한다.
-        """
-        li_page.open()
-        li_page.enter_id(email)
-        li_page.enter_password(VALID_PASSWORD)
-        li_page.click_login()
-
-        msg = li_page.get_field_validation_message(li_page.LOGIN_ID_INPUT)
-        assert expected_text in msg, \
-            f"[BUG] [{description}] 토스트 메시지가 올바르지 않습니다. 실제: {msg}"
-        logger.info(f"[LI-005] {description} 토스트 메시지: {msg}")
+        # 토스트 메시지 케이스
+        for email, expected_text, description in [
+            ("invalidemail",  "@",  "'@' 미포함 입력"),
+            ("@example.com",  "앞", "'@' 앞부분 없는 입력"),
+            ("test@",         "뒷", "'@' 뒷부분 없는 입력"),
+        ]:
+            li_page.open()
+            li_page.enter_id(email)
+            li_page.enter_password(VALID_PASSWORD)
+            li_page.click_login()
+            msg = li_page.get_field_validation_message(li_page.LOGIN_ID_INPUT)
+            assert expected_text in msg, \
+                f"[BUG] [{description}] 토스트 메시지가 올바르지 않습니다. 실제: {msg}"
+            logger.info(f"[LI-005] {description} 토스트 메시지: {msg}")
 
     # ---------------------------------------------------------------------------------
     def test_LI_007_short_password(self, driver, li_page):
         """
-        [LI-007] 8자 미만 비밀번호 입력
+        [LI-006] 8자 미만 비밀번호 입력
         비밀번호 8자 미만 입력 시 오류 메시지가 출력되어야 한다.
         """
         li_page.enter_id(VALID_ID)
@@ -146,7 +140,7 @@ class TestLogin:
         error_messages = li_page.wait_for_error_containing("8자리")
         assert any("8자리" in msg for msg in error_messages), \
             f"[BUG] 비밀번호 길이 오류 메시지가 출력되지 않았습니다. 실제: {error_messages}"
-        logger.info(f"[LI-007] 오류 메시지: {error_messages}")
+        logger.info(f"[LI-006] 오류 메시지: {error_messages}")
 
     # ---------------------------------------------------------------------------------
     @pytest.mark.parametrize("login_id, password, description", [
@@ -154,9 +148,9 @@ class TestLogin:
         (VALID_ID,                    "WrongPassword!1",         "틀린 비밀번호"),
         (VALID_ID,                    None,                      "대소문자 반전 비밀번호"),
     ])
-    def test_LI_006_008_010_wrong_credentials(self, driver, li_page, login_id, password, description):
+    def test_LI_007_008_009_wrong_credentials(self, driver, li_page, login_id, password, description):
         """
-        [LI-006, LI-008, LI-010] 잘못된 자격증명 로그인 시도
+        [LI-007, LI-008, LI-009] 잘못된 자격증명 로그인 시도
         미가입 이메일, 틀린 비밀번호, 대소문자 반전 비밀번호 입력 시
         '이메일 또는 비밀번호가 일치하지 않습니다.' 오류 메시지가 출력되어야 한다.
         """
@@ -170,24 +164,24 @@ class TestLogin:
         error_messages = li_page.wait_for_error_containing("일치하지 않")
         assert any("일치하지 않" in msg for msg in error_messages), \
             f"[BUG] [{description}] 오류 메시지가 출력되지 않았습니다. 실제: {error_messages}"
-        logger.info(f"[LI-006/008/010] {description} 오류 메시지: {error_messages}")
+        logger.info(f"[LI-007/008/009] {description} 오류 메시지: {error_messages}")
 
     # ---------------------------------------------------------------------------------
     def test_LI_009_password_visibility_toggle(self, driver, li_page):
         """
-        [LI-009] 비밀번호 가림 표시 확인
+        [LI-010] 비밀번호 가림 표시 확인
         비밀번호 입력 후 눈 아이콘 클릭 시 입력값이 노출되어야 한다.
         """
         li_page.enter_password(VALID_PASSWORD)
 
         assert li_page.get_password_input_type() == "password", \
             "[BUG] 기본 상태에서 비밀번호가 가려지지 않았습니다."
-        logger.info("[LI-009] 기본 상태: 비밀번호 가림 확인")
+        logger.info("[LI-010] 기본 상태: 비밀번호 가림 확인")
 
         li_page.toggle_password_visibility()
         assert li_page.get_password_input_type() == "text", \
             "[BUG] 눈 아이콘 클릭 후 비밀번호가 노출되지 않았습니다."
-        logger.info("[LI-009] 눈 아이콘 클릭 후: 비밀번호 노출 확인")
+        logger.info("[LI-010] 눈 아이콘 클릭 후: 비밀번호 노출 확인")
 
     # ---------------------------------------------------------------------------------
     def test_LI_011_login_attempt_limit(self, driver, li_page):
