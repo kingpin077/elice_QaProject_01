@@ -14,16 +14,16 @@ from .base_page import BasePage
 class AgentBuilderPage(BasePage):
     """에이전트 만들기 페이지 조작 클래스"""
 
-    BACK_BTN       = (By.CSS_SELECTOR, "button[aria-label='뒤로가기']")
-    FORM_TAB       = (By.CSS_SELECTOR, "button[value='form']")
-    CHAT_TAB       = (By.CSS_SELECTOR, "button[value='chat']")
-    NAME_INPUT     = (By.CSS_SELECTOR, "input[name='name']")
-    SYSTEM_PROMPT  = (By.CSS_SELECTOR, "textarea[name='systemPrompt']")
-    CREATE_BTN     = (By.CSS_SELECTOR, "button.MuiButton-containedPrimary")
-    PUBLISH_DIALOG = (By.CSS_SELECTOR, "[role='dialog']")
-    PRIVATE_RADIO       = (By.CSS_SELECTOR, "[role='radiogroup'] label:first-of-type")
-    ORGANIZATION_RADIO  = (By.CSS_SELECTOR, "[role='radiogroup'] label:last-of-type")
-    SAVE_BTN            = (By.CSS_SELECTOR, "button[form='publish-setting-form']")
+    BACK_BTN             = (By.CSS_SELECTOR, "button[aria-label='뒤로가기']")
+    FORM_TAB             = (By.CSS_SELECTOR, "button[value='form']")
+    CHAT_TAB             = (By.CSS_SELECTOR, "button[value='chat']")
+    NAME_INPUT           = (By.CSS_SELECTOR, "input[name='name']")
+    SYSTEM_PROMPT        = (By.CSS_SELECTOR, "textarea[name='systemPrompt']")
+    CREATE_BTN           = (By.CSS_SELECTOR, "button.MuiButton-containedPrimary")
+    PUBLISH_DIALOG       = (By.CSS_SELECTOR, "[role='dialog']")
+    PRIVATE_RADIO        = (By.CSS_SELECTOR, "[role='radiogroup'] label:first-of-type")
+    ORGANIZATION_RADIO   = (By.CSS_SELECTOR, "[role='radiogroup'] label:last-of-type")
+    SAVE_BTN             = (By.CSS_SELECTOR, "button[form='publish-setting-form']")
 
     SUCCESS_TOAST        = (By.CSS_SELECTOR, "#notistack-snackbar")
     PHOTO_INPUT          = (By.CSS_SELECTOR, "input[type='file'][accept='image/*']")
@@ -110,43 +110,30 @@ class AgentBuilderPage(BasePage):
             return False
 
     def click_create(self):
-        """만들기 버튼 클릭 → 공개 설정 다이얼로그 대기"""
+        """만들기/업데이트 버튼 클릭 → 공개 설정 다이얼로그 대기"""
         self.click(self.CREATE_BTN)
         self.wait.until(EC.visibility_of_element_located(self.PUBLISH_DIALOG))
 
-    def click_update(self):
-        """업데이트 버튼 클릭 → 공개 설정 다이얼로그 대기"""
-        self.click(self.CREATE_BTN)
-        self.wait.until(EC.visibility_of_element_located(self.PUBLISH_DIALOG))
-
-    def select_private_and_save(self):
-        """공개 설정: '나만 보기'가 기본값이므로 바로 저장 클릭 → 다이얼로그 닫힘 → 토스트 등장·소멸 대기"""
-        self.click(self.SAVE_BTN)
-        self.wait.until(EC.invisibility_of_element_located(self.PUBLISH_DIALOG))
+    def _wait_for_toast(self):
+        """토스트 알림 등장·소멸 대기 (나타나지 않는 경우 무시)"""
         try:
-            WebDriverWait(self.driver, 15).until(
-                EC.presence_of_element_located(self.SUCCESS_TOAST)
-            )
-            WebDriverWait(self.driver, 15).until(
-                EC.invisibility_of_element_located(self.SUCCESS_TOAST)
-            )
+            WebDriverWait(self.driver, 15).until(EC.presence_of_element_located(self.SUCCESS_TOAST))
+            WebDriverWait(self.driver, 15).until(EC.invisibility_of_element_located(self.SUCCESS_TOAST))
         except TimeoutException:
             pass
 
+    def select_private_and_save(self):
+        """공개 설정: '나만 보기'가 기본값이므로 바로 저장 클릭 → 다이얼로그 닫힘 → 토스트 대기"""
+        self.click(self.SAVE_BTN)
+        self.wait.until(EC.invisibility_of_element_located(self.PUBLISH_DIALOG))
+        self._wait_for_toast()
+
     def select_organization_and_save(self):
-        """공개 설정: '기관 내 공유' 선택 후 저장 클릭 → 다이얼로그 닫힘 → 토스트 등장·소멸 대기"""
+        """공개 설정: '기관 내 공유' 선택 후 저장 클릭 → 다이얼로그 닫힘 → 토스트 대기"""
         self.click(self.ORGANIZATION_RADIO)
         self.click(self.SAVE_BTN)
         self.wait.until(EC.invisibility_of_element_located(self.PUBLISH_DIALOG))
-        try:
-            WebDriverWait(self.driver, 15).until(
-                EC.presence_of_element_located(self.SUCCESS_TOAST)
-            )
-            WebDriverWait(self.driver, 15).until(
-                EC.invisibility_of_element_located(self.SUCCESS_TOAST)
-            )
-        except TimeoutException:
-            pass
+        self._wait_for_toast()
 
     def get_name_value(self):
         """이름 입력창의 현재 값 반환"""

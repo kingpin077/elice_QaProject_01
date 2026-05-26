@@ -27,7 +27,7 @@ class TestFindAgentPageLoad:
     """에이전트 탐색 페이지 로드 검증"""
 
     @allure.title("[SA-001] 에이전트 탐색 페이지 정상 로드 확인")
-    def test_fa001_page_loaded(self, logged_in_driver, base_url):
+    def test_sa001_page_loaded(self, logged_in_driver, base_url):
         """
         [SA-001] 사이드바에서 '에이전트 탐색' 클릭 시
         에이전트 탐색 페이지가 정상적으로 로드되어야 한다.
@@ -58,7 +58,7 @@ class TestFindAgentBuilderNavigation:
     """에이전트 만들기 페이지 이동 및 뒤로가기 검증"""
 
     @allure.title("[SA-002] 만들기 버튼 클릭 후 뒤로가기 시 에이전트 탐색 페이지 복귀 확인")
-    def test_fa002_builder_navigation_and_back(self, logged_in_driver, base_url):
+    def test_sa002_builder_navigation_and_back(self, logged_in_driver, base_url):
         """
         [SA-002] 에이전트 탐색 페이지에서 '만들기' 버튼 클릭 시 빌더 페이지로 이동되고,
         뒤로가기 버튼 클릭 시 에이전트 탐색 페이지로 정상 복귀되어야 한다.
@@ -663,7 +663,7 @@ class TestAgentEdit:
         logger.info("[2/5] 전체 필드 수정 완료")
 
         # 업데이트 버튼 클릭 → 저장
-        builder_page.click_update()
+        builder_page.click_create()
         builder_page.select_private_and_save()
         logger.info("[3/5] 업데이트 클릭 → 저장 완료")
 
