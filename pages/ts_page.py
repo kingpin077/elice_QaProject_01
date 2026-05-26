@@ -7,6 +7,7 @@ from selenium.webdriver.common.keys import Keys
 from selenium.webdriver.support import expected_conditions as EC
 from selenium.webdriver.support.ui import WebDriverWait
 from selenium.common.exceptions import TimeoutException
+from selenium.webdriver.common.action_chains import ActionChains
 from .base_page import BasePage
 from .tool_page import ToolPage
 
@@ -14,8 +15,7 @@ from .tool_page import ToolPage
 class TSPage(BasePage):
     """수업지도안 도구 페이지 조작 및 검증 클래스"""
 
-    TOOL_INDEX = 2
-    LESSON_PLAN_URL = "https://qaproject.elice.io/ai-helpy-chat/tools/b641b251-ecad-4cf7-8375-4b87efa281e9"
+    TOOL_INDEX = 2  # 도구 목록에서 수업지도안이 위치한 인덱스 (0부터 시작)
 
     # --- 입력 필드 Locators (hidden inputs - 값 확인용) ---
     SCHOOL_LEVEL_INPUT  = (By.CSS_SELECTOR, "input[name='school_level']")
@@ -36,8 +36,8 @@ class TSPage(BasePage):
     # --- 파일 업로드 Locators ---
     FILE_DROPZONE       = (By.CSS_SELECTOR, "[data-part='dropzone']")
     FILE_INPUT          = (By.CSS_SELECTOR, "input[type='file'][accept='.pdf,.ppt,.jpg']") 
-    UPLOAD_ERROR        = (By.CSS_SELECTOR, "[data-status='error']")
-    UPLOAD_SUCCESS = (By.CSS_SELECTOR, "[data-part='item']:not([data-status='error'])")  
+    UPLOAD_SUCCESS      = (By.CSS_SELECTOR, "[data-part='item']:not([data-status='error'])")  
+    UPLOAD_FAILED       = (By.CSS_SELECTOR, "[data-status='error'] [data-testid='circle-exclamationIcon']")
 
     # --- 생성 결과 Locators ---
     RESULT_PANEL        = (By.CSS_SELECTOR, "[data-panel='output']")
@@ -70,7 +70,7 @@ class TSPage(BasePage):
         try:
             self.driver.find_element(*self.RESULT_SUCCESS_ICON)
             return True
-        except:
+        except Exception:
             return False
     
     def _open_dropdown(self, input_name):
@@ -82,7 +82,7 @@ class TSPage(BasePage):
                     (By.CSS_SELECTOR, ".MuiBackdrop-root")
                 )
             )
-        except:
+        except Exception:
             pass
 
         element = self.driver.execute_script("""
@@ -105,7 +105,7 @@ class TSPage(BasePage):
                             (By.CSS_SELECTOR, ".MuiBackdrop-root")
                         )
                     )
-                except:
+                except Exception:
                     pass
                 return
         raise ValueError(f"'{text}' 옵션을 찾을 수 없습니다.")
@@ -120,7 +120,7 @@ class TSPage(BasePage):
             WebDriverWait(self.driver, 3).until_not(
                 EC.presence_of_element_located((By.CSS_SELECTOR, ".MuiModal-backdrop"))
             )
-        except:
+        except Exception:
             pass
         return texts
 
@@ -169,7 +169,7 @@ class TSPage(BasePage):
 
     def select_lesson_number_by_keyboard(self, number):
         """수업 차시 키보드 숫자 입력으로 선택"""
-        from selenium.webdriver.common.action_chains import ActionChains
+
         element = self.driver.execute_script("""
             var input = document.querySelector('input[aria-hidden="true"][name="lesson_number"]');
             return input.parentElement.querySelector('[role="combobox"]');
@@ -217,7 +217,7 @@ class TSPage(BasePage):
         try:
             WebDriverWait(self.driver, 5).until(
                 EC.presence_of_element_located(
-                    (By.CSS_SELECTOR, "[data-part='item']:not([data-status='error'])")
+                    (self.UPLOAD_SUCCESS)
                 )
             )
             return True
@@ -225,7 +225,8 @@ class TSPage(BasePage):
             return False
 
     def upload_file_by_drag_drop(self, filepath):
-        """드래그 앤 드롭으로 파일 업로드 (hidden input 방식)"""
+        """드래그 앤 드롭으로 파일 업로드 (hidden input 방식)
+        실제 드래그 앤 드롭 이벤트 대신 hidden file input에 파일 전달하는 방식으로 구현 ***수동 테스트 필요***"""
         file_input = self.driver.find_element(*self.FILE_INPUT)
         self.driver.execute_script(
             "arguments[0].style.display = 'block';", file_input
@@ -252,7 +253,7 @@ class TSPage(BasePage):
         try:
             WebDriverWait(self.driver, 5).until(
                 EC.presence_of_element_located(
-                    (By.CSS_SELECTOR, "[data-status='error'] [data-testid='circle-exclamationIcon']")
+                    self.UPLOAD_FAILED
                 )
             )
             return True
@@ -270,13 +271,6 @@ class TSPage(BasePage):
         element.click()  
 
     # --- 상태 확인 (검증용) ---
-    def is_generation_complete(self):
-        """생성 완료 여부 확인 (성공 아이콘 등장)"""
-        try:
-            self.wait.until(EC.visibility_of_element_located(self.RESULT_SUCCESS_ICON))
-            return True
-        except TimeoutException:
-            return False
 
     def wait_for_generation_complete(self, timeout=180):
         try:
@@ -286,7 +280,7 @@ class TSPage(BasePage):
                 WebDriverWait(self.driver, 15).until(
                     EC.staleness_of(current_icon)
                 )
-            except:
+            except Exception:
                 pass  # 아이콘 없으면 첫 생성
 
             # 새 성공 아이콘 등장 대기
@@ -312,7 +306,7 @@ class TSPage(BasePage):
         try:
             self.driver.find_element(By.CSS_SELECTOR, ".MuiCircularProgress-root")
             return True
-        except:
+        except Exception:
             return False
         
 

@@ -9,7 +9,6 @@ from pages.ts_page import TSPage
 from selenium.webdriver.support.ui import WebDriverWait
 from selenium.common.exceptions import TimeoutException
 from selenium.webdriver.support import expected_conditions as EC
-from selenium.webdriver.common.by import By
 
 
 logger = logging.getLogger(__name__)
@@ -130,24 +129,25 @@ class TestLessonPlan:
         ts_page.select_school_level(school_level)
         subjects = ts_page.get_subject_options()
         assert subjects == expected_subjects, \
-            f"{school_level} 과목 목록이 올바르지 않습니다. 실제: {subjects}"
+            f"[BUG] {school_level} 과목 목록이 올바르지 않습니다. 실제: {subjects}"
         logger.info(f"[TS-003] {school_level} 과목: {subjects}")
 
     # ---------------------------------------------------------------------------------
-    @pytest.mark.parametrize("number", range(1, 9))
-    def test_TS_004_lesson_number_keyboard_input(self, logged_in_driver, base_url, ts_page, number):
+
+    def test_TS_004_lesson_number_keyboard_input(self, logged_in_driver, base_url, ts_page):
         """
         [TS-004] 수업 차시 키보드 입력 테스트
         수업 차시 필드에서 키보드 숫자(1~8) 입력 후 엔터 시
         입력한 숫자에 맞는 차시가 선택되어야 한다.
         """
-        ts_page.select_lesson_number_by_keyboard(number)
-        actual = logged_in_driver.find_element(
-            *ts_page.LESSON_NUMBER_INPUT
-        ).get_attribute("value")
-        assert actual == str(number), \
-            f"[BUG] 키보드 {number} 입력 후 차시가 '{actual}'로 선택되었습니다."
-        logger.info(f"[TS-004] {number}차시 키보드 선택 확인")
+        for number in range(1, 9):
+            ts_page.select_lesson_number_by_keyboard(number)
+            actual = logged_in_driver.find_element(
+                *ts_page.LESSON_NUMBER_INPUT
+            ).get_attribute("value")
+            assert actual == str(number), \
+                f"[BUG] 키보드 {number} 입력 후 차시가 '{actual}'로 선택되었습니다."
+            logger.info(f"[TS-004] {number}차시 키보드 선택 확인")
 
     # ---------------------------------------------------------------------------------
     def test_TS_005_file_upload_normal(self, logged_in_driver, base_url, ts_page):
