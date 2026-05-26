@@ -22,7 +22,7 @@ DEFAULT_TOPIC        = "조선시대 시조 문학"
 DEFAULT_LESSON_NUM   = "2"
 DEFAULT_COMMENT      = "학생 참여형 수업으로 구성해주세요."
 
-# 업로드 파일 경로 (test_ts.py 기준 상위 2단계 → 프로젝트 루트)
+# 업로드 파일 경로 (test_ts.py 기준 상위 2단계 → test_upload_file 폴더 내 파일)
 BASE_DIR          = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 TEST_FILE_PDF     = os.path.join(BASE_DIR, "test_upload_file", "test_file.pdf")
 TEST_FILE_JPG     = os.path.join(BASE_DIR, "test_upload_file", "test_file.jpg")

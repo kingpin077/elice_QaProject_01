@@ -267,7 +267,7 @@ class TSPage(BasePage):
     def click_hwp_download(self):
         """HWP 다운로드 클릭"""
         element = self.wait.until(EC.element_to_be_clickable(self.HWP_DOWNLOAD))
-        element.click()  # JS 클릭 → Selenium 네이티브 클릭으로 변경
+        element.click()  
 
     # --- 상태 확인 (검증용) ---
     def is_generation_complete(self):
