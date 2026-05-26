@@ -128,7 +128,7 @@ class TestLogin:
             logger.info(f"[LI-005] {description} 토스트 메시지: {msg}")
 
     # ---------------------------------------------------------------------------------
-    def test_LI_007_short_password(self, driver, li_page):
+    def test_LI_006_short_password(self, driver, li_page):
         """
         [LI-006] 8자 미만 비밀번호 입력
         비밀번호 8자 미만 입력 시 오류 메시지가 출력되어야 한다.
@@ -167,7 +167,7 @@ class TestLogin:
         logger.info(f"[LI-007/008/009] {description} 오류 메시지: {error_messages}")
 
     # ---------------------------------------------------------------------------------
-    def test_LI_009_password_visibility_toggle(self, driver, li_page):
+    def test_LI_010_password_visibility_toggle(self, driver, li_page):
         """
         [LI-010] 비밀번호 가림 표시 확인
         비밀번호 입력 후 눈 아이콘 클릭 시 입력값이 노출되어야 한다.
