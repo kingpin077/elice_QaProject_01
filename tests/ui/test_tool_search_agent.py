@@ -7,9 +7,9 @@ SA-001 ~
 import allure
 import logging
 from pathlib import Path
-from pages.find_agent_page import FindAgentPage
-from pages.find_agent_builder_page import AgentBuilderPage
-from pages.find_agent_my_page import MyAgentsPage
+from pages.search_agent_page import FindAgentPage
+from pages.search_agent_builder_page import AgentBuilderPage
+from pages.search_agent_my_page import MyAgentsPage
 
 PROJECT_ROOT   = Path(__file__).parent.parent.parent
 IMAGE_FILE     = PROJECT_ROOT / "test_upload_file" / "test_file.jpg"
