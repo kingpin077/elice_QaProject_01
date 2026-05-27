@@ -7,6 +7,7 @@ from selenium.webdriver.common.by import By
 from selenium.webdriver.common.keys import Keys
 from selenium.webdriver.support import expected_conditions as EC
 from selenium.webdriver.support.ui import WebDriverWait
+from selenium.common.exceptions import TimeoutException
 from .base_page import BasePage
 from .tool_page import ToolPage
 
@@ -92,7 +93,7 @@ class ToolQuizPage(BasePage):
         try:
             confirm_btn = (By.XPATH, "//*[@role='dialog']//button[normalize-space()='다시 생성']")
             WebDriverWait(self.driver, 10).until(EC.element_to_be_clickable(confirm_btn)).click()
-        except Exception:
+        except TimeoutException:
             pass
 
     def wait_for_response(self):
