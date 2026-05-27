@@ -4,7 +4,9 @@
 """
 
 import re
+import platform
 from selenium.webdriver.common.by import By
+from selenium.webdriver.common.keys import Keys
 from selenium.webdriver.support import expected_conditions as EC
 from selenium.webdriver.support.ui import WebDriverWait
 from selenium.common.exceptions import TimeoutException, StaleElementReferenceException
@@ -159,8 +161,14 @@ class FindAgentPage(BasePage):
         )
 
     def search(self, text):
-        """검색창을 초기화하고 text 입력"""
-        self.enter_text(self.SEARCH_INPUT, text)
+        """검색창을 초기화하고 text 입력 — React 입력창 대응 Ctrl+A+Delete 방식"""
+        select_all = Keys.COMMAND if platform.system() == "Darwin" else Keys.CONTROL
+        el = self.wait.until(EC.visibility_of_element_located(self.SEARCH_INPUT))
+        el.click()
+        el.send_keys(select_all, 'a')
+        el.send_keys(Keys.DELETE)
+        if text:
+            el.send_keys(text)
 
     def wait_for_no_results(self, timeout=10):
         """검색 결과가 없을 때 에이전트 카드가 사라질 때까지 폴링 대기"""
