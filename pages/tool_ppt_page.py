@@ -45,6 +45,9 @@ class ToolPptPage(BasePage):
     # PPT 생성 중단 버튼 아이콘
     STOP_GENERATION_ICON = (By.CSS_SELECTOR, "div[role='tabpanel'][data-panel='output'] button svg[data-icon='stop']")
 
+    # 상단 breadcrumb - 도구 목록
+    TOOL_LIST_BREADCRUMB = (By.CSS_SELECTOR, "a[href='/ai-helpy-chat/tools']")
+
     def __init__(self, driver, base_url):
         super().__init__(driver)
         self.base_url = base_url
@@ -222,3 +225,11 @@ class ToolPptPage(BasePage):
             if expected_message in driver.find_element(By.TAG_NAME, "body").text
             else False
         )
+
+    def click_tool_list_breadcrumb(self):
+        """상단 breadcrumb의 도구 목록을 클릭해 도구 목록 페이지로 이동합니다."""
+        tool_list_link = self.wait.until(EC.element_to_be_clickable(self.TOOL_LIST_BREADCRUMB))
+
+        self.driver.execute_script("arguments[0].click();", tool_list_link)
+
+        self.wait.until(EC.url_contains("/ai-helpy-chat/tools"))
