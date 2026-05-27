@@ -10,12 +10,10 @@ from selenium.webdriver.support import expected_conditions as EC
 
 logger = logging.getLogger(__name__)
 
-# --- 테스트 공통 데이터 ---
-VALID_ID          = "qa5team2-01@elicer.com"
-VALID_PASSWORD    = "test0426!"
-UNREGISTERED_ID   = "notregistered@test.com"
-LOCK_TEST_ID      = "qa5team2-locktest@elicer.com"
-LOCK_TEST_PASSWORD = "test0426!"
+# parametrize에서 직접 사용하는 고정값 (fixture 사용 불가)
+_UNREGISTERED_ID = "notregistered@test.com"
+_VALID_ID        = "qa5team2-01@elicer.com"
+_VALID_PASSWORD  = "test0426!"
 
 
 # --- Fixture ---
@@ -31,13 +29,13 @@ class TestLogin:
     """로그인 기능 검증 테스트"""
 
     # ---------------------------------------------------------------------------------
-    def test_LI_001_login_success(self, driver, li_page, base_url):
+    def test_LI_001_login_success(self, driver, li_page, base_url, test_data):
         """
         [LI-001] 정상 로그인 테스트
         가입된 계정의 이메일과 비밀번호 입력 후 로그인 시도 시
         로그인 성공 후 메인 페이지로 이동해야 한다.
         """
-        li_page.login(VALID_ID, VALID_PASSWORD)
+        li_page.login(test_data["valid_id"], test_data["valid_password"])
 
         assert li_page.is_login_successful(), \
             f"[BUG] 정상 로그인 후 메인 페이지 이동에 실패했습니다. 현재 URL: {driver.current_url}"
@@ -45,9 +43,9 @@ class TestLogin:
 
     # ---------------------------------------------------------------------------------
     @pytest.mark.parametrize("setup_id, setup_pw, locator_attr, description", [
-        (None,     VALID_PASSWORD, "LOGIN_ID_INPUT", "ID 미입력"),
-        (VALID_ID, None,           "PASSWORD_INPUT",  "비밀번호 미입력"),
-        (None,     None,           "LOGIN_ID_INPUT",  "ID/PW 모두 미입력"),
+        (None,       _VALID_PASSWORD, "LOGIN_ID_INPUT", "ID 미입력"),
+        (_VALID_ID,  None,            "PASSWORD_INPUT",  "비밀번호 미입력"),
+        (None,       None,            "LOGIN_ID_INPUT",  "ID/PW 모두 미입력"),
     ])
     def test_LI_002_004_empty_field(self, driver, li_page, setup_id, setup_pw, locator_attr, description):
         """
@@ -67,7 +65,7 @@ class TestLogin:
         logger.info(f"[LI-002~004] {description} 토스트 메시지: {msg}")
 
     # ---------------------------------------------------------------------------------
-    def test_LI_005_invalid_email_format(self, driver, li_page):
+    def test_LI_005_invalid_email_format(self, driver, li_page, test_data):
         """
         [LI-005] 로그인 이메일 유효성 검사
         이메일 형식이 완성되지 않는 동안 실시간으로 오류 메시지가 출력되어야 한다.
@@ -120,7 +118,7 @@ class TestLogin:
         ]:
             li_page.open()
             li_page.enter_id(email)
-            li_page.enter_password(VALID_PASSWORD)
+            li_page.enter_password(test_data["valid_password"])
             li_page.click_login()
             msg = li_page.get_field_validation_message(li_page.LOGIN_ID_INPUT)
             assert expected_text in msg, \
@@ -128,12 +126,12 @@ class TestLogin:
             logger.info(f"[LI-005] {description} 토스트 메시지: {msg}")
 
     # ---------------------------------------------------------------------------------
-    def test_LI_006_short_password(self, driver, li_page):
+    def test_LI_006_short_password(self, driver, li_page, test_data):
         """
         [LI-006] 8자 미만 비밀번호 입력
         비밀번호 8자 미만 입력 시 오류 메시지가 출력되어야 한다.
         """
-        li_page.enter_id(VALID_ID)
+        li_page.enter_id(test_data["valid_id"])
         li_page.enter_password("Ab1!")
         li_page.click_login()
 
@@ -144,9 +142,9 @@ class TestLogin:
 
     # ---------------------------------------------------------------------------------
     @pytest.mark.parametrize("login_id, password, description", [
-        (UNREGISTERED_ID,             VALID_PASSWORD,            "미가입 이메일"),
-        (VALID_ID,                    "WrongPassword!1",         "틀린 비밀번호"),
-        (VALID_ID,                    None,                      "대소문자 반전 비밀번호"),
+        (_UNREGISTERED_ID, _VALID_PASSWORD, "미가입 이메일"),
+        (_VALID_ID,        "WrongPassword!1", "틀린 비밀번호"),
+        (_VALID_ID,        None,              "대소문자 반전 비밀번호"),
     ])
     def test_LI_007_008_009_wrong_credentials(self, driver, li_page, login_id, password, description):
         """
@@ -155,7 +153,7 @@ class TestLogin:
         '이메일 또는 비밀번호가 일치하지 않습니다.' 오류 메시지가 출력되어야 한다.
         """
         # 대소문자 반전은 None으로 전달받아 swapcase 처리
-        actual_password = VALID_PASSWORD.swapcase() if password is None else password
+        actual_password = _VALID_PASSWORD.swapcase() if password is None else password
 
         li_page.enter_id(login_id)
         li_page.enter_password(actual_password)
@@ -167,12 +165,12 @@ class TestLogin:
         logger.info(f"[LI-007/008/009] {description} 오류 메시지: {error_messages}")
 
     # ---------------------------------------------------------------------------------
-    def test_LI_010_password_visibility_toggle(self, driver, li_page):
+    def test_LI_010_password_visibility_toggle(self, driver, li_page, test_data):
         """
         [LI-010] 비밀번호 가림 표시 확인
         비밀번호 입력 후 눈 아이콘 클릭 시 입력값이 노출되어야 한다.
         """
-        li_page.enter_password(VALID_PASSWORD)
+        li_page.enter_password(test_data["valid_password"])
 
         assert li_page.get_password_input_type() == "password", \
             "[BUG] 기본 상태에서 비밀번호가 가려지지 않았습니다."
@@ -184,14 +182,14 @@ class TestLogin:
         logger.info("[LI-010] 눈 아이콘 클릭 후: 비밀번호 노출 확인")
 
     # ---------------------------------------------------------------------------------
-    def test_LI_011_login_attempt_limit(self, driver, li_page):
+    def test_LI_011_login_attempt_limit(self, driver, li_page, test_data):
         """
         [LI-011] 로그인 연속 틀림 테스트
         일정 횟수 초과 후 로그인 제한 메시지(5분 후에 시도하십시오)가 출력되어야 한다.
         """
         for attempt in range(10):
             li_page.clear_field_with_keyboard(li_page.LOGIN_ID_INPUT)
-            li_page.enter_id(LOCK_TEST_ID)
+            li_page.enter_id(test_data["lock_test_id"])
             li_page.clear_field_with_keyboard(li_page.PASSWORD_INPUT)
             li_page.enter_password(f"WrongPassword{attempt}!1")
             li_page.click_login()
@@ -208,9 +206,9 @@ class TestLogin:
 
         # 잠금 상태에서 올바른 비밀번호로 재시도 → 차단 확인
         li_page.clear_field_with_keyboard(li_page.LOGIN_ID_INPUT)
-        li_page.enter_id(LOCK_TEST_ID)
+        li_page.enter_id(test_data["lock_test_id"])
         li_page.clear_field_with_keyboard(li_page.PASSWORD_INPUT)
-        li_page.enter_password(LOCK_TEST_PASSWORD)
+        li_page.enter_password(test_data["lock_test_password"])
         li_page.click_login()
 
         error_messages = li_page.wait_for_error_containing_any(["5분 후", "일치하지 않"])
