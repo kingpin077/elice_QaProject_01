@@ -310,9 +310,3 @@ def pytest_runtest_makereport(item, call):
             # else:
             #     logger.info("[JIRA 스킵] 환경변수 미설정 - 로컬 실행으로 간주하여 티켓을 생성하지 않습니다.")
 
-@pytest.fixture
-def behavior_page(logged_in_driver, base_url):
-    """행동특성 페이지 진입까지 완료된 페이지 객체를 반환합니다."""
-    page = ToolBehaviorPage(logged_in_driver, base_url)
-    page.navigate_to_tool_behavior_page()
-    return page

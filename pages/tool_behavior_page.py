@@ -37,7 +37,20 @@ class ToolBehaviorPage(BasePage):
 
     #[TB-005]-------------------------------------------------------------------------------------------------
     GENERATE_RESULT_BUTTON = (By.CSS_SELECTOR, "button.MuiButton-containedSecondary:not(.Mui-disabled)")
+
+    #[TB-006]-------------------------------------------------------------------------------------------------
+    # tool_behavior_page.py 상단 셀렉터 부분에서 이 줄만 교체
+    EDIT_SCHOOL_LEVEL_BUTTON = (By.CSS_SELECTOR, "div.MuiStack-root.css-1c0gdrn button.MuiIconButton-sizeSmall")
+    LESSON_INFO_TAB = (By.CSS_SELECTOR, "button[role='tab'][aria-selected='false']")
+    CONFIRM_MODIFY_BUTTON = (By.CSS_SELECTOR, "div[role='dialog'] button.MuiButton-containedSecondary")
+    SCHOOL_LEVEL_DISPLAY = (By.CSS_SELECTOR, "h6.MuiTypography-subtitle2")
+
+    #[TB-007]-----------------------------------------------------------------------------------------------
+    SEARCH_INPUT = (By.CSS_SELECTOR, "input[placeholder='학생 이름 검색']")
+    STUDENT_NAME_CELLS = (By.CSS_SELECTOR, "tr.MuiTableRow-root td:nth-child(2)")
+
     
+ 
     def __init__(self, driver, base_url):
         super().__init__(driver)
         self.base_url = base_url
@@ -226,3 +239,62 @@ class ToolBehaviorPage(BasePage):
         assert len(files) > 0, "[실패] 다운로드된 xlsx 파일이 없습니다."
         logger.info(f"[검증 성공] 다운로드된 파일 확인: {files[0]}")
         return files[0]
+    
+    #[TB-006]-----------------------------------------------------------------------------------------------
+    def click_edit_school_level_icon(self):
+        """학교급 옆 연필 아이콘을 클릭해 수업 정보 입력 탭으로 이동합니다."""
+        btn = self.wait.until(EC.element_to_be_clickable(self.EDIT_SCHOOL_LEVEL_BUTTON))
+        self.driver.execute_script("arguments[0].click();", btn)
+        logger.info("[액션] 학교급 수정 아이콘을 클릭했습니다.")
+ 
+    def click_lesson_info_tab(self):
+        """수업 정보 입력 탭을 직접 클릭합니다."""
+        tab = self.wait.until(EC.element_to_be_clickable(self.LESSON_INFO_TAB))
+        tab.click()
+        logger.info("[액션] 수업 정보 입력 탭을 클릭했습니다.")
+ 
+    def confirm_modify_popup(self):
+        """'수정하기' 확인 팝업에서 수정하기 버튼을 클릭합니다."""
+        btn = self.wait.until(EC.element_to_be_clickable(self.CONFIRM_MODIFY_BUTTON))
+        self.driver.execute_script("arguments[0].click();", btn)
+        self.wait.until(EC.invisibility_of_element(btn))
+        logger.info("[액션] 수업 정보 수정 팝업에서 '수정하기'를 클릭했습니다.")
+ 
+    def get_current_school_level(self):
+        """현재 표시된 학교급 텍스트를 반환합니다."""
+        from selenium.webdriver.support.ui import WebDriverWait
+        long_wait = WebDriverWait(self.driver, 15)
+        # 텍스트가 실제로 채워질 때까지 대기
+        long_wait.until(lambda d: d.find_element(By.CSS_SELECTOR, "h6.MuiTypography-subtitle2").text.strip() != "")
+        el = self.driver.find_element(By.CSS_SELECTOR, "h6.MuiTypography-subtitle2")
+        return el.text.strip()
+    
+    #[TB-007]-----------------------------------------------------------------------------------------------
+    def search_student(self, keyword):
+        """검색창에 키워드를 입력합니다."""
+        from selenium.webdriver.common.keys import Keys
+        search_input = self.wait.until(EC.element_to_be_clickable(self.SEARCH_INPUT))
+        search_input.click()
+        # 기존 값 완전히 지우기
+        search_input.send_keys(Keys.CONTROL + "a")
+        search_input.send_keys(Keys.DELETE)
+        # 한 글자씩 입력 (React onChange 트리거)
+        for char in keyword:
+            search_input.send_keys(char)
+        import time; time.sleep(0.8)
+        logger.info(f"[액션] 검색창에 '{keyword}'를 입력했습니다.")
+ 
+    def get_visible_student_names(self):
+        """현재 테이블에 표시된 학생 이름 텍스트 목록을 반환합니다."""
+        try:
+            cells = self.driver.find_elements(*self.STUDENT_NAME_CELLS)
+            return [cell.text.strip() for cell in cells if cell.text.strip()]
+        except Exception:
+            return []
+ 
+    def get_visible_student_count(self):
+        """현재 테이블에 표시된 학생 수를 반환합니다."""
+        cells = self.driver.find_elements(*self.STUDENT_NAME_CELLS)
+        return len([c for c in cells if c.text.strip()])
+    
+   
