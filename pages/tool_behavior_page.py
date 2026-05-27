@@ -1,6 +1,7 @@
 import logging
 import os
-
+from selenium.webdriver.common.keys import Keys
+from selenium.webdriver.support.ui import WebDriverWait
 from selenium.webdriver.common.by import By
 from selenium.webdriver.support import expected_conditions as EC
 from .base_page import BasePage
@@ -49,7 +50,24 @@ class ToolBehaviorPage(BasePage):
     SEARCH_INPUT = (By.CSS_SELECTOR, "input[placeholder='학생 이름 검색']")
     STUDENT_NAME_CELLS = (By.CSS_SELECTOR, "tr.MuiTableRow-root td:nth-child(2)")
 
+    #[TB-008]-----------------------------------------------------------------------------------------------
+    RESET_BUTTON = (By.CSS_SELECTOR,"button.MuiLoadingButton-root.MuiButton-textSecondary")
+    RESET_CONFIRM_BUTTON = (By.CSS_SELECTOR,"button.MuiButton-containedError")
+    RESET_CANCEL_BUTTON = (By.CSS_SELECTOR, "button.MuiButton-containedInherit")
+
+    #[TB-010]-----------------------------------------------------------------------------------------------
+    SELECT_ALL_CHECKBOX = (By.CSS_SELECTOR, "thead input[type='checkbox']")
+    STUDENT_ROW_CHECKBOXES = (By.CSS_SELECTOR, "tbody input[type='checkbox']")
+
+    #[TB-011~013]-----------------------------------------------------------------------------------------------
+    DELETE_BUTTON = (By.CSS_SELECTOR, "div.MuiStack-root button.MuiButton-containedSecondary.MuiLoadingButton-root")
+    DELETE_CONFIRM_BUTTON = (By.CSS_SELECTOR, "div[role='dialog'] button.MuiButton-containedError")
+    REGENERATE_BUTTON = (By.CSS_SELECTOR, "button.MuiButton-outlinedSecondary.MuiLoadingButton-root")
+    DESELECT_BUTTON = (By.CSS_SELECTOR, "button.MuiButton-textSecondary:not(.MuiLoadingButton-root)")
     
+    #[TB-014]-----------------------------------------------------------------------------------------------
+    TOOL_LIST_LINK = (By.CSS_SELECTOR, "a.MuiLink-underlineHover")
+
  
     def __init__(self, driver, base_url):
         super().__init__(driver)
@@ -57,14 +75,38 @@ class ToolBehaviorPage(BasePage):
         self.tool_page = ToolPage(driver, base_url)
 
     def navigate_to_tool_behavior_page(self):
-        """도구 목록을 거쳐서 이 행동특성 페이지까지 진입하는 허브 메서드"""
         TOOL_INDEX = 1
         self.tool_page.open()
         self.tool_page.click_tool_by_index(TOOL_INDEX)
         
+        # 페이지 로딩 대기
+        self.wait.until(lambda d:
+            len(d.find_elements(*self.RESET_BUTTON)) > 0 or
+            len(d.find_elements(*self.SCHOOL_LEVEL_COMBOBOX)) > 0
+        )
+        
+        # 초기화 버튼이 있고 활성화 상태일 때만 리셋
+        reset_btns = self.driver.find_elements(*self.RESET_BUTTON)
+        if reset_btns and "Mui-disabled" not in reset_btns[0].get_attribute("class"):
+            self.driver.execute_script("arguments[0].click();", reset_btns[0])
+            self.click_reset_confirm_button()
+        
+        self.wait.until(EC.visibility_of_element_located(self.SCHOOL_LEVEL_COMBOBOX))
+        
     #[TB-001]-------------------------------------------------------------------------------------------------
     def select_school_level(self, level_name):
         self.wait.until(EC.visibility_of_element_located(self.SCHOOL_LEVEL_COMBOBOX))
+        
+        # 드롭다운이 열려있으면 먼저 닫기 (ESC키)
+        from selenium.webdriver.common.keys import Keys
+        combobox = self.driver.find_element(*self.SCHOOL_LEVEL_COMBOBOX)
+        if combobox.get_attribute("aria-expanded") == "true":
+            combobox.send_keys(Keys.ESCAPE)
+            self.wait.until(lambda d: d.find_element(
+                *self.SCHOOL_LEVEL_COMBOBOX).get_attribute("aria-expanded") != "true"
+            )
+        
+        # 드롭다운 열기
         self.click(self.SCHOOL_LEVEL_COMBOBOX)
         self.wait.until(EC.presence_of_element_located(self.DROPDOWN_OPTIONS))
         options = self.driver.find_elements(*self.DROPDOWN_OPTIONS)
@@ -76,8 +118,8 @@ class ToolBehaviorPage(BasePage):
 
     def click_next(self):
         """[다음으로] 버튼을 클릭합니다."""
-        self.wait.until(EC.element_to_be_clickable(self.NEXT_BUTTON))
-        self.click(self.NEXT_BUTTON)
+        btn = self.wait.until(EC.presence_of_element_located(self.NEXT_BUTTON))
+        self.driver.execute_script("arguments[0].click();", btn)
 
     #[TB-002]---------------------------------------------------------------------------------------------------
     def add_new_student(self, name):
@@ -129,16 +171,20 @@ class ToolBehaviorPage(BasePage):
             match_found = False
             for chip in chips:
                 if keyword.strip() in chip.text.strip():
+                    chip_class = chip.get_attribute("class")
+                    # 이미 선택된 칩(MuiChip-muted)은 스킵
+                    if "MuiChip-muted" in chip_class:
+                        selected_count += 1
+                        logger.info(f"[액션] '{keyword}' 키워드 이미 선택됨 ({selected_count}개)")
+                        match_found = True
+                        break
                     self.driver.execute_script("arguments[0].scrollIntoView({block: 'center'});", chip)
                     chip.click()
                     selected_count += 1
+                    logger.info(f"[액션] '{keyword}' 키워드 선택 완료 ({selected_count}개)")
                     self.wait.until(EC.presence_of_element_located(self.MODAL_SAVE_BUTTON))
                     match_found = True
                     break
-            if not match_found:
-                logger.warning(f"화면에서 '{keyword}' 키워드를 찾지 못했습니다.")
-            if selected_count >= 3:
-                break
                 
         if selected_count == 0:
             raise AssertionError("활동 키워드가 하나도 선택되지 않아 저장 버튼이 활성화되지 않았습니다.")
@@ -149,23 +195,29 @@ class ToolBehaviorPage(BasePage):
         self.wait.until(EC.invisibility_of_element(modal_save))
 
     def verify_ai_generation_result(self, timeout=60):
-        """AI 생성 결과가 스피너에서 완성 문장으로 바뀔 때까지 대기하고 검증합니다."""
         from selenium.webdriver.support.ui import WebDriverWait
         long_wait = WebDriverWait(self.driver, timeout)
 
-        # 스피너가 나타날 때까지 대기
-        long_wait.until(EC.presence_of_element_located(self.AI_RESULT_SPINNER))
-        # 스피너가 사라질 때까지 대기
-        long_wait.until(EC.invisibility_of_element_located(self.AI_RESULT_SPINNER))
+        # 스피너 대기 (없으면 패스 - 이미 완료됐을 수 있음)
+        try:
+            long_wait.until(EC.presence_of_element_located(self.AI_RESULT_SPINNER))
+            long_wait.until(EC.invisibility_of_element_located(self.AI_RESULT_SPINNER))
+        except Exception:
+            pass
+
+        # 결과 텍스트 나올 때까지 대기
+        long_wait.until(lambda d: any(
+            cell.text.strip() not in ("", "-", "요청사항을 입력해주세요.")
+            for cell in d.find_elements(*self.AI_RESULT_CELL)
+        ))
 
         cells = self.driver.find_elements(*self.AI_RESULT_CELL)
         for cell in cells:
             result_text = cell.text.strip()
-            if result_text in ("", "-", "요청사항을 입력해주세요."):
-                continue
-            logger.info(f"[검증 성공] AI 생성 결과:\n{result_text}")
-            return result_text
-    
+            if result_text not in ("", "-", "요청사항을 입력해주세요."):
+                logger.info(f"[검증 성공] AI 생성 결과:\n{result_text}")
+                return result_text
+
         raise Exception("AI 생성 결과를 찾을 수 없습니다.")
 
     #[TB-003]------------------------------------------------------------------------------------
@@ -251,6 +303,8 @@ class ToolBehaviorPage(BasePage):
         """수업 정보 입력 탭을 직접 클릭합니다."""
         tab = self.wait.until(EC.element_to_be_clickable(self.LESSON_INFO_TAB))
         tab.click()
+        # 탭 전환 후 콤보박스 렌더링 대기
+        self.wait.until(EC.visibility_of_element_located(self.SCHOOL_LEVEL_COMBOBOX))
         logger.info("[액션] 수업 정보 입력 탭을 클릭했습니다.")
  
     def confirm_modify_popup(self):
@@ -262,7 +316,6 @@ class ToolBehaviorPage(BasePage):
  
     def get_current_school_level(self):
         """현재 표시된 학교급 텍스트를 반환합니다."""
-        from selenium.webdriver.support.ui import WebDriverWait
         long_wait = WebDriverWait(self.driver, 15)
         # 텍스트가 실제로 채워질 때까지 대기
         long_wait.until(lambda d: d.find_element(By.CSS_SELECTOR, "h6.MuiTypography-subtitle2").text.strip() != "")
@@ -270,31 +323,162 @@ class ToolBehaviorPage(BasePage):
         return el.text.strip()
     
     #[TB-007]-----------------------------------------------------------------------------------------------
-    def search_student(self, keyword):
-        """검색창에 키워드를 입력합니다."""
-        from selenium.webdriver.common.keys import Keys
+    def search_student(self, keyword, expected_less_than=None):
+        """검색창에 키워드를 입력하고 필터링 완료까지 대기합니다."""
+
         search_input = self.wait.until(EC.element_to_be_clickable(self.SEARCH_INPUT))
+        
+        # 현재 행 수 저장
+        before_count = len(self.driver.find_elements(*self.STUDENT_NAME_CELLS))
+        
         search_input.click()
-        # 기존 값 완전히 지우기
         search_input.send_keys(Keys.CONTROL + "a")
         search_input.send_keys(Keys.DELETE)
-        # 한 글자씩 입력 (React onChange 트리거)
         for char in keyword:
             search_input.send_keys(char)
-        import time; time.sleep(0.8)
+
+        # 행 수가 줄어들 때까지 대기 (최대 5초)
+        try:
+            WebDriverWait(self.driver, 5).until(
+                lambda d: len(d.find_elements(*self.STUDENT_NAME_CELLS)) != before_count
+            )
+        except Exception:
+            pass  # 결과 없음 케이스도 있으므로 timeout은 무시
+
         logger.info(f"[액션] 검색창에 '{keyword}'를 입력했습니다.")
  
     def get_visible_student_names(self):
         """현재 테이블에 표시된 학생 이름 텍스트 목록을 반환합니다."""
-        try:
-            cells = self.driver.find_elements(*self.STUDENT_NAME_CELLS)
-            return [cell.text.strip() for cell in cells if cell.text.strip()]
-        except Exception:
-            return []
+        import time
+        time.sleep(0.3)  # 렌더링 안정화
+        cells = self.driver.find_elements(*self.STUDENT_NAME_CELLS)
+        return [cell.text.strip() for cell in cells if cell.text.strip()]
  
     def get_visible_student_count(self):
         """현재 테이블에 표시된 학생 수를 반환합니다."""
         cells = self.driver.find_elements(*self.STUDENT_NAME_CELLS)
         return len([c for c in cells if c.text.strip()])
     
-   
+     #[TB-008]--------------------------------------------------------------------------------------------
+    def click_reset_button(self):
+        """입력 내역 초기화 버튼을 클릭합니다."""
+        button = self.wait.until(EC.element_to_be_clickable(self.RESET_BUTTON))
+        button.click()
+        logger.info("[액션] 입력 내역 초기화 버튼 클릭")
+ 
+    def click_reset_confirm_button(self):
+        """초기화 확인 팝업에서 '초기화하기' 버튼을 클릭합니다."""
+        button = self.wait.until(EC.element_to_be_clickable(self.RESET_CONFIRM_BUTTON))
+        button.click()
+        logger.info("[액션] 초기화하기 버튼 클릭")
+ 
+    def click_reset_cancel_button(self):
+        """초기화 확인 팝업에서 '취소' 버튼을 클릭합니다."""
+        button = self.wait.until(EC.element_to_be_clickable(self.RESET_CANCEL_BUTTON))
+        button.click()
+        logger.info("[액션] 초기화 취소 버튼 클릭")
+ 
+    def is_initial_input_screen_displayed(self):
+        """초기 입력 화면(수업 정보 입력 탭)으로 돌아왔는지 URL 해시로 확인합니다."""
+        from selenium.webdriver.support.ui import WebDriverWait
+        try:
+            WebDriverWait(self.driver, 10).until(
+                lambda d: "#class-info" in d.current_url
+            )
+            return "#class-info" in self.driver.current_url
+        except Exception:
+            return False
+ 
+    def is_next_button_disabled(self):
+        """다음으로 버튼이 비활성 상태인지 확인합니다."""
+        btn = self.wait.until(EC.presence_of_element_located(self.NEXT_BUTTON))
+        return not btn.is_enabled()
+    
+
+    #[TB-010]--------------------------------------------------------------------------------------------
+    def click_select_all_checkbox(self):
+        """전체선택 체크박스를 클릭합니다."""
+        chk = self.wait.until(EC.presence_of_element_located(self.SELECT_ALL_CHECKBOX))
+        self.driver.execute_script("arguments[0].click();", chk)
+        logger.info("[액션] 전체선택 체크박스를 클릭했습니다.")
+
+    def click_student_checkbox_by_index(self, index):
+        """특정 인덱스의 학생 체크박스를 클릭합니다. (0부터 시작)"""
+        chks = self.wait.until(EC.presence_of_all_elements_located(self.STUDENT_ROW_CHECKBOXES))
+        self.driver.execute_script("arguments[0].click();", chks[index])
+        logger.info(f"[액션] {index}번째 학생 체크박스를 클릭했습니다.")
+
+    def get_checked_student_count(self):
+        """체크된 학생 체크박스 수를 반환합니다."""
+        chks = self.driver.find_elements(*self.STUDENT_ROW_CHECKBOXES)
+        return sum(1 for chk in chks if chk.is_selected())
+
+    def get_total_student_count_in_table(self):
+        """테이블에 있는 전체 학생 수를 반환합니다."""
+        chks = self.driver.find_elements(*self.STUDENT_ROW_CHECKBOXES)
+        return len(chks)
+
+    def is_select_all_checked(self):
+        """전체선택 체크박스가 체크 상태인지 반환합니다."""
+        chk = self.driver.find_element(*self.SELECT_ALL_CHECKBOX)
+        return chk.is_selected()
+    
+     #[TB-011]--------------------------------------------------------------------------------------------
+    def click_delete_button(self):
+        """항목 삭제 버튼을 클릭합니다."""
+        btn = self.wait.until(EC.element_to_be_clickable(self.DELETE_BUTTON))
+        self.driver.execute_script("arguments[0].click();", btn)
+        logger.info("[액션] 항목 삭제 버튼을 클릭했습니다.")
+ 
+    def get_delete_button_text(self):
+        """삭제 버튼 텍스트(몇 개 항목 삭제)를 반환합니다."""
+        btn = self.wait.until(EC.presence_of_element_located(self.DELETE_BUTTON))
+        return btn.text.strip()
+ 
+    def is_delete_button_visible(self):
+        """삭제 버튼이 화면에 표시되는지 확인합니다."""
+        btns = self.driver.find_elements(*self.DELETE_BUTTON)
+        return len(btns) > 0
+  #[TB-012]--------------------------------------------------------------------------------------------
+    def click_regenerate_button(self):
+        """결과 다시 생성 버튼을 클릭합니다."""
+        btn = self.wait.until(EC.element_to_be_clickable(self.REGENERATE_BUTTON))
+        self.driver.execute_script("arguments[0].click();", btn)
+        logger.info("[액션] 결과 다시 생성 버튼을 클릭했습니다.")
+ 
+    def is_regenerate_button_visible(self):
+        """결과 다시 생성 버튼이 화면에 표시되는지 확인합니다."""
+        btns = self.driver.find_elements(*self.REGENERATE_BUTTON)
+        return len(btns) > 0
+ 
+    #[TB-013]--------------------------------------------------------------------------------------------
+    def click_deselect_button(self):
+        """선택 취소 버튼을 클릭합니다."""
+        btn = self.wait.until(EC.element_to_be_clickable(self.DESELECT_BUTTON))
+        btn.click()
+        logger.info("[액션] 선택 취소 버튼을 클릭했습니다.")
+ 
+    def is_deselect_button_visible(self):
+        """선택 취소 버튼이 화면에 표시되는지 확인합니다."""
+        btns = self.driver.find_elements(*self.DESELECT_BUTTON)
+        return len(btns) > 0
+ 
+    #[TB-014]--------------------------------------------------------------------------------------------
+    def click_tool_list_link(self):
+        """도구 목록 breadcrumb 링크를 클릭합니다."""
+        link = self.wait.until(EC.element_to_be_clickable(self.TOOL_LIST_LINK))
+        link.click()
+        logger.info("[액션] 도구 목록 링크를 클릭했습니다.")
+ 
+    def is_on_tool_list_page(self):
+        """도구 목록 페이지로 이동했는지 확인합니다."""
+        from selenium.webdriver.support.ui import WebDriverWait
+        try:
+            WebDriverWait(self.driver, 10).until(
+                lambda d: "tools" in d.current_url and
+                "1beee8e2-9e5c-478f-bfc2-d98ce34a8240" not in d.current_url
+            )
+            return True
+        except Exception:
+            return False
+ 
