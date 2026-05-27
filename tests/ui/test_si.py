@@ -414,3 +414,4 @@ class TestSignup:
                     logger.warning("[SI-015] 이름 케이스 - 의도치 않은 가입 → 회원탈퇴 완료")
                 except Exception as e:
                     logger.error(f"[SI-015] 이름 케이스 - 회원탈퇴 실패: {e}")
+                    
