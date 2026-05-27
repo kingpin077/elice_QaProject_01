@@ -222,13 +222,3 @@ class ToolPptPage(BasePage):
             if expected_message in driver.find_element(By.TAG_NAME, "body").text
             else False
         )
-    
-    def get_result_download_href(self):
-        """현재 PPT 결과 다운로드 링크를 반환합니다."""
-        result_buttons = self.driver.find_elements(*self.PPT_RESULT_DOWNLOAD_BUTTON)
-
-        for button in result_buttons:
-            if button.is_displayed() and button.get_attribute("href"):
-                return button.get_attribute("href")
-
-        return None
