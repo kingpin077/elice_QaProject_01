@@ -7,7 +7,6 @@ import os
 import time
 import base64
 import math
-from selenium.webdriver.common.keys import Keys
 from selenium.webdriver.support.ui import WebDriverWait
 from selenium.webdriver.support import expected_conditions as EC
 
@@ -23,11 +22,9 @@ class BasePage:
         self.wait.until(EC.element_to_be_clickable(locator)).click()
 
     def enter_text(self, locator, text):
-        """요소가 화면에 보일 때까지 대기 후 기존 값을 지우고 텍스트를 입력합니다."""
+        """요소가 화면에 보일 때까지 대기 후 텍스트를 입력합니다."""
         element = self.wait.until(EC.visibility_of_element_located(locator))
-        element.click()
-        element.send_keys(Keys.CONTROL, 'a')
-        element.send_keys(Keys.DELETE)
+        element.clear()
         element.send_keys(text)
 
     def save_full_page_screenshot(self, file_name, folder_name="screenshots"):
