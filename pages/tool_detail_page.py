@@ -10,7 +10,10 @@
   - TD-005: 추가 요청사항 글자 수 제한 검사 (201자 입력 시 200/200 고정)
   - TD-006: 추가 요청사항 입력 취소
   - TD-007: 학교급 변경 시 학년 유효 범위 초기화 여부 확인
+  - TD-008~010: 학생 이름 검색 (전체/부분/결과 없음)
 """
+
+import re
 
 from selenium.common.exceptions import TimeoutException
 from selenium.webdriver.common.by import By
@@ -19,6 +22,7 @@ from selenium.webdriver.support import expected_conditions as EC
 from selenium.webdriver.support.ui import WebDriverWait
 
 from .base_page import BasePage
+from .tool_page import ToolPage
 
 
 class ToolDetailPage(BasePage):
@@ -43,10 +47,7 @@ class ToolDetailPage(BasePage):
     CONFIRM_DIALOG = (By.CSS_SELECTOR, "div[role='dialog']")  # 확인 팝업 (수정하기 등)
     MODIFY_BUTTON_TEXT = "수정하기"  # 기존 수업 정보 수정 시 팝업 버튼 텍스트
     CLASS_INFO_LABELS = ("학교급", "학년", "과목", "단원")  # 학생 정보 탭 상단 표시 라벨 목록
-    RESET_INPUT_HISTORY_BUTTON = (
-        By.CSS_SELECTOR,
-        "button:has(svg[data-testid='rotate-rightIcon'])",
-    )  # 상단 고정 [입력 내역 초기화] 버튼
+    RESET_INPUT_HISTORY_BUTTON = (By.CSS_SELECTOR,"button:has(svg[data-testid='rotate-rightIcon'])")  # 상단 고정 [입력 내역 초기화] 버튼
     RESET_CONFIRM_BUTTON_TEXT = "초기화 하기"  # 초기화 확인 팝업 버튼 텍스트
 
     # TD-003: 학생 정보 탭 수업 정보 편집 아이콘
@@ -54,19 +55,10 @@ class ToolDetailPage(BasePage):
 
     # TD-004~006: 학생 정보 입력 (이름, 키워드, 요청사항 등)
     # 요청사항 textarea만 maxlength=200 → 이름 필드와 구분
-    ADDITIONAL_REQUEST_FIELD = (
-        By.CSS_SELECTOR,
-        "td:has(textarea[maxlength='200']) p[role='button']",  # 요청사항 공란 클릭 대상 (편집 모드 진입)
-    )
+    ADDITIONAL_REQUEST_FIELD = (By.CSS_SELECTOR,"td:has(textarea[maxlength='200']) p[role='button']")  # 요청사항 공란 클릭 대상 (편집 모드 진입)
     ADDITIONAL_REQUEST_TEXTAREA = (By.CSS_SELECTOR, "textarea[maxlength='200']")  # 요청사항 입력 textarea
-    REQUEST_BUTTON = (
-        By.CSS_SELECTOR,
-        "td:has(textarea[maxlength='200']) button.MuiButton-sizeSmall",  # 요청사항 영역 저장/취소 버튼
-    )
-    REQUEST_CHAR_COUNTER = (
-        By.CSS_SELECTOR,
-        "td:has(textarea[maxlength='200']) span.MuiTypography-caption",  # 요청사항 글자수 카운터 (예: 200/200)
-    )
+    REQUEST_BUTTON = (By.CSS_SELECTOR,"td:has(textarea[maxlength='200']) button.MuiButton-sizeSmall")  # 요청사항 영역 저장/취소 버튼
+    REQUEST_CHAR_COUNTER = (By.CSS_SELECTOR,"td:has(textarea[maxlength='200']) span.MuiTypography-caption")  # 요청사항 글자수 카운터 (예: 200/200)
     SAVE_BUTTON_TEXT = "저장"  # 저장 버튼 텍스트 (요청사항, 이름 등)
     CANCEL_BUTTON_TEXT = "취소"  # 취소 버튼 텍스트 (요청사항 편집)
     ADD_BUTTON_TEXT = "추가"  # 키워드 팝업 [추가] 버튼 텍스트
@@ -84,11 +76,28 @@ class ToolDetailPage(BasePage):
     AI_LOADING_SPINNER = (By.CSS_SELECTOR, f"{STUDENT_ROW} td:nth-child(5) span.MuiCircularProgress-root")  # AI 생성 중 로딩 스피너
     AI_RESULT_DISPLAY = (By.CSS_SELECTOR, f"{STUDENT_ROW} td:has(textarea[maxlength='500']) p[role='button']")  # AI 생성 결과 표시 p 태그
 
+    # TD-008~010: 학생 검색
+    STUDENT_SEARCH_INPUT = (By.CSS_SELECTOR, "input[placeholder='학생 이름 검색']")
+    STUDENT_COUNT_TEXT = (By.CSS_SELECTOR,"div.MuiStack-root:has(input[placeholder='학생 이름 검색']) > p.MuiTypography-body2")
+    ADD_STUDENT_BUTTON = (By.CSS_SELECTOR, "button:has(svg[data-testid='plusIcon'])")
+    STUDENT_NAME_PLACEHOLDER = "이름을 입력해주세요."
+    SEARCH_NO_RESULT_TEXT = "검색 결과가 없습니다."  # empty state 타이틀 기대 문구 (TD-010)
+    SEARCH_NO_RESULT_HINT = "입력한 검색어를 다시 확인해주세요."  # empty state 부가 안내 기대 문구 (TD-010)
+    SEARCH_EMPTY_FOOTER_ROW = "tfoot tr.MuiTableRow-footer"  # 검색 결과 없음 UI가 표시되는 테이블 footer 행 (TD-010)
+    SEARCH_EMPTY_IMAGE = (By.CSS_SELECTOR, f"{SEARCH_EMPTY_FOOTER_ROW} img[alt='empty table']")  # empty table 일러스트(visible 여부 확인용)
+    SEARCH_EMPTY_TITLE = (By.CSS_SELECTOR, f"{SEARCH_EMPTY_FOOTER_ROW} h6.MuiTypography-subtitle2")  # '검색 결과가 없습니다.' 타이틀 — SEARCH_NO_RESULT_TEXT와 일치 확인용
+    SEARCH_EMPTY_HINT = (By.CSS_SELECTOR, f"{SEARCH_EMPTY_FOOTER_ROW} p.MuiTypography-body2")  # '입력한 검색어를 다시 확인해주세요.' 안내 — SEARCH_NO_RESULT_HINT와 일치 확인용
+    STUDENT_DATA_ROW = "tbody tr.MuiTableRow-root:not(.MuiTableRow-footer)"
+
     # 향후 TD: 학생 선택 삭제(개별 체크박스 → 삭제) 시나리오용 locator·메서드 추가 예정
 
     def __init__(self, driver, base_url):
         super().__init__(driver)
         self.base_url = base_url
+
+    def dismiss_help_tooltip_if_visible(self):
+        """ToolPage에 위임 — 도구 화면 토큰 안내 tooltip 닫기"""
+        return ToolPage(self.driver, self.base_url).dismiss_help_tooltip_if_visible()
 
     @property
     def tools_list_url(self):
@@ -102,7 +111,8 @@ class ToolDetailPage(BasePage):
 
     def wait_for_page_loaded(self):
         """세부 특기사항 페이지 로드 대기 (화면에 [도구 목록] 버튼이 보이면 로드 완료)"""
-        self.wait.until(EC.visibility_of_element_located(self.TOOLS_LIST_LINK))
+        self.wait.until(EC.visibility_of_element_located(self.TOOLS_LIST_LINK)) # [도구 목록] 링크가 보일 때까지 최대 10초 기다리기
+        self.dismiss_help_tooltip_if_visible()  # [도구 목록] 페이지에 왔으니까 토큰 안내창이 있는지 검사(있다면 닫기)
 
     def click_tools_list_link(self):
         """[도구 목록] 클릭 → 도구 목록 페이지로 이동"""
@@ -322,8 +332,8 @@ class ToolDetailPage(BasePage):
 
         ensure_class_info_tab()와의 차이:
           - ensure: 이미 수업 정보 탭이면 클릭 생략
-          - open:   학생 정보 탭에서 돌아오거나 2·3회차 수정처럼
-                    '탭 전환 동작 자체'를 검증·수행할 때 사용 (TD-002, TD-003, TD-007)
+          - open:   학생 정보 탭에서 돌아오거나 2,3회차 수정처럼
+                    '탭 전환 동작 자체'를 검증/수행할 때 사용 (TD-002, TD-003, TD-007)
         """
         self.click_tab(self.CLASS_INFO_TAB_NAME)
         self.wait.until(lambda d: self.is_tab_selected(self.CLASS_INFO_TAB_NAME))
@@ -362,6 +372,7 @@ class ToolDetailPage(BasePage):
 
         # 3. 학생 정보 입력 및 생성 탭으로 이동했는지 대기
         self.wait.until(lambda d: self.is_tab_selected(self.STUDENT_INFO_TAB_NAME))
+        self.dismiss_help_tooltip_if_visible()
 
         return modify_clicked
 
@@ -414,6 +425,7 @@ class ToolDetailPage(BasePage):
         if not self.is_tab_selected(self.STUDENT_INFO_TAB_NAME):
             self.click_tab(self.STUDENT_INFO_TAB_NAME)
             self.wait.until(lambda d: self.is_tab_selected(self.STUDENT_INFO_TAB_NAME))
+        self.dismiss_help_tooltip_if_visible()
 
     def go_to_student_info_tab(self):
         """
@@ -457,17 +469,42 @@ class ToolDetailPage(BasePage):
         """요청사항 편집 모드 종료 대기 (저장/취소 후 p 태그 복귀)"""
         self.wait.until(EC.visibility_of_element_located(self.ADDITIONAL_REQUEST_FIELD))
 
-    # --- TD-004: 학생 정보 입력 해피케이스 ---
+    # --- TD-004~010: 학생 정보 입력·검색 ---
 
-    def fill_student_name_and_save(self, name):
-        """학생 이름 입력 후 저장"""
-        self.wait.until(EC.element_to_be_clickable(self.STUDENT_NAME_FIELD)).click()
+    def _find_editable_student_row(self):
+        """입력 대기 중인 학생 행(이름 placeholder) 반환"""
+        for row in self.driver.find_elements(By.CSS_SELECTOR, "tr.MuiTableRow-root"):
+            name_fields = row.find_elements(
+                By.CSS_SELECTOR, "td:nth-child(2) p[role='button']"
+            )
+            if not name_fields:
+                continue
+            if name_fields[0].text.strip() == self.STUDENT_NAME_PLACEHOLDER:
+                return row
+        raise RuntimeError(f"입력 가능한 학생 행('{self.STUDENT_NAME_PLACEHOLDER}')을 찾지 못했습니다.")
+
+    def click_add_student_button(self):
+        """[+ 학생 추가] 클릭 후 새 입력 행 표시 대기"""
+        btn = self.wait.until(EC.element_to_be_clickable(self.ADD_STUDENT_BUTTON))
+        btn.click()
+        self.wait.until(lambda _d: self._find_editable_student_row())
+
+    def fill_student_name_and_save(self, name, row=None):
+        """입력 행에 학생 이름 입력 후 저장 (row 미지정 시 현재 입력 행)"""
+        row = row or self._find_editable_student_row()
+        self.dismiss_help_tooltip_if_visible()
+        name_field = row.find_element(By.CSS_SELECTOR, "td:nth-child(2) p[role='button']")
+        self.wait.until(EC.element_to_be_clickable(name_field)).click()
         self.driver.switch_to.active_element.send_keys(name)
-        self.click(self.STUDENT_NAME_SAVE_BUTTON)
+        row.find_element(
+            By.CSS_SELECTOR, "td:nth-child(2) button.MuiButton-sizeSmall"
+        ).click()
+        return row
 
-    def fill_keyword_and_save(self, keyword):
-        """활동 키워드 팝업 → 직접 입력 → 추가 → 저장"""
-        self.wait.until(EC.element_to_be_clickable(self.KEYWORD_BUTTON)).click()
+    def fill_keyword_and_save(self, keyword, row=None):
+        """입력 행에서 활동 키워드 팝업 → 직접 입력 → 추가 → 저장"""
+        row = row or self._find_editable_student_row()
+        row.find_element(By.CSS_SELECTOR, "td:nth-child(3) button").click()
         input_el = self.wait.until(EC.element_to_be_clickable(self.KEYWORD_DIALOG_INPUT))
         input_el.send_keys(keyword)
         self.wait.until(
@@ -482,29 +519,162 @@ class ToolDetailPage(BasePage):
                 break
         else:
             raise RuntimeError(f"키워드 팝업에서 '{self.ADD_BUTTON_TEXT}' 버튼을 찾지 못했습니다.")
-        # 추가 후 submit 저장 버튼 활성화 대기
         save_btn = self.wait.until(EC.element_to_be_clickable(self.KEYWORD_DIALOG_SAVE))
         save_btn.click()
         self.wait.until(EC.invisibility_of_element_located(self.CONFIRM_DIALOG))
-        self._wait_for_keyword_chip()
+        self._wait_for_keyword_chip(keyword)
+        return row
 
-    def _wait_for_keyword_chip(self):   
-        """키워드 칩이 테이블에 표시될 때까지 대기"""
-        def _chip_with_text(driver):
-            for chip in driver.find_elements(*self.KEYWORD_CHIP_LABEL):
-                if chip.text.strip() and chip.is_displayed():
+    def _wait_for_keyword_chip(self, keyword=None):
+        """키워드 칩 표시 대기 (keyword 지정 시 해당 텍스트 칩)"""
+        def _chip_with_text(_driver):
+            for chip in _driver.find_elements(*self.KEYWORD_CHIP_LABEL):
+                text = chip.text.strip()
+                if not text or not chip.is_displayed():
+                    continue
+                if keyword is None or text == keyword:
                     return chip
             return False
 
         WebDriverWait(self.driver, 15).until(_chip_with_text)
 
-    def save_additional_request(self, text):
-        """요청사항 입력 후 저장 (저장 시 AI 생성 자동 시작)"""
-        self.click_additional_request_field()
-        self.type_in_request_field(text)
-        self.get_request_action_button(self.SAVE_BUTTON_TEXT).click()
+    def _find_student_row_by_keyword(self, keyword):
+        """
+        저장된 활동 키워드(3열 칩)로 학생 행 찾기.
 
-    def wait_for_ai_generation_complete(self, timeout=30):
+        td:nth-child(3) 칩만 보므로 요청사항·AI 결과 등 다른 열 텍스트와는 무관.
+        동일 키워드를 가진 학생이 여러 명이면 테이블 상단부터 첫 매칭 행을 반환.
+        """
+        for row in self.driver.find_elements(By.CSS_SELECTOR, self.STUDENT_DATA_ROW):
+            for chip in row.find_elements(
+                By.CSS_SELECTOR, "td:nth-child(3) .MuiChip-root span.MuiChip-label"
+            ):
+                if chip.text.strip() == keyword:
+                    return row
+        raise RuntimeError(f"키워드 '{keyword}'가 있는 학생 행을 찾지 못했습니다.")
+
+    def _request_textarea_in_row(self, row):
+        """행 내 표시 중인 요청사항 textarea (없으면 False)"""
+        for textarea in row.find_elements(By.CSS_SELECTOR, "textarea[maxlength='200']"):
+            if textarea.is_displayed() and textarea.is_enabled():
+                return textarea
+        return False
+
+    def save_additional_request(self, text, row=None, keyword=None):
+        """학생 행에 요청사항 입력 후 저장 (저장 시 AI 생성 자동 시작)"""
+        if row is None:
+            row = (
+                self._find_student_row_by_keyword(keyword)
+                if keyword
+                else self._find_editable_student_row()
+            )
+        request_field = row.find_element(
+            By.CSS_SELECTOR, "td:nth-child(4) p[role='button']"
+        )
+        self.wait.until(EC.element_to_be_clickable(request_field)).click()
+        textarea = WebDriverWait(self.driver, 10).until(
+            lambda _d: self._request_textarea_in_row(row)
+        )
+        textarea.click()
+        textarea.send_keys(text)
+        for btn in row.find_elements(
+            By.CSS_SELECTOR, "td:nth-child(4) button.MuiButton-sizeSmall"
+        ):
+            if btn.text.strip() == self.SAVE_BUTTON_TEXT:
+                btn.click()
+                return row
+        raise RuntimeError(f"요청사항 '{self.SAVE_BUTTON_TEXT}' 버튼을 찾지 못했습니다.")
+
+    def add_student_with_details(self, name, keyword, request, wait_ai=False):
+        """
+        학생 1명 추가: 이름·키워드·요청사항 입력.
+
+        wait_ai=False(기본): 요청사항 저장까지만 — AI 스피너는 백그라운드로 돌아도
+        다음 [+ 학생 추가] 가능 (TD-008~010 검색 setup 등)
+        wait_ai=True: AI 생성 완료까지 대기 (TD-004 등 AI 결과 검증 시)
+        """
+        row = self._find_editable_student_row()  # placeholder 행 — 이름 입력 전
+        self.fill_student_name_and_save(name, row=row)
+        self.fill_keyword_and_save(keyword, row=row)  # 이름 저장 후 row 유지
+        row = self._find_student_row_by_keyword(keyword)  # 3열 칩으로 행 재탐색
+        self.save_additional_request(request, row=row)
+        if wait_ai:
+            self.wait_for_ai_generation_complete(timeout=30)
+        return row
+
+    def get_student_count(self):
+        """검색창 우측 '총 n명' 텍스트를 읽어 int로 반환"""
+        count_text = self.wait.until(EC.visibility_of_element_located(self.STUDENT_COUNT_TEXT)).text.strip()
+        match = re.search(r"총\s*(\d+)\s*명", count_text)
+        if not match:
+            raise ValueError(f"'총 n명' 형식이 아닙니다: {count_text!r}")
+        return int(match.group(1))
+
+    def search_student_by_name(self, query, expected_count=None, timeout=5):
+        """학생 이름 검색 (입력 즉시 필터, expected_count까지 반영 대기)"""
+        search_input = self.wait.until(EC.element_to_be_clickable(self.STUDENT_SEARCH_INPUT))   # 검색창 대기
+        total_before = self.get_student_count()
+        search_input.click()
+        search_input.send_keys(Keys.CONTROL, "a")
+        search_input.send_keys(Keys.BACKSPACE)
+        if query:
+            search_input.send_keys(query)   # 이름 입력
+
+        def _search_applied(_driver):   # 검색 조건대로 필터가 화면에 반영되었는지
+            count = self.get_student_count()
+            row_count = self.get_displayed_student_row_count()
+            if count != row_count:
+                return False
+            if expected_count is not None:
+                return count == expected_count
+            if not query:
+                return count == total_before
+            return count < total_before or count == 0
+
+        WebDriverWait(self.driver, timeout).until(_search_applied)  # 위 조건이 True가 될 때까지 대기
+
+    def is_search_empty_state_displayed(self): 
+        """검색 결과 없음 empty state(이미지·안내 문구) 표시 여부 — TD-010"""
+        def _empty_state_ready(_driver):
+            images = self.driver.find_elements(*self.SEARCH_EMPTY_IMAGE)
+            if not images or not images[0].is_displayed():
+                return False
+            titles = self.driver.find_elements(*self.SEARCH_EMPTY_TITLE)
+            hints = self.driver.find_elements(*self.SEARCH_EMPTY_HINT)
+            if not titles or not hints:
+                return False
+            title, hint = titles[0], hints[0]
+            return (
+                title.is_displayed()
+                and hint.is_displayed()
+                and title.text.strip() == self.SEARCH_NO_RESULT_TEXT
+                and hint.text.strip() == self.SEARCH_NO_RESULT_HINT
+            )
+
+        try:
+            WebDriverWait(self.driver, 10).until(_empty_state_ready)
+            return True
+        except TimeoutException:
+            return False
+
+    def get_displayed_student_row_count(self):
+        """현재 화면에 표시된 학생 데이터 행 수"""
+        count = 0
+        for row in self.driver.find_elements(By.CSS_SELECTOR, self.STUDENT_DATA_ROW):
+            if not row.is_displayed():
+                continue
+            name_fields = row.find_elements(
+                By.CSS_SELECTOR, "td:nth-child(2) p[role='button']"
+            )
+            if not name_fields:
+                continue
+            name_text = name_fields[0].text.strip()
+            if name_text in (self.STUDENT_NAME_PLACEHOLDER, "-", ""):
+                continue
+            count += 1
+        return count
+
+    def wait_for_ai_generation_complete(self, timeout=30, row=None):
         """AI 생성 로딩 스피너가 사라질 때까지 대기"""
         ai_wait = WebDriverWait(self.driver, timeout)
         try:
@@ -515,11 +685,11 @@ class ToolDetailPage(BasePage):
             pass
         ai_wait.until(EC.invisibility_of_element_located(self.AI_LOADING_SPINNER))
 
-    def get_student_name_display(self):
+    def get_student_name_display(self): # 학생 정보 입력 후 확인용
         """저장된 학생 이름 표시값 (마스킹 포함)"""
         return self.wait.until(EC.visibility_of_element_located(self.STUDENT_NAME_FIELD)).text.strip()
 
-    def get_keyword_display(self):
+    def get_keyword_display(self): # 학생 정보 입력 후 확인용
         """저장된 활동 키워드 칩 텍스트"""
         self._wait_for_keyword_chip()
         for chip in self.driver.find_elements(*self.KEYWORD_CHIP_LABEL):
@@ -528,10 +698,10 @@ class ToolDetailPage(BasePage):
                 return text
         raise RuntimeError("활동 키워드 칩 텍스트를 찾지 못했습니다.")
 
-    def get_request_display(self):
+    def get_request_display(self): # 학생 정보 입력 후 확인용
         """저장된 추가 요청사항 표시 텍스트"""
         return self.wait.until(EC.visibility_of_element_located(self.REQUEST_DISPLAY)).text.strip()
 
-    def get_ai_result_display(self):
+    def get_ai_result_display(self): # 학생 정보 입력 후 확인용
         """AI 생성 결과 표시 텍스트"""
         return self.wait.until(EC.visibility_of_element_located(self.AI_RESULT_DISPLAY)).text.strip()
