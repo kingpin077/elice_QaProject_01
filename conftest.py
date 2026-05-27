@@ -15,9 +15,13 @@ from selenium import webdriver
 from selenium.webdriver.chrome.options import Options
 from selenium.common.exceptions import TimeoutException
 from requests.auth import HTTPBasicAuth
+from selenium.webdriver.support.ui import WebDriverWait
+from selenium.webdriver.common.by import By
+from selenium.webdriver.support import expected_conditions as EC
 
 from pages.login_page import LoginPage
 from pages.signup_page import SignupPage
+from pages.tool_behavior_page import ToolBehaviorPage
 
 # .env 파일을 읽어서 OS 환경 변수로 메모리에 로드합니다. (로컬에서만 사용)
 load_dotenv()
@@ -64,10 +68,17 @@ def driver():
     각 테스트 함수마다 Selenium WebDriver를 초기화하고 브라우저 세션을 시작함.
     테스트 종료 후 브라우저를 닫음(Teardown).
     """
+    download_dir = os.path.abspath("test_results_file")
+    os.makedirs(download_dir, exist_ok=True)
     options = Options()
     options.add_argument("--no-sandbox")
     options.add_argument("--disable-dev-shm-usage")
     options.add_argument("--window-size=1920,1080")
+    options.add_experimental_option("prefs", {
+        "download.default_directory": download_dir,
+        "download.prompt_for_download": False,
+        "download.directory_upgrade": True,
+    })
     # options.add_argument("--headless")  # CI/CD 환경용 - Jenkins 등 서버 (GUI 없이) 실행 시 활성화
 
     ####### [참고] WebDriver 매니저 관련 설명
