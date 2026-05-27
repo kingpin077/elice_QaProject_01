@@ -271,16 +271,19 @@ class TSPage(BasePage):
         element = self.wait.until(EC.element_to_be_clickable(self.HWP_DOWNLOAD))
         element.click()  
 
-    def wait_for_download(self, download_dir, extension, timeout=30):
-        """특정 확장자 파일이 다운로드 완료될 때까지 대기"""
+    def wait_for_download(self, download_dir, extension, before_files=None, timeout=30):
+        """새 파일이 다운로드 완료될 때까지 대기 후 새로 생긴 파일 목록 반환"""
+        before = set(before_files) if before_files else set()
+        
         WebDriverWait(self.driver, timeout).until(
             lambda d: (
-                len(glob.glob(os.path.join(download_dir, f"*.{extension}"))) > 0
+                len(set(glob.glob(os.path.join(download_dir, f"*.{extension}"))) - before) > 0
                 and not glob.glob(os.path.join(download_dir, "*.crdownload"))
                 and not glob.glob(os.path.join(download_dir, "*.tmp"))
             )
         )
-        return glob.glob(os.path.join(download_dir, f"*.{extension}"))
+        new_files = set(glob.glob(os.path.join(download_dir, f"*.{extension}"))) - before
+        return list(new_files)
 
     # --- 상태 확인 (검증용) ---
 
