@@ -1,0 +1,10 @@
+{
+  "valid_id": "qa5team2-01@elicer.com",
+  "valid_password": "test0426!",
+  "valid_name": "테스트유저",
+  "unregistered_id": "notregistered@test.com",
+  "signup_test_id": "qa.signup.test@elicer.com",
+  "lock_test_id": "qa5team2-locktest@elicer.com",
+  "lock_test_password": "test0426!",
+  "test_id": "qa_test.user@mailtest.com"
+}
