@@ -10,7 +10,8 @@ from selenium.common.exceptions import TimeoutException
 from selenium.webdriver.common.action_chains import ActionChains
 from .base_page import BasePage
 from .tool_page import ToolPage
-
+import glob
+import os
 
 class TSPage(BasePage):
     """수업지도안 도구 페이지 조작 및 검증 클래스"""
@@ -269,6 +270,17 @@ class TSPage(BasePage):
         """HWP 다운로드 클릭"""
         element = self.wait.until(EC.element_to_be_clickable(self.HWP_DOWNLOAD))
         element.click()  
+
+    def wait_for_download(self, download_dir, extension, timeout=30):
+        """특정 확장자 파일이 다운로드 완료될 때까지 대기"""
+        WebDriverWait(self.driver, timeout).until(
+            lambda d: (
+                len(glob.glob(os.path.join(download_dir, f"*.{extension}"))) > 0
+                and not glob.glob(os.path.join(download_dir, "*.crdownload"))
+                and not glob.glob(os.path.join(download_dir, "*.tmp"))
+            )
+        )
+        return glob.glob(os.path.join(download_dir, f"*.{extension}"))
 
     # --- 상태 확인 (검증용) ---
 

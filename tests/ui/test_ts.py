@@ -308,6 +308,8 @@ class TestLessonPlan:
             )
             ts_page.click_generate()
             assert ts_page.wait_for_generation_complete(), "[BUG] 수업지도안 생성 실패"
+            
+        download_dir = os.path.abspath("test_results_file")
 
         ts_page.click_download()
 
@@ -315,25 +317,17 @@ class TestLessonPlan:
         assert ".md" in md_element.get_attribute("href"), \
             "[BUG] 마크다운 다운로드 링크가 올바르지 않습니다."
         ts_page.click_markdown_download()
-        logger.info("[TS-013] 마크다운 다운로드 클릭 확인")
+        md_files = ts_page.wait_for_download(download_dir, "md")
+        assert len(md_files) > 0, "[BUG] 마크다운 파일이 다운로드되지 않았습니다."
+        logger.info(f"[TS-013] 마크다운 다운로드 완료: {md_files[0]}")
 
         hwp_element = logged_in_driver.find_element(*ts_page.HWP_DOWNLOAD)
         assert ".hwp" in hwp_element.get_attribute("href"), \
             "[BUG] HWP 다운로드 링크가 올바르지 않습니다."
-
-        initial_handles = logged_in_driver.window_handles
         ts_page.click_hwp_download()
-        logger.info("[TS-013] HWP 다운로드 클릭 확인")
-
-        try:
-            WebDriverWait(logged_in_driver, 5).until(
-                lambda d: len(d.window_handles) > len(initial_handles)
-            )
-            WebDriverWait(logged_in_driver, 30).until(
-                lambda d: len(d.window_handles) == len(initial_handles)
-            )
-        except TimeoutException:
-            pass
+        hwp_files = ts_page.wait_for_download(download_dir, "hwp")
+        assert len(hwp_files) > 0, "[BUG] HWP 파일이 다운로드되지 않았습니다."
+        logger.info(f"[TS-013] HWP 다운로드 완료: {hwp_files[0]}")
 
     # ---------------------------------------------------------------------------------
     def test_TS_014_same_input_regeneration(self, logged_in_driver, base_url, ts_page):
