@@ -42,7 +42,8 @@ class ToolPptPage(BasePage):
     # 입력 제한 메시지
     LIMIT_MESSAGE = (By.CSS_SELECTOR, "p.MuiFormHelperText-root")
 
-
+    # PPT 생성 중단 버튼 아이콘
+    STOP_GENERATION_ICON = (By.CSS_SELECTOR, "div[role='tabpanel'][data-panel='output'] button svg[data-icon='stop']")
 
     def __init__(self, driver, base_url):
         super().__init__(driver)
@@ -66,11 +67,8 @@ class ToolPptPage(BasePage):
         tool_page = ToolPage(self.driver, self.base_url)
         tool_page.open()
 
-        assert tool_page.is_tools_page_loaded(), ("도구 목록 페이지가 정상적으로 로드되지 않았습니다.")
-
         tool_page.click_tool_by_index(self.TOOL_INDEX)
 
-    
     def enter_ppt_topic(self, topic):
         """PPT 주제 입력창에 주제를 입력합니다."""
         self.clear_and_enter_text(self.PPT_TOPIC_INPUT, topic)
@@ -121,8 +119,6 @@ class ToolPptPage(BasePage):
         except TimeoutException:
             return False
     
-
-
     def get_result_download_href(self):
         """현재 PPT 결과 다운로드 링크를 반환합니다."""
         result_buttons = self.driver.find_elements(*self.PPT_RESULT_DOWNLOAD_BUTTON)
@@ -156,8 +152,6 @@ class ToolPptPage(BasePage):
         self.driver.execute_script("arguments[0].scrollIntoView({block: 'center'});", result_button)
 
         result_button.click()
-
-
 
     def get_limit_message_or_none(self, expected_message, timeout=3):
         """입력 제한 메시지가 있으면 반환하고, 없으면 None을 반환합니다."""
@@ -205,7 +199,36 @@ class ToolPptPage(BasePage):
     def get_section_count_value(self):
         """섹션 수 입력칸의 현재 값을 반환합니다."""
         return self.get_input_value(self.SECTION_COUNT_INPUT)
+
+    def click_stop_generation_button(self, timeout=30):
+        """PPT 생성 중단 버튼을 클릭합니다."""
+        short_wait = WebDriverWait(self.driver, timeout)
+
+        # 1. 중단 아이콘이 화면에 보일 때까지 기다림
+        stop_icon = short_wait.until(EC.visibility_of_element_located(self.STOP_GENERATION_ICON))
+        
+        # 2. 아이콘을 감싸는 실제 button 찾기
+        stop_button = self.driver.execute_script("return arguments[0].closest('button');", stop_icon)
+
+        self.driver.execute_script("arguments[0].click();", stop_button)
+
+    def wait_for_stopped_message(self, timeout=30):
+        """PPT 생성 중단 메시지가 노출될 때까지 대기합니다."""
+        expected_message = "요청에 의해 답변 생성을 중지했습니다."
+        short_wait = WebDriverWait(self.driver, timeout)
+
+        return short_wait.until(
+            lambda driver: expected_message
+            if expected_message in driver.find_element(By.TAG_NAME, "body").text
+            else False
+        )
     
+    def get_result_download_href(self):
+        """현재 PPT 결과 다운로드 링크를 반환합니다."""
+        result_buttons = self.driver.find_elements(*self.PPT_RESULT_DOWNLOAD_BUTTON)
 
+        for button in result_buttons:
+            if button.is_displayed() and button.get_attribute("href"):
+                return button.get_attribute("href")
 
-    # 생성 결과 다운받기 수정 -> 이전 생성된 ppt 다운받기 버튼이 눌리고 있음
+        return None

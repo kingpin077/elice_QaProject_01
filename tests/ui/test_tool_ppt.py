@@ -90,7 +90,7 @@ class TestPpt:
         [
             ("0자 입력", ""),
             ("501자 입력", "가" * 501),
-            ("공백만 입력", "     "),
+            ("공백만 입력", "     ")
         ]
     )
 
@@ -221,9 +221,7 @@ class TestPpt:
 
         opened_ppt_page.enter_section_count(section_count)
 
-        logger.info(
-            f"[TP-006] 섹션 수 입력 완료 - {case_name}, 입력값: {section_count}"
-        )
+        logger.info(f"[TP-006] 섹션 수 입력 완료 - {case_name}, 입력값: {section_count}")
 
         actual_message = opened_ppt_page.get_limit_message_or_none(expected_message)
 
@@ -239,4 +237,49 @@ class TestPpt:
 
         logger.info(f"[TP-006] 섹션 수 입력 제한 메시지 확인 완료 - {case_name}")
 
+#[TP-007]-----------------------------------------------------------------------
+    
+    @allure.title("[TP-007] ppt 생성 중단 테스트")
+    def test_stop_ppt(self, opened_ppt_page: ToolPptPage):
+        """
+        [TP-007] ppt 생성 버튼 클릭 후 오른쪽 상단 중단 버튼 클릭 시 작업이 중단되어야 한다.
+        """
+        # 주제 입력
+        opened_ppt_page.enter_ppt_topic("QA란?")
 
+        logger.info("[TP-007] PPT 주제 입력 완료")
+
+        # 생성 전 기존 다운로드 링크 저장
+        before_href = opened_ppt_page.get_result_download_href()
+        
+        # 생성 버튼 클릭
+        opened_ppt_page.click_generate_button()
+
+        logger.info("[TP-007] PPT 생성 버튼 클릭 완료")
+        
+        # 결과 다시 생성하기 팝업 다시 생성 버튼 클릭
+        is_confirm_clicked = opened_ppt_page.click_confirm_button_if_visible()
+
+        if is_confirm_clicked:
+            logger.info("[TP-007] 결과 다시 생성 확인 버튼 클릭 완료")
+        else:
+            logger.info("[TP-007] 결과 다시 생성 확인 창 미노출")
+
+        # 생성 중단 버튼 클릭
+        opened_ppt_page.click_stop_generation_button()
+
+        logger.info("[TP-007] PPT 생성 중단 버튼 클릭 완료")
+            
+        # 중단 메시지 확인
+        stopped_message = opened_ppt_page.wait_for_stopped_message()
+
+        assert stopped_message == "요청에 의해 답변 생성을 중지했습니다.", (f"PPT 생성 중단 메시지가 올바르지 않습니다. 실제 메시지: {stopped_message}")
+
+        logger.info("[TP-007] PPT 생성 중단 메시지 확인 완료")
+
+        # 중단 후 새 다운로드 링크가 생성되지 않았는지 확인
+        after_href = opened_ppt_page.get_result_download_href()
+
+        assert after_href == before_href, ("PPT 생성을 중단했는데 새 다운로드 링크가 생성되었습니다. " f"생성 전 링크: {before_href}, 중단 후 링크: {after_href}")
+
+        logger.info("[TP-007] PPT 생성 중단 후 새 다운로드 링크 미생성 확인 완료")
