@@ -289,15 +289,9 @@ def pytest_runtest_makereport(item, call):
             )
             
 
-<<<<<<< HEAD
-            #5. Jira 환경변수가 설정된 경우에만 티켓 생성
-            if all([JIRA_URL, JIRA_EMAIL, JIRA_API_TOKEN, JIRA_PROJECT_KEY]):
-                issue_key = create_jira_bug_ticket(summary, description)
-=======
             #5. Jira 환경변수가 설정된 경우에만 티켓 생성 (비활성화 시 아래 주석 유지)
             # if all([JIRA_URL, JIRA_EMAIL, JIRA_API_TOKEN, JIRA_PROJECT_KEY]):
             #     issue_key = create_jira_bug_ticket(summary, description)
->>>>>>> ad5bc7e51aa3ae964a2526cfe2323ecae2f35b57
 
             # #6. 티켓 생성이 성공했다면 스크린샷 첨부
             # if issue_key:

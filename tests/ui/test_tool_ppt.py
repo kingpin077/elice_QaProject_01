@@ -51,9 +51,12 @@ class TestPpt:
         logger.info("[TP-001] PPT 슬라이드 수/섹션 수 입력 완료")
 
         # 심층조사 모드 클릭
-        opened_ppt_page.click_deep_research_switch()
-        logger.info("[TP-001] 심층조사 모드 클릭 완료")
+        opened_ppt_page.turn_on_deep_research_mode()
+        logger.info("[TP-001] 심층조사 모드 활성화 완료")
 
+        # 생성 전 기존 다운로드 링크 저장
+        before_href = opened_ppt_page.get_result_download_href()
+        
         # 생성 버튼 클릭
         opened_ppt_page.click_generate_button()
         logger.info("[TP-001] PPT 생성 버튼 클릭 완료")
@@ -67,10 +70,11 @@ class TestPpt:
             logger.info("[TP-001] 결과 다시 생성 확인 창 미노출")
 
         # PPT 생성 결과 다운로드 버튼 대기
-        result_button = opened_ppt_page.wait_for_result_button_ready()
+        result_button = opened_ppt_page.wait_for_new_result_button(before_href)
 
         assert result_button is not None, "PPT 생성 결과 다운로드 버튼이 노출되지 않았습니다."
         assert result_button.get_attribute("href"), "PPT 다운로드 링크가 존재하지 않습니다."
+        assert result_button.get_attribute("href") != before_href, ("이전 PPT 다운로드 링크와 동일합니다. 새 결과가 생성되지 않았을 수 있습니다.")
 
         logger.info("[TP-001] PPT 생성 결과 다운로드 버튼 확인 완료")
 
@@ -85,8 +89,8 @@ class TestPpt:
         "case_name, topic",
         [
             ("0자 입력", ""),
-            ("공백만 입력", "     "),
             ("501자 입력", "가" * 501),
+            ("공백만 입력", "     "),
         ]
     )
 
@@ -106,9 +110,8 @@ class TestPpt:
         logger.info(f"주제 입력 완료 - {case_name}, 입력 길이: {len(topic)}")
 
         # 제한 메시지 확인
-        actual_message = opened_ppt_page.get_topic_limit_message_or_none()
+        actual_message = opened_ppt_page.get_limit_message_or_none(expected_message)
 
-        
         assert actual_message is not None, (
             f"[{case_name}] 주제 입력 제한 메시지가 노출되지 않았습니다. "
             f"입력값 길이: {len(topic)}, 기대 메시지: {expected_message}"
@@ -128,7 +131,7 @@ class TestPpt:
 
 #[TP-004]-----------------------------------------------------------------------
 
-    @allure.title("[TP-004] 슬라이드 수/섹션 수 문자 입력 제한 테스트")
+    @allure.title("[TP-004] 슬라이드 수/섹션 수 0과 문자 입력 제한 테스트")
     @pytest.mark.parametrize(
         "case_name, enter_method_name, get_value_method_name",
         [
@@ -141,9 +144,9 @@ class TestPpt:
         [TP-004] 슬라이드 수와 섹션 수 입력칸에 문자를 입력할 경우
         문자값이 입력칸에 반영되지 않아야 한다.
         """
-        text_value = "abc"
+        text_value = "abc0"
 
-        logger.info(f"[TP-004] 숫자 입력칸 문자 입력 제한 테스트 시작 - {case_name}")
+        logger.info(f"[TP-004] 숫자 입력칸 0과 문자 입력 제한 테스트 시작 - {case_name}")
 
         enter_method = getattr(opened_ppt_page, enter_method_name)
         get_value_method = getattr(opened_ppt_page, get_value_method_name)
@@ -153,7 +156,7 @@ class TestPpt:
         actual_value = get_value_method()
 
         logger.info(
-            f"[TP-004] 문자 입력 시도 완료 - {case_name}, "
+            f"[TP-004] 0과 문자 입력 시도 완료 - {case_name}, "
             f"입력값: {text_value}, 실제 반영값: {actual_value}"
         )
 
@@ -162,7 +165,7 @@ class TestPpt:
             f"입력 시도값: {text_value}, 실제 반영값: {actual_value}"
         )
 
-        logger.info(f"[TP-004] 숫자 입력칸 문자 미반영 확인 완료 - {case_name}")
+        logger.info(f"[TP-004] 숫자 입력칸 0과 문자 미반영 확인 완료 - {case_name}")
 
 
 #[TP-005]-----------------------------------------------------------------------
@@ -186,7 +189,7 @@ class TestPpt:
 
         opened_ppt_page.enter_slides_count(slides_count)
 
-        logger.info(f"[TP-004] 슬라이드 수 입력 완료 - {case_name}, 입력값: {slides_count}")
+        logger.info(f"[TP-005] 슬라이드 수 입력 완료 - {case_name}, 입력값: {slides_count}")
 
         actual_message = opened_ppt_page.get_limit_message_or_none(expected_message)
 
@@ -235,4 +238,5 @@ class TestPpt:
         )
 
         logger.info(f"[TP-006] 섹션 수 입력 제한 메시지 확인 완료 - {case_name}")
+
 

@@ -30,8 +30,11 @@ class ToolPptPage(BasePage):
     # PPT 생성 / 다시 생성 버튼
     PPT_GENERATE_BUTTON = (By.CSS_SELECTOR, "button[type='submit'][form='tool-factory-create_pptx']")
     
-    # 결과 다시 생성하기 창 다시 생성 버튼
+    # 결과 다시 생성하기 팝업창 다시 생성 버튼
     REGENERATE_CONFIRM_BUTTON = (By.CSS_SELECTOR, "div[role='dialog'] button[type='submit'][form='tool-factory-create_pptx']")
+
+    # 결과 다시 생성하기 팝업
+    DIALOG_CONTAINER = (By.CSS_SELECTOR,"div.MuiDialog-container[role='presentation']")
 
     # PPT 생성 결과 다운로드 버튼
     PPT_RESULT_DOWNLOAD_BUTTON = (By.CSS_SELECTOR, "a[href*='elicebackendstorage.blob.core.windows.net'][target='_blank']")
@@ -84,11 +87,12 @@ class ToolPptPage(BasePage):
         """PPT 섹션 수를 입력합니다."""
         self.clear_and_enter_text(self.SECTION_COUNT_INPUT, str(count))
 
-    def click_deep_research_switch(self):
-        """심층조사 모드 스위치를 클릭합니다."""
+    def turn_on_deep_research_mode(self):
+        """심층조사 모드를 켜진 상태로 만듭니다."""
         switch = self.wait.until(EC.presence_of_element_located(self.DEEP_RESEARCH_SWITCH))
 
-        self.driver.execute_script("arguments[0].click();", switch)
+        if not switch.is_selected():
+            self.driver.execute_script("arguments[0].click();", switch)
 
     def click_generate_button(self):
         """PPT 생성 또는 다시 생성 버튼을 클릭합니다."""
@@ -96,25 +100,64 @@ class ToolPptPage(BasePage):
 
         generate_button.click()
 
-    def click_confirm_button_if_visible(self):
+    def click_confirm_button_if_visible(self, timeout=5):
         """결과 다시 생성하기 팝업창이 뜨면 '다시 생성' 버튼을 클릭합니다."""
-        confirm_buttons = self.driver.find_elements(*self.REGENERATE_CONFIRM_BUTTON)
+        short_wait = WebDriverWait(self.driver, timeout)
 
-        if confirm_buttons and confirm_buttons[0].is_displayed():
-            confirm_buttons[0].click()
+        try:
+            confirm_button = short_wait.until(EC.element_to_be_clickable(self.REGENERATE_CONFIRM_BUTTON))
+
+            confirm_button.click()
+
+            self.long_wait.until(
+                lambda driver: not any(
+                    dialog.is_displayed()
+                    for dialog in driver.find_elements(*self.DIALOG_CONTAINER)
+                )
+            )
+
             return True
 
-        return False
+        except TimeoutException:
+            return False
     
-    def wait_for_result_button_ready(self):
-        """PPT 생성 결과 다운로드 버튼이 노출될 때까지 대기합니다."""
-        return self.long_wait.until(EC.element_to_be_clickable(self.PPT_RESULT_DOWNLOAD_BUTTON))
 
-    def click_result_button(self):
+
+    def get_result_download_href(self):
+        """현재 PPT 결과 다운로드 링크를 반환합니다."""
+        result_buttons = self.driver.find_elements(*self.PPT_RESULT_DOWNLOAD_BUTTON)
+
+        for button in result_buttons:
+            if button.is_displayed() and button.get_attribute("href"):
+                return button.get_attribute("href")
+
+        return None
+    
+    def wait_for_new_result_button(self, before_href):
+        """기존 다운로드 링크와 다른 새 결과 다운로드 버튼이 나타날 때까지 대기합니다."""
+        return self.long_wait.until(
+            lambda driver: next(
+                (
+                    button
+                    for button in driver.find_elements(*self.PPT_RESULT_DOWNLOAD_BUTTON)
+                    if button.is_displayed()
+                    and button.get_attribute("href")
+                    and button.get_attribute("href") != before_href
+                ),
+                None
+            )
+        )
+    
+    def click_result_button(self, result_button=None):
         """PPT 생성 결과 다운로드 버튼을 클릭합니다."""
-        result_button = self.long_wait.until(EC.element_to_be_clickable(self.PPT_RESULT_DOWNLOAD_BUTTON))
+        if result_button is None:
+            result_button = self.long_wait.until(EC.element_to_be_clickable(self.PPT_RESULT_DOWNLOAD_BUTTON))
+
+        self.driver.execute_script("arguments[0].scrollIntoView({block: 'center'});", result_button)
 
         result_button.click()
+
+
 
     def get_limit_message_or_none(self, expected_message, timeout=3):
         """입력 제한 메시지가 있으면 반환하고, 없으면 None을 반환합니다."""
@@ -162,5 +205,7 @@ class ToolPptPage(BasePage):
     def get_section_count_value(self):
         """섹션 수 입력칸의 현재 값을 반환합니다."""
         return self.get_input_value(self.SECTION_COUNT_INPUT)
+    
+
 
     # 생성 결과 다운받기 수정 -> 이전 생성된 ppt 다운받기 버튼이 눌리고 있음
