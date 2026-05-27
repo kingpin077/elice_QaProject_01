@@ -97,7 +97,7 @@ class ToolPptPage(BasePage):
         generate_button.click()
 
     def click_confirm_button_if_visible(self):
-        """결과 다시 생성하기 창이 뜨면 '다시 생성' 버튼을 클릭합니다."""
+        """결과 다시 생성하기 팝업창이 뜨면 '다시 생성' 버튼을 클릭합니다."""
         confirm_buttons = self.driver.find_elements(*self.REGENERATE_CONFIRM_BUTTON)
 
         if confirm_buttons and confirm_buttons[0].is_displayed():

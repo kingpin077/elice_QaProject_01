@@ -54,18 +54,17 @@ class TestPpt:
         opened_ppt_page.click_deep_research_switch()
         logger.info("[TP-001] 심층조사 모드 클릭 완료")
 
-        # 생성버튼 클릭
+        # 생성 버튼 클릭
         opened_ppt_page.click_generate_button()
         logger.info("[TP-001] PPT 생성 버튼 클릭 완료")
         
-        # 결과 다시 생성하기 창 클릭
+        # 결과 다시 생성하기 팝업 다시 생성 버튼 클릭
         is_confirm_clicked = opened_ppt_page.click_confirm_button_if_visible()
 
         if is_confirm_clicked:
             logger.info("[TP-001] 결과 다시 생성 확인 버튼 클릭 완료")
         else:
             logger.info("[TP-001] 결과 다시 생성 확인 창 미노출")
-
 
         # PPT 생성 결과 다운로드 버튼 대기
         result_button = opened_ppt_page.wait_for_result_button_ready()
