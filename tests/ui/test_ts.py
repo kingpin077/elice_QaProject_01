@@ -50,7 +50,7 @@ class TestLessonPlan:
         *** 생성 내용의 정확성은 수동 검증 필요
         """
         if ts_page.is_already_generated():
-            logger.info("[TS-001] 이미 생성된 계정 - 다시 생성 모드")
+            logger.info("[TS-001] 이미 생성된 계정 - 다시 생성 모드") #이미 생성된 계정일시 이미 이전 입력된 값이 적용되어 있음
         else:
             logger.info("[TS-001] 첫 생성 계정 - 초기 생성 모드")
             ts_page.fill_required_fields(
@@ -195,7 +195,7 @@ class TestLessonPlan:
         ts_page.upload_file_by_click(os.path.abspath(filepath))
         assert ts_page.is_upload_failed(), \
             f"[BUG] [{description}] 업로드 시 실패해야 합니다."
-        logger.info(f"[TS-007/008] {description} 업로드 실패 확인")
+        logger.info(f"[TS-007_미지원파일/TS-008_100MB초과파일] {description} 업로드 실패 확인")
 
     # ---------------------------------------------------------------------------------
     def test_TS_009_required_fields_only(self, logged_in_driver, base_url, ts_page):
@@ -355,6 +355,7 @@ class TestLessonPlan:
             )
             ts_page.enter_comment(DEFAULT_COMMENT)
 
+        ts_page.select_quick_generation() #빠른 생성 모드 (빠르게 테스트 하기 위해)
         ts_page.click_generate()
         assert ts_page.wait_for_generation_complete(), "[BUG] 1차 생성 실패"
         first_content = ts_page.get_result_content()

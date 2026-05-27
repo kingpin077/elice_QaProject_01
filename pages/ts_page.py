@@ -217,7 +217,7 @@ class TSPage(BasePage):
         try:
             WebDriverWait(self.driver, 5).until(
                 EC.presence_of_element_located(
-                    (self.UPLOAD_SUCCESS)
+                    self.UPLOAD_SUCCESS
                 )
             )
             return True
