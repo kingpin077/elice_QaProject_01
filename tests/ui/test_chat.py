@@ -2,10 +2,7 @@
 헬피챗 채팅 전송 및 AI 응답 기능에 대한 UI 시나리오 테스트 스크립트.
 """
 
-import os
-import pytest
 import allure
-import time
 import logging
 from pages.chat_page import ChatPage
 from selenium.webdriver.common.by import By
@@ -43,13 +40,12 @@ class TestChat:
         assert len(response_text.strip()) > 0, "AI 응답 텍스트가 비어있습니다."
 
         # 5. screenshots 이미지 생성
-        screenshot_path = chat_page.save_full_page_screenshot(
-            "CH-001_send_chat_and_receive_response.png"
-        )
+        screenshot_path = chat_page.save_full_page_screenshot("CH-001_send_chat_and_receive_response.png")
 
         logger.info(f"전송한 메시지: {QA_TEST_MESSAGE}")
         logger.info(f"AI 응답 내용: {response_text}")
-        print(f"\n✅ 전체 스크린샷 저장 완료: {screenshot_path}")
+
+        logger.info(f"[CH-001] 스크린샷 저장 완료, 수동 검증 대기중: {screenshot_path}")
         
 
     #[CH-002]-----------------------------------------------------------------------
@@ -78,15 +74,10 @@ class TestChat:
         # 응답 여부 확인
         assert len(response_text.strip()) > 0, "AI 응답 텍스트가 비어있습니다."
 
-        time.sleep(2)
-
         # 5. screenshots 이미지 생성
-        screenshot_path = chat_page.save_full_page_screenshot(
-            "CH-002_long_question_full_response.png"
-        )
+        screenshot_path = chat_page.save_full_page_screenshot("CH-002_long_question_full_response.png")
 
-        print(f"\n✅ 전체 스크린샷 저장 완료: {screenshot_path}")
-        logger.info(f"CH-002 스크린샷 저장 완료: {screenshot_path}")
+        logger.info(f"[CH-002] 스크린샷 저장 완료, 수동 검증 대기중: {screenshot_path}")
 
     
     #[CH-003]-----------------------------------------------------------------------
@@ -106,14 +97,12 @@ class TestChat:
             assert response_text is not None, f"{i + 1}번째 AI 응답 요소를 찾을 수 없습니다."
             assert len(response_text.strip()) > 0, f"{i + 1}번째 AI 응답 텍스트가 비어있습니다."
 
-            time.sleep(2)
+            screenshot_path = chat_page.save_full_page_screenshot("CH-003_same_question_response_{i + 1}.png")
+                
+            logger.info(f"CH-003-{i + 1} 스크린샷 저장 완료: {screenshot_path}")
+            
+        logger.info(f"[CH-003] 스크린샷 저장 완료, 수동 검증 대기중: {screenshot_path}")
 
-            screenshot_path = chat_page.save_full_page_screenshot(
-                f"CH-003_same_question_response_{i + 1}.png"
-            )
-
-            print(f"\n✅ {i + 1}번째 질문/응답 완료 - 스크린샷 저장: {screenshot_path}")
-            logger.info(f"CH-003 스크린샷 저장 완료: {screenshot_path}")
 
 
     #[CH-004]-----------------------------------------------------------------------
@@ -135,13 +124,10 @@ class TestChat:
         assert first_response is not None, "첫 번째 AI 응답 요소를 찾을 수 없습니다."
         assert len(first_response.strip()) > 0, "첫 번째 AI 응답 텍스트가 비어있습니다."
 
-        time.sleep(2)
+        first_screenshot_path = chat_page.save_full_page_screenshot("CH-004_context_memory_first_message.png")
 
-        first_screenshot_path = chat_page.save_full_page_screenshot(
-            "CH-004_context_memory_first_message.png"
-        )
-
-        print(f"\n✅ 1차 문맥 입력 후 스크린샷 저장 완료: {first_screenshot_path}")
+        logger.info(f"[CH-004-1차] 전송한 메시지: {first_message}")
+        logger.info(f"\n✅ 1차 문맥 입력 후 스크린샷 저장 완료: {first_screenshot_path}")
 
         chat_page.send_message(second_message)
 
@@ -150,15 +136,11 @@ class TestChat:
         assert second_response is not None, "첫 번째 AI 응답 요소를 찾을 수 없습니다."
         assert len(second_response.strip()) > 0, "첫 번째 AI 응답 텍스트가 비어있습니다."
 
-        time.sleep(2)
+        second_screenshot_path = chat_page.save_full_page_screenshot("CH-004_context_memory_second_question_response.png")
 
-        second_screenshot_path = chat_page.save_full_page_screenshot(
-            "CH-004_context_memory_second_question_response.png"
-        )
-
-        print(f"\n✅ 2차 문맥 확인 질문 후 스크린샷 저장 완료: {second_screenshot_path}")
-        print("\n✅ [CH-004] 문맥 유지 응답 테스트 완료")
-        logger.info(f"CH-004 전체 스크린샷 저장 완료: {second_screenshot_path}")
+        logger.info(f"[CH-004-2차] 전송한 메시지: {second_message}")
+        logger.info(f"\n✅ 2차 문맥 확인 질문 후 스크린샷 저장 완료: {second_screenshot_path}")
+        logger.info(f"[CH-004] 스크린샷 저장 완료, 수동 검증 대기중")
 
 
     # [CH-005]-----------------------------------------------------------------------
@@ -179,12 +161,10 @@ class TestChat:
         assert response_text is not None, "AI 응답 요소를 찾을 수 없습니다."
         assert len(response_text.strip()) > 0, "AI 응답 텍스트가 비어있습니다."
 
-        time.sleep(2)
+        screenshot_path = chat_page.save_full_page_screenshot("CH-005_code_generation_response.png")
 
-        screenshot_path = chat_page.save_full_page_screenshot(
-            "CH-005_code_generation_response.png"
-        )
-        logger.info(f"CH-005 스크린샷 저장 완료: {screenshot_path}")
+        logger.info(f"[CH-005] 전송한 메시지: {test_message}")
+        logger.info(f"[CH-005] 스크린샷 저장 완료, 수동 검증 대기중: {screenshot_path}")
 
 
     #[CH-006]-----------------------------------------------------------------------
@@ -195,9 +175,7 @@ class TestChat:
         """
         chat_page = ChatPage(logged_in_driver)
 
-        test_message = (
-            "total = sum(range(1, 11)); print(total) 다음 Python 코드의 동작을 설명해줘. "
-        )
+        test_message = ("total = sum(range(1, 11)); print(total) 다음 Python 코드의 동작을 설명해줘. ")
 
         chat_page.send_message(test_message)
 
@@ -206,71 +184,97 @@ class TestChat:
         assert response_text is not None, "AI 응답 요소를 찾을 수 없습니다."
         assert len(response_text.strip()) > 0, "AI 응답 텍스트가 비어있습니다."
 
-        time.sleep(2)
+        screenshot_path = chat_page.save_full_page_screenshot("CH-006_code_explanation_response.png")
 
-        screenshot_path = chat_page.save_full_page_screenshot(
-            "CH-006_code_explanation_response.png"
-        )
-        logger.info(f"CH-006 스크린샷 저장 완료: {screenshot_path}")
+        logger.info(f"[CH-006] 전송한 메시지: {test_message}")
+        logger.info(f"[CH-006] 스크린샷 저장 완료, 수동 검증 대기중: {screenshot_path}")
 
 
-    # #[CH-009], [CH-010]-----------------------------------------------------------------------
-    # @allure.title("[CH-009], [CH-010] 이미지 생성 및 수정 테스트")
-    # def test__image_response(self, logged_in_driver):
-    #     """
-    #     [CH-009] 요청한 이미지가 올바르게 생성되어야 한다.
-    #     [CH-010] 이전 이미지에서 요청한대로 수정되어야 한다.
-    #     """
-    #     chat_page = ChatPage(logged_in_driver)
+    #[CH-009], [CH-010]-----------------------------------------------------------------------
+    @allure.title("[CH-009], [CH-010] 이미지 생성 및 수정 테스트")
+    def test_image_response(self, logged_in_driver):
+        """
+        [CH-009] 요청한 이미지가 올바르게 생성되어야 한다.
+        [CH-010] 이전 이미지에서 요청한대로 수정되어야 한다.
+        """
+        chat_page = ChatPage(logged_in_driver)
 
-    #     chat_page.click_plus_button()
+        # 플러스 버튼 클릭
+        chat_page.click_plus_button()
 
-    #     chat_page.click_image_generation_menu()
+        # 이미지 생성 클릭
+        chat_page.click_image_generation_menu()
 
-    #     first_message = ("고양이 이미지 생성해줘.")
-    #     second_message = ("머리 위에 빨간 리본을 추가해줘.")
+        first_message = ("고양이 이미지 생성해줘.")
+        second_message = ("머리 위에 빨간 리본을 추가해줘.")
 
-    #     chat_page.send_message(first_message)
+        # 1. 첫 번째 이미지 생성
+        before_image_count = chat_page.get_generated_image_count()
 
-    #     response_text = chat_page.wait_for_ai_response()
+        chat_page.send_message(first_message)
 
-    #     assert response_text is not None, "AI 응답 요소를 찾을 수 없습니다."
+        # 이미지 수가 이전보다 증가했는지 확인
+        chat_page.wait_for_generated_image_count_increased(before_image_count)
 
-    #     time.sleep(2)
+        # 이미지 생성 대기
+        chat_page.wait_for_latest_generated_image_loaded()
 
-    #     first_screenshot_path = chat_page.save_full_page_screenshot(
-    #         "CH-009_first_image_response.png"
-    #     )
-    #     logger.info(f"CH-009, CH-010 이미지 스크린샷 저장 완료: {first_screenshot_path}")
+        first_screenshot_path = chat_page.save_full_page_screenshot("CH-009_first_image_response.png")
+        logger.info(f"[CH-009] 전송한 메시지: {first_message}")
+        logger.info(f"[CH-009] 스크린샷 저장 완료 {first_screenshot_path}")
 
-    #     chat_page.send_message(second_message)
+        # 이미지 수정
+        before_image_count = chat_page.get_generated_image_count()
 
-    #     response_text = chat_page.wait_for_ai_response()
+        chat_page.send_message(second_message)
 
-    #     assert response_text is not None, "AI 응답 요소를 찾을 수 없습니다."
+        # 이미지 수가 이전보다 증가했는지 확인
+        chat_page.wait_for_generated_image_count_increased(before_image_count)
 
-    #     # 두 번째 요청 때는 이미 첫 번째 응답이 화면에 남아 있어 생성이 완료될 때까지 기다리지 않음
-    #     time.sleep(15)
+        # 이미지 생성 대기
+        chat_page.wait_for_latest_generated_image_loaded()
 
-    #     second_screenshot_path = chat_page.save_full_page_screenshot(
-    #         "CH-010_second_image_response.png"
-    #     )
+        second_screenshot_path = chat_page.save_full_page_screenshot("CH-010_second_image_response.png")
 
-    #     print("\n✅ [CH-009], [CH-010] 이미지 생성 및 수정 테스트 완료")
-    #     logger.info(f"CH-009, CH-010 이미지 수정 스크린샷 저장 완료: {second_screenshot_path}")
-
+        logger.info(f"[CH-010] 전송한 메시지: {second_message}")
+        logger.info(f"[CH-010] 스크린샷 저장 완료 {second_screenshot_path}")
+        logger.info(f"[CH-010], [CH-009] 스크린샷 저장 완료, 수동 검증 대기중")
 
 
     #[CH-011]-----------------------------------------------------------------------
+    @allure.title("[CH-011] PPT 생성 및 다운로드 기능 테스트")
+    def test_ppt_response(self, logged_in_driver):
+        """
+        [CH-011] 요청한대로 PPT 생성 및 다운로드되어야 한다.
+        """
+        chat_page = ChatPage(logged_in_driver)
+
+        # 플러스 버튼 클릭
+        chat_page.click_plus_button()
+
+        # ppt 생성 클릭
+        chat_page.click_ppt_generation_menu()
+
+        test_message = "QA를 설명하는 PPT 짧게 생성해줘"
+
+        chat_page.send_message(test_message)
+
+        # PPT 생성 완료 후 '생성 결과 받기' 버튼이 활성화될 때까지 대기
+        chat_page.wait_for_ppt_result_button_ready()
+        
+        screenshot_path = chat_page.save_full_page_screenshot("CH-011_ppt_respons.png")
+
+        logger.info(f"[CH-011] 전송한 메시지: {test_message}")
+        logger.info(f"[CH-011] PPT 생성 결과 버튼 활성화 확인 완료")
+        logger.info(f"[CH-011] 스크린샷 저장 완료, 수동 검증 대기중: {screenshot_path}")
 
 
-
-    #[CH-013], [CH-014]-------------------------------------------------------------
-    @allure.title("[CH-013],[CH-014] 검색 기능의 정확도 및 불러오기")
+    #[CH-012], [CH-013]-------------------------------------------------------------
+    @allure.title("[CH-012],[CH-013] 검색 기능의 정확도 및 불러오기")
     def test_find_history_by_search_keyword(self, logged_in_driver):
         """
-        [CH-015] 검색탭 상단에 “QA에 대해 30자 이내로 설명해줘“가 존재해야 한다.
-        [CH-016] 검색탭에서 질문을 검색했을 때 “QA에 대해 30자 이내로 설명해줘“가 존재해야 한다.
+        [CH-012] 검색탭 상단에 “QA에 대해 30자 이내로 설명해줘“가 존재해야 한다.
+        [CH-013] 검색탭에서 질문을 검색했을 때 “QA에 대해 30자 이내로 설명해줘“가 존재해야 한다.
         """
 
         chat_page = ChatPage(logged_in_driver)
@@ -285,18 +289,12 @@ class TestChat:
         chat_page.click_search_button()
 
         # 검색 기록 내 입력칸에 "QA에 대해 30자 이내로 설명해줘" 입력
-        search_input = chat_page.wait.until(
-            EC.element_to_be_clickable((By.CSS_SELECTOR, "input[placeholder='검색']"))
-        )
+        search_input = chat_page.wait.until(EC.element_to_be_clickable((By.CSS_SELECTOR, "input[placeholder='검색']")))
 
         search_input.clear()
         search_input.send_keys(QA_TEST_MESSAGE)
 
-        history_items = chat_page.wait.until(
-            EC.presence_of_all_elements_located(
-                (By.CSS_SELECTOR, "div[role='dialog'] a[href*='/ai-helpy-chat/chats/']")
-            )
-        )
+        history_items = chat_page.wait.until(EC.presence_of_all_elements_located((By.CSS_SELECTOR, "div[role='dialog'] a[href*='/ai-helpy-chat/chats/']")))
 
         for item in history_items:
             if QA_TEST_MESSAGE in item.text:
@@ -320,21 +318,21 @@ class TestChat:
                 )
 
 
-                print("\n✅ [CH-013], [CH-014] 검색어 입력 후 검색 결과 클릭 및 페이지 이동 확인 완료")
+                logger.info("[CH-012], [CH-013] 검색어 입력 후 검색 결과 클릭 및 페이지 이동 확인 완료")
 
                 break
         else:
             raise NoSuchElementException(
                 f"'{QA_TEST_MESSAGE}'가 포함된 검색 결과를 찾을 수 없습니다."
             )
-        logger.info("[CH-013/014] 검색 결과 클릭 및 대화 기록 불러오기 검증 완료")
+        logger.info("[CH-012/013] 검색 결과 클릭 및 대화 기록 불러오기 검증 완료")
 
 
-    #[CH-015]-----------------------------------------------------------------------
-    @allure.title("[CH-015] 채팅 바로가기")
+    #[CH-014]-----------------------------------------------------------------------
+    @allure.title("[CH-014] 채팅 바로가기")
     def test_find_history_by_clicking_sidebar_item(self, logged_in_driver):
         """
-        [CH-015] 좌측 사이트탭에 대화 기록이 존재하고 클릭하면 이전에 했던 대화 내용과 일치한다.
+        [CH-014] 좌측 사이트탭에 대화 기록이 존재하고 클릭하면 이전에 했던 대화 내용과 일치한다.
         """
 
         chat_page = ChatPage(logged_in_driver)
@@ -365,8 +363,8 @@ class TestChat:
         current_url = logged_in_driver.current_url
 
         assert current_url == target_url, (
-        f"좌측 사이드바 최신 대화 기록으로 이동하지 않았습니다. "
-        f"현재 URL: {current_url}, 기대 URL: {target_url}"
+            f"좌측 사이드바 최신 대화 기록으로 이동하지 않았습니다. "
+            f"현재 URL: {current_url}, 기대 URL: {target_url}"
         )
         # 이동한 화면에 이전 질문이 포함되어 있는지 확인
         page_text = logged_in_driver.find_element(By.TAG_NAME, "body").text
@@ -375,5 +373,4 @@ class TestChat:
             f"불러온 대화 기록 화면에 이전 질문 '{QA_TEST_MESSAGE}' 문구가 없습니다."
         )
 
-        print("\n✅ [CH-015] 좌측 사이드바 최신 대화 기록 클릭 및 이전 질문 일치 확인 완료")
-        logger.info("[CH-015] 좌측 사이드바 최신 대화 기록 클릭 및 이전 질문 일치 검증 완료")
+        logger.info("[CH-014] 좌측 사이드바 최신 대화 기록 클릭 및 이전 질문 일치 검증 완료")
