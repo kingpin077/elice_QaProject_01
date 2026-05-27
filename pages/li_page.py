@@ -68,27 +68,17 @@ class LIPage(BasePage):
 
     # --- 상태 확인 (검증용) -------------------------------------------------
     def get_password_input_type(self):
-        """비밀번호 입력 필드의 type 속성 반환 ('password' 또는 'text')"""
+        """비밀번호 입력 필드의 type 속성 반환 - 마스킹 용 ('password' 또는 'text')"""
         element = self.wait.until(EC.presence_of_element_located(self.PASSWORD_INPUT))
         return element.get_attribute("type")
 
     def is_login_successful(self):
         """로그인 성공 후 메인 페이지 URL 진입 여부 확인"""
         try:
-            self.wait.until(EC.url_contains("ai-helpy-chat"))
+            self.wait.until(EC.url_contains("qaproject.elice.io/ai-helpy-chat"))
             return True
         except TimeoutException:
             return False
-
-    def get_error_message(self):
-        """오류 메시지 텍스트 반환 (StaleElement 재시도 포함)"""
-        for attempt in range(3):
-            try:
-                element = self.wait.until(EC.visibility_of_element_located(self.ERROR_MESSAGE))
-                return element.text
-            except StaleElementReferenceException:
-                continue
-        raise StaleElementReferenceException("오류 메시지 요소를 가져오는데 실패했습니다.")
 
     def get_all_error_messages(self):
         """페이지 내 모든 오류 메시지를 리스트로 반환"""
