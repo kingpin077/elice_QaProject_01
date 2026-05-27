@@ -15,7 +15,7 @@ class MyAgentsPage(BasePage):
 
     BACK_BTN           = (By.CSS_SELECTOR, "a.MuiIconButton-root[href='/ai-helpy-chat/agents']")
     MAKE_AGENT_BTN     = (By.CSS_SELECTOR, "a[href='/ai-helpy-chat/agents/builder']")
-    AGENT_CARD         = (By.CSS_SELECTOR, "a.MuiCard-root.e19u7t260")
+    AGENT_CARD         = (By.CSS_SELECTOR, "a.MuiCard-root[href*='/agents/']")
     EDIT_BTN           = (By.CSS_SELECTOR, "button:has(svg[data-testid='penIcon'])")
     DELETE_BTN         = (By.CSS_SELECTOR, "button:has(svg[data-testid='trashIcon'])")
     SCROLL_AREA        = (By.CSS_SELECTOR, "[data-virtuoso-scroller='true']")

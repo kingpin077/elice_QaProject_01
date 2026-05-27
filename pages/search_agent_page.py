@@ -3,7 +3,10 @@
 에이전트 탐색 페이지의 UI 요소와 액션을 정의한 Page Object 클래스.
 """
 
+import re
+import platform
 from selenium.webdriver.common.by import By
+from selenium.webdriver.common.keys import Keys
 from selenium.webdriver.support import expected_conditions as EC
 from selenium.webdriver.support.ui import WebDriverWait
 from selenium.common.exceptions import TimeoutException, StaleElementReferenceException
@@ -13,6 +16,8 @@ from .base_page import BasePage
 class FindAgentPage(BasePage):
     """에이전트 탐색 페이지 조작 클래스"""
 
+    PAGE_TITLE_TEXT = "에이전트 탐색"
+
     SIDEBAR_BTN    = (By.CSS_SELECTOR, "a[href='/ai-helpy-chat/agents']")
     PAGE_TITLE     = (By.CSS_SELECTOR, "h2.MuiTypography-root.MuiTypography-body1")
     SEARCH_INPUT   = (By.CSS_SELECTOR, "input[placeholder='AI 에이전트 검색']")
@@ -20,6 +25,7 @@ class FindAgentPage(BasePage):
     MAKE_AGENT_BTN    = (By.CSS_SELECTOR, "a[href='/ai-helpy-chat/agents/builder']")
     MY_AGENTS_BTN     = (By.CSS_SELECTOR, "a[href='/ai-helpy-chat/agents/mine']")
     SCROLL_AREA       = (By.CSS_SELECTOR, "main [data-virtuoso-scroller='true']")
+    FILTER_CHIP       = (By.CSS_SELECTOR, ".swiper-wrapper .MuiChip-root[role='button']")
     ELLIPSIS_BTN      = (By.CSS_SELECTOR, "button:has(svg[data-testid='ellipsis-verticalIcon'])")
     DELETE_MENU_ITEM  = (By.CSS_SELECTOR, "li[role='menuitem']:has(svg[data-testid='trashIcon'])")
     DELETE_CONFIRM_BTN = (By.CSS_SELECTOR, "[role='dialog'] button.MuiButton-containedError")
@@ -37,7 +43,7 @@ class FindAgentPage(BasePage):
         """에이전트 탐색 페이지 로드 여부 확인"""
         try:
             element = self.wait.until(EC.visibility_of_element_located(self.PAGE_TITLE))
-            return element.text == "에이전트 탐색"
+            return element.text == self.PAGE_TITLE_TEXT
         except TimeoutException:
             return False
 
@@ -83,7 +89,10 @@ class FindAgentPage(BasePage):
             self.wait.until(EC.presence_of_element_located(self.AGENT_CARD))
         except TimeoutException:
             return False
-        return any(name in card.text for card in self.driver.find_elements(*self.AGENT_CARD))
+        try:
+            return any(name in card.text for card in self.driver.find_elements(*self.AGENT_CARD))
+        except StaleElementReferenceException:
+            return False
 
     def wait_until_agent_visible(self, name, timeout=60):
         """에이전트가 탐색 목록에 나타날 때까지 스크롤하며 폴링 (서버 반영 지연 대응)"""
@@ -125,6 +134,51 @@ class FindAgentPage(BasePage):
         """삭제 확인 다이얼로그에서 '삭제' 버튼 클릭 → 다이얼로그 닫힘 대기"""
         self.click(self.DELETE_CONFIRM_BTN)
         self.wait.until(EC.invisibility_of_element_located(self.DELETE_CONFIRM_BTN))
+
+    _MIDDLE_DOTS = re.compile(r'[·‧⋅・･•∙]')
+
+    def _norm_chip(self, s):
+        """중간점 계열 유니코드를 통일하고 중간점 주변 공백 제거"""
+        s = self._MIDDLE_DOTS.sub('·', s)
+        s = re.sub(r'\s*·\s*', '·', s)
+        return s.strip()
+
+    def click_filter(self, text):
+        """필터 칩을 텍스트로 찾아 JS 클릭 — Swiper overflow 및 중간점 유니코드 변이 대응"""
+        self.wait.until(EC.presence_of_element_located(self.FILTER_CHIP))
+        chips = self.driver.find_elements(*self.FILTER_CHIP)
+        normalized_target = self._norm_chip(text)
+        found = []
+        for chip in chips:
+            chip_text = self.driver.execute_script("return arguments[0].textContent.trim()", chip)
+            found.append(chip_text)
+            if self._norm_chip(chip_text) == normalized_target:
+                self.driver.execute_script("arguments[0].click()", chip)
+                return
+        raise AssertionError(
+            f"필터 칩 '{text}'을 찾을 수 없습니다. "
+            f"발견된 칩(repr): {[repr(t) for t in found]}"
+        )
+
+    def search(self, text):
+        """검색창을 초기화하고 text 입력 (빈 문자열이면 초기화만)"""
+        select_all = Keys.COMMAND if platform.system() == "Darwin" else Keys.CONTROL
+        el = self.wait.until(EC.visibility_of_element_located(self.SEARCH_INPUT))
+        el.click()
+        el.send_keys(select_all, 'a')
+        el.send_keys(Keys.DELETE)
+        if text:
+            el.send_keys(text)
+
+    def wait_for_no_results(self, timeout=10):
+        """검색 결과가 없을 때 에이전트 카드가 사라질 때까지 폴링 대기"""
+        try:
+            WebDriverWait(self.driver, timeout).until(
+                EC.invisibility_of_element_located(self.AGENT_CARD)
+            )
+            return True
+        except TimeoutException:
+            return False
 
     def delete_agent(self, name):
         """에이전트 탐색 목록에서 스크롤로 찾아 삭제까지 완료"""

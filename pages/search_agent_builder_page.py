@@ -3,6 +3,7 @@
 에이전트 만들기/수정 페이지의 UI 요소와 액션을 정의한 Page Object 클래스.
 """
 
+import platform
 from selenium.webdriver.common.by import By
 from selenium.webdriver.common.keys import Keys
 from selenium.webdriver.support import expected_conditions as EC
@@ -76,9 +77,10 @@ class AgentBuilderPage(BasePage):
 
     def clear_name(self):
         """에이전트 이름 입력창을 비움"""
+        select_all = Keys.COMMAND if platform.system() == "Darwin" else Keys.CONTROL
         element = self.wait.until(EC.visibility_of_element_located(self.NAME_INPUT))
         element.click()
-        element.send_keys(Keys.CONTROL, 'a')
+        element.send_keys(select_all, 'a')
         element.send_keys(Keys.DELETE)
 
     def enter_system_prompt(self, text):
@@ -88,9 +90,10 @@ class AgentBuilderPage(BasePage):
 
     def clear_system_prompt(self):
         """규칙(시스템 프롬프트) 입력창을 비움"""
+        select_all = Keys.COMMAND if platform.system() == "Darwin" else Keys.CONTROL
         element = self.wait.until(EC.visibility_of_element_located(self.SYSTEM_PROMPT))
         element.click()
-        element.send_keys(Keys.CONTROL, 'a')
+        element.send_keys(select_all, 'a')
         element.send_keys(Keys.DELETE)
 
     def is_create_button_enabled(self):
@@ -162,17 +165,15 @@ class AgentBuilderPage(BasePage):
         locator = (By.CSS_SELECTOR, f"input[name='conversationStarters.{index}.value']")
         return self.wait.until(EC.visibility_of_element_located(locator)).get_attribute("value")
 
-    def upload_knowledge_file(self, file_path):
-        """지식 파일 업로드 — hidden input에 JS로 파일 경로 주입 후 성공 아이콘 대기"""
+    def upload_knowledge_file(self, file_path, check_success=True):
+        """지식 파일 업로드 — hidden input에 JS로 파일 경로 주입. check_success=False이면 성공 아이콘 대기 생략"""
         el = self.wait.until(EC.presence_of_element_located(self.KNOWLEDGE_INPUT))
         self.driver.execute_script("arguments[0].removeAttribute('hidden')", el)
         el.send_keys(str(file_path))
-        try:
+        if check_success:
             WebDriverWait(self.driver, 30).until(
                 EC.presence_of_element_located(self.KNOWLEDGE_SUCCESS)
             )
-        except TimeoutException:
-            pass
 
     def delete_knowledge_file(self, file_name=None):
         """지식 파일 삭제 버튼 JS 클릭 — 파일이 하나일 때 직접 클릭, 여러 개면 파일명으로 매칭"""

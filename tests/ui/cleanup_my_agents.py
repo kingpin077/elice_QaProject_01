@@ -6,7 +6,6 @@
 실행: pytest tests/ui/cleanup_my_agents.py -v -s
 """
 
-import time
 import logging
 from selenium.webdriver.common.by import By
 from selenium.webdriver.support import expected_conditions as EC
@@ -37,7 +36,10 @@ def test_cleanup_all_my_agents(logged_in_driver, base_url):
     for _ in range(200):  # 최대 200개, 무한루프 방지
         my_agents_page.scroll_to_top()
         my_agents_page.scroll_to_bottom()
-        time.sleep(0.5)  # virtuoso 렌더링 대기
+        try:
+            wait.until(EC.presence_of_element_located(_AGENT_CARD))
+        except TimeoutException:
+            pass
 
         cards = driver.find_elements(*_AGENT_CARD)
         if not cards:
