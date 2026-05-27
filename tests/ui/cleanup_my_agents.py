@@ -12,7 +12,8 @@ from selenium.webdriver.common.by import By
 from selenium.webdriver.support import expected_conditions as EC
 from selenium.webdriver.support.ui import WebDriverWait
 from selenium.common.exceptions import TimeoutException, StaleElementReferenceException
-from pages.find_agent_page import FindAgentPage, MyAgentsPage
+from pages.search_agent_page import FindAgentPage
+from pages.search_agent_my_page import MyAgentsPage
 
 logger = logging.getLogger(__name__)
 
@@ -25,11 +26,11 @@ def test_cleanup_all_my_agents(logged_in_driver, base_url):
     driver = logged_in_driver
     wait   = WebDriverWait(driver, 10)
 
-    find_agent_page = FindAgentPage(driver, base_url)
+    search_agent_page = FindAgentPage(driver, base_url)
     my_agents_page  = MyAgentsPage(driver, base_url)
 
-    find_agent_page.open()
-    find_agent_page.click_my_agents()
+    search_agent_page.open()
+    search_agent_page.click_my_agents()
 
     deleted_count = 0
 

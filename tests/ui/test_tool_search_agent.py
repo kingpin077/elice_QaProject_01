@@ -32,21 +32,21 @@ class TestFindAgentPageLoad:
         [SA-001] 사이드바에서 '에이전트 탐색' 클릭 시
         에이전트 탐색 페이지가 정상적으로 로드되어야 한다.
         """
-        find_agent_page = FindAgentPage(logged_in_driver, base_url)
+        search_agent_page = FindAgentPage(logged_in_driver, base_url)
 
-        find_agent_page.open()
+        search_agent_page.open()
 
-        assert find_agent_page.is_page_loaded(), \
+        assert search_agent_page.is_page_loaded(), \
             "[실패] 에이전트 탐색 페이지 타이틀이 표시되지 않습니다."
 
         current_url = logged_in_driver.current_url
         assert "/ai-helpy-chat/agents" in current_url, \
             f"[실패] 에이전트 탐색 페이지 URL이 올바르지 않습니다. 현재 URL: {current_url}"
 
-        assert find_agent_page.is_search_input_visible(), \
+        assert search_agent_page.is_search_input_visible(), \
             "[실패] 에이전트 검색 입력창이 표시되지 않습니다."
 
-        assert find_agent_page.has_agent_cards(), \
+        assert search_agent_page.has_agent_cards(), \
             "[실패] 에이전트 카드 목록이 표시되지 않습니다."
 
         logger.info(f"에이전트 탐색 페이지 정상 로드 확인. URL: {current_url}")
@@ -63,11 +63,11 @@ class TestFindAgentBuilderNavigation:
         [SA-002] 에이전트 탐색 페이지에서 '만들기' 버튼 클릭 시 빌더 페이지로 이동되고,
         뒤로가기 버튼 클릭 시 에이전트 탐색 페이지로 정상 복귀되어야 한다.
         """
-        find_agent_page = FindAgentPage(logged_in_driver, base_url)
+        search_agent_page = FindAgentPage(logged_in_driver, base_url)
         builder_page = AgentBuilderPage(logged_in_driver, base_url)
 
-        find_agent_page.open()
-        find_agent_page.click_make_agent()
+        search_agent_page.open()
+        search_agent_page.click_make_agent()
 
         builder_url = logged_in_driver.current_url
         assert "/ai-helpy-chat/agents/" in builder_url and "/builder" in builder_url, \
@@ -75,7 +75,7 @@ class TestFindAgentBuilderNavigation:
 
         builder_page.click_back()
 
-        assert find_agent_page.is_page_loaded(), \
+        assert search_agent_page.is_page_loaded(), \
             "[실패] 뒤로가기 후 에이전트 탐색 페이지로 복귀되지 않았습니다."
 
         current_url = logged_in_driver.current_url
@@ -96,11 +96,11 @@ class TestFindAgentMyAgentsNavigation:
         [SA-003] 내 에이전트 페이지에서 뒤로가기 클릭 시
         에이전트 탐색 페이지로 정상 복귀되어야 한다.
         """
-        find_agent_page = FindAgentPage(logged_in_driver, base_url)
+        search_agent_page = FindAgentPage(logged_in_driver, base_url)
         my_agents_page = MyAgentsPage(logged_in_driver, base_url)
 
-        find_agent_page.open()
-        find_agent_page.click_my_agents()
+        search_agent_page.open()
+        search_agent_page.click_my_agents()
 
         my_agents_url = logged_in_driver.current_url
         assert "/ai-helpy-chat/agents/mine" in my_agents_url, \
@@ -108,7 +108,7 @@ class TestFindAgentMyAgentsNavigation:
 
         my_agents_page.click_back()
 
-        assert find_agent_page.is_page_loaded(), \
+        assert search_agent_page.is_page_loaded(), \
             "[실패] 뒤로가기 후 에이전트 탐색 페이지로 복귀되지 않았습니다."
 
         current_url = logged_in_driver.current_url
@@ -120,11 +120,11 @@ class TestFindAgentMyAgentsNavigation:
         [SA-004] 내 에이전트 페이지에서 만들기 버튼 클릭 시
         에이전트 빌더 페이지로 정상 이동되어야 한다.
         """
-        find_agent_page = FindAgentPage(logged_in_driver, base_url)
+        search_agent_page = FindAgentPage(logged_in_driver, base_url)
         my_agents_page = MyAgentsPage(logged_in_driver, base_url)
 
-        find_agent_page.open()
-        find_agent_page.click_my_agents()
+        search_agent_page.open()
+        search_agent_page.click_my_agents()
 
         my_agents_url = logged_in_driver.current_url
         assert "/ai-helpy-chat/agents/mine" in my_agents_url, \
@@ -150,11 +150,11 @@ class TestAgentBuilderValidation:
         [SA-005] 이름과 규칙 중 하나라도 비어 있으면 만들기 버튼이 비활성화되고,
         둘 다 입력 시에만 만들기 버튼이 활성화되어야 한다.
         """
-        find_agent_page = FindAgentPage(logged_in_driver, base_url)
+        search_agent_page = FindAgentPage(logged_in_driver, base_url)
         builder_page = AgentBuilderPage(logged_in_driver, base_url)
 
-        find_agent_page.open()
-        find_agent_page.click_make_agent()
+        search_agent_page.open()
+        search_agent_page.click_make_agent()
         builder_page.click_form_tab()
 
         # 1. 이름·규칙 모두 비어있을 때 만들기 버튼 비활성화
@@ -198,13 +198,13 @@ class TestAgentCreation:
         [SA-006] 이름·규칙 입력 후 만들기 → 나만 보기 저장 → 내 에이전트 목록에서 확인 →
         수정하기 클릭 후 입력했던 이름·규칙과 일치하는지 검증한다.
         """
-        find_agent_page = FindAgentPage(logged_in_driver, base_url)
+        search_agent_page = FindAgentPage(logged_in_driver, base_url)
         builder_page    = AgentBuilderPage(logged_in_driver, base_url)
         my_agents_page  = MyAgentsPage(logged_in_driver, base_url)
 
         # 빌더 진입 및 폼 작성
-        find_agent_page.open()
-        find_agent_page.click_make_agent()
+        search_agent_page.open()
+        search_agent_page.click_make_agent()
         builder_page.click_form_tab()
         builder_page.enter_name(self._AGENT_NAME)
         builder_page.enter_system_prompt(self._AGENT_RULES)
@@ -218,7 +218,7 @@ class TestAgentCreation:
 
         # 뒤로가기 → 에이전트 탐색 페이지 복귀 → 내 에이전트 이동
         builder_page.click_back()
-        find_agent_page.click_my_agents()
+        search_agent_page.click_my_agents()
         logger.info("[3/6] 뒤로가기 → 에이전트 탐색 → 내 에이전트 이동 완료")
 
         # 목록 스크롤 후 생성된 에이전트 확인
@@ -238,8 +238,8 @@ class TestAgentCreation:
         logger.info("[5/6] 수정하기 진입 후 이름·규칙 설정 일치 검증 완료")
 
         # 내 에이전트로 이동 후 에이전트 삭제
-        find_agent_page.open()
-        find_agent_page.click_my_agents()
+        search_agent_page.open()
+        search_agent_page.click_my_agents()
         my_agents_page.delete_agent(self._AGENT_NAME)
         assert not my_agents_page.is_agent_visible(self._AGENT_NAME), \
             f"[실패] '{self._AGENT_NAME}' 에이전트가 삭제 후에도 목록에 남아있습니다."
@@ -260,12 +260,12 @@ class TestAgentOrgCreation:
         [SA-007] 기관 내 공유로 에이전트 생성 후
         에이전트 탐색 페이지 목록에 노출되는지 검증한다.
         """
-        find_agent_page = FindAgentPage(logged_in_driver, base_url)
+        search_agent_page = FindAgentPage(logged_in_driver, base_url)
         builder_page    = AgentBuilderPage(logged_in_driver, base_url)
 
         # 빌더 진입 및 폼 작성
-        find_agent_page.open()
-        find_agent_page.click_make_agent()
+        search_agent_page.open()
+        search_agent_page.click_make_agent()
         builder_page.click_form_tab()
         builder_page.enter_name(self._AGENT_NAME)
         builder_page.enter_system_prompt(self._AGENT_RULES)
@@ -279,19 +279,19 @@ class TestAgentOrgCreation:
 
         # 뒤로가기 → 사이드바 재클릭으로 탐색 목록 새로고침 → 에이전트 확인 (서버 반영 대기)
         builder_page.click_back()
-        find_agent_page.open()  # 사이드바 버튼 재클릭으로 목록 갱신
-        assert find_agent_page.wait_until_agent_visible(self._AGENT_NAME), \
+        search_agent_page.open()  # 사이드바 버튼 재클릭으로 목록 갱신
+        assert search_agent_page.wait_until_agent_visible(self._AGENT_NAME), \
             f"[실패] '{self._AGENT_NAME}' 에이전트가 탐색 목록에 없습니다."
         logger.info(f"[3/5] '{self._AGENT_NAME}' 에이전트 탐색 목록 확인")
 
         # 에이전트 탐색 페이지에서 줄임 메뉴(···)로 삭제
-        find_agent_page.delete_agent(self._AGENT_NAME)
+        search_agent_page.delete_agent(self._AGENT_NAME)
         logger.info("[4/5] 에이전트 탐색 페이지에서 삭제 완료")
 
         # 삭제 후 에이전트 탐색 목록에서 사라짐 확인
-        find_agent_page.open()
-        find_agent_page.scroll_to_bottom()
-        assert not find_agent_page.is_agent_visible(self._AGENT_NAME), \
+        search_agent_page.open()
+        search_agent_page.scroll_to_bottom()
+        assert not search_agent_page.is_agent_visible(self._AGENT_NAME), \
             f"[실패] '{self._AGENT_NAME}' 에이전트가 삭제 후에도 탐색 목록에 남아있습니다."
         logger.info(f"[5/5] 에이전트 삭제 후 탐색 목록에서 사라짐 확인")
 
@@ -313,13 +313,13 @@ class TestAgentDetailFields:
         [SA-008] 한줄 소개와 카테고리를 입력 후 에이전트 생성 시
         내 에이전트 카드에 한줄 소개가 표시되고, 수정 화면에서 입력값이 유지되어야 한다.
         """
-        find_agent_page = FindAgentPage(logged_in_driver, base_url)
+        search_agent_page = FindAgentPage(logged_in_driver, base_url)
         builder_page    = AgentBuilderPage(logged_in_driver, base_url)
         my_agents_page  = MyAgentsPage(logged_in_driver, base_url)
 
         # 빌더 진입 및 필드 입력
-        find_agent_page.open()
-        find_agent_page.click_make_agent()
+        search_agent_page.open()
+        search_agent_page.click_make_agent()
         builder_page.click_form_tab()
         builder_page.enter_name(self._AGENT_NAME)
         builder_page.enter_system_prompt(self._AGENT_RULES)
@@ -335,7 +335,7 @@ class TestAgentDetailFields:
 
         # 내 에이전트 이동 → 카드에 한줄 소개 표시 확인
         builder_page.click_back()
-        find_agent_page.click_my_agents()
+        search_agent_page.click_my_agents()
         my_agents_page.scroll_to_bottom()
         card = my_agents_page.find_agent_card(self._AGENT_NAME)
         assert card is not None, \
@@ -355,8 +355,8 @@ class TestAgentDetailFields:
         logger.info(f"[4/5] 수정 화면에서 한줄 소개·카테고리 저장 검증 완료")
 
         # 내 에이전트로 이동 후 삭제
-        find_agent_page.open()
-        find_agent_page.click_my_agents()
+        search_agent_page.open()
+        search_agent_page.click_my_agents()
         my_agents_page.delete_agent(self._AGENT_NAME)
         assert not my_agents_page.is_agent_visible(self._AGENT_NAME), \
             f"[실패] '{self._AGENT_NAME}' 에이전트가 삭제 후에도 목록에 남아있습니다."
@@ -378,13 +378,13 @@ class TestAgentConversationStarters:
         [SA-009] 시작 대화를 4개 입력 시 빌더 오른쪽 미리보기 패널에
         입력한 텍스트와 일치하는 버튼 4개가 표시되어야 한다.
         """
-        find_agent_page = FindAgentPage(logged_in_driver, base_url)
+        search_agent_page = FindAgentPage(logged_in_driver, base_url)
         builder_page    = AgentBuilderPage(logged_in_driver, base_url)
         my_agents_page  = MyAgentsPage(logged_in_driver, base_url)
 
         # 빌더 진입 및 기본 필드 입력
-        find_agent_page.open()
-        find_agent_page.click_make_agent()
+        search_agent_page.open()
+        search_agent_page.click_make_agent()
         builder_page.click_form_tab()
         builder_page.enter_name(self._AGENT_NAME)
         builder_page.enter_system_prompt(self._AGENT_RULES)
@@ -409,7 +409,7 @@ class TestAgentConversationStarters:
 
         # 내 에이전트 이동 → 에이전트 목록 확인
         builder_page.click_back()
-        find_agent_page.click_my_agents()
+        search_agent_page.click_my_agents()
         my_agents_page.scroll_to_bottom()
         assert my_agents_page.is_agent_visible(self._AGENT_NAME), \
             f"[실패] '{self._AGENT_NAME}' 에이전트가 내 에이전트 목록에 없습니다."
@@ -438,13 +438,13 @@ class TestAgentFeatureCheckboxes:
         [SA-010] 웹 검색·이미지 생성 체크박스 선택 후 에이전트 생성 시
         수정 화면에서 선택한 항목은 체크, 선택하지 않은 항목은 미체크 상태여야 한다.
         """
-        find_agent_page = FindAgentPage(logged_in_driver, base_url)
+        search_agent_page = FindAgentPage(logged_in_driver, base_url)
         builder_page    = AgentBuilderPage(logged_in_driver, base_url)
         my_agents_page  = MyAgentsPage(logged_in_driver, base_url)
 
         # 빌더 진입 및 기본 필드 입력
-        find_agent_page.open()
-        find_agent_page.click_make_agent()
+        search_agent_page.open()
+        search_agent_page.click_make_agent()
         builder_page.click_form_tab()
         builder_page.enter_name(self._AGENT_NAME)
         builder_page.enter_system_prompt(self._AGENT_RULES)
@@ -463,7 +463,7 @@ class TestAgentFeatureCheckboxes:
 
         # 내 에이전트 이동 → 수정(펜) → 체크박스 상태 검증
         builder_page.click_back()
-        find_agent_page.click_my_agents()
+        search_agent_page.click_my_agents()
         my_agents_page.scroll_to_bottom()
         my_agents_page.click_edit(self._AGENT_NAME)
 
@@ -476,8 +476,8 @@ class TestAgentFeatureCheckboxes:
         logger.info(f"[4/5] 수정 화면에서 체크박스 상태 검증 완료 — 체크: {self._CHECKED}, 미체크: {self._UNCHECKED}")
 
         # 내 에이전트로 이동 후 삭제
-        find_agent_page.open()
-        find_agent_page.click_my_agents()
+        search_agent_page.open()
+        search_agent_page.click_my_agents()
         my_agents_page.delete_agent(self._AGENT_NAME)
         assert not my_agents_page.is_agent_visible(self._AGENT_NAME), \
             f"[실패] '{self._AGENT_NAME}' 에이전트가 삭제 후에도 목록에 남아있습니다."
@@ -498,13 +498,13 @@ class TestAgentPhotoUpload:
         [SA-011] 에이전트 빌더에서 프로필 사진 업로드 시
         아바타 영역에 업로드한 이미지가 반영되어야 한다.
         """
-        find_agent_page = FindAgentPage(logged_in_driver, base_url)
+        search_agent_page = FindAgentPage(logged_in_driver, base_url)
         builder_page    = AgentBuilderPage(logged_in_driver, base_url)
         my_agents_page  = MyAgentsPage(logged_in_driver, base_url)
 
         # 빌더 진입 및 기본 필드 입력
-        find_agent_page.open()
-        find_agent_page.click_make_agent()
+        search_agent_page.open()
+        search_agent_page.click_make_agent()
         builder_page.click_form_tab()
         builder_page.enter_name(self._AGENT_NAME)
         builder_page.enter_system_prompt(self._AGENT_RULES)
@@ -522,7 +522,7 @@ class TestAgentPhotoUpload:
 
         # 내 에이전트 이동 → 수정 탭 진입 → 아바타 이미지 반영 확인
         builder_page.click_back()
-        find_agent_page.click_my_agents()
+        search_agent_page.click_my_agents()
         my_agents_page.scroll_to_bottom()
         my_agents_page.click_edit(self._AGENT_NAME)
         assert builder_page.is_photo_uploaded(), \
@@ -530,8 +530,8 @@ class TestAgentPhotoUpload:
         logger.info("[4/5] 수정 탭에서 아바타 이미지 저장 확인")
 
         # 내 에이전트로 이동 후 삭제
-        find_agent_page.open()
-        find_agent_page.click_my_agents()
+        search_agent_page.open()
+        search_agent_page.click_my_agents()
         my_agents_page.delete_agent(self._AGENT_NAME)
         assert not my_agents_page.is_agent_visible(self._AGENT_NAME), \
             f"[실패] '{self._AGENT_NAME}' 에이전트가 삭제 후에도 목록에 남아있습니다."
@@ -552,13 +552,13 @@ class TestAgentKnowledgeUpload:
         [SA-012] 에이전트 빌더에서 지식 파일 업로드 시
         수정 화면에서 성공 아이콘과 파일명이 표시되어야 한다.
         """
-        find_agent_page = FindAgentPage(logged_in_driver, base_url)
+        search_agent_page = FindAgentPage(logged_in_driver, base_url)
         builder_page    = AgentBuilderPage(logged_in_driver, base_url)
         my_agents_page  = MyAgentsPage(logged_in_driver, base_url)
 
         # 빌더 진입 및 기본 필드 입력
-        find_agent_page.open()
-        find_agent_page.click_make_agent()
+        search_agent_page.open()
+        search_agent_page.click_make_agent()
         builder_page.click_form_tab()
         builder_page.enter_name(self._AGENT_NAME)
         builder_page.enter_system_prompt(self._AGENT_RULES)
@@ -576,7 +576,7 @@ class TestAgentKnowledgeUpload:
 
         # 내 에이전트 이동 → 수정 탭 진입 → 지식 파일 반영 확인
         builder_page.click_back()
-        find_agent_page.click_my_agents()
+        search_agent_page.click_my_agents()
         my_agents_page.scroll_to_bottom()
         my_agents_page.click_edit(self._AGENT_NAME)
         assert builder_page.is_knowledge_file_uploaded(KNOWLEDGE_FILE.name), \
@@ -584,8 +584,8 @@ class TestAgentKnowledgeUpload:
         logger.info(f"[4/5] 수정 탭에서 지식 파일 '{KNOWLEDGE_FILE.name}' 및 성공 아이콘 확인")
 
         # 내 에이전트로 이동 후 삭제
-        find_agent_page.open()
-        find_agent_page.click_my_agents()
+        search_agent_page.open()
+        search_agent_page.click_my_agents()
         my_agents_page.delete_agent(self._AGENT_NAME)
         assert not my_agents_page.is_agent_visible(self._AGENT_NAME), \
             f"[실패] '{self._AGENT_NAME}' 에이전트가 삭제 후에도 목록에 남아있습니다."
@@ -621,13 +621,13 @@ class TestAgentEdit:
         [SA-013] 에이전트 전체 필드(이름·소개·카테고리·규칙·시작대화·지식·기능·사진) 수정 후
         업데이트 시 수정 화면에서 모든 변경 사항이 반영되어야 한다.
         """
-        find_agent_page = FindAgentPage(logged_in_driver, base_url)
+        search_agent_page = FindAgentPage(logged_in_driver, base_url)
         builder_page    = AgentBuilderPage(logged_in_driver, base_url)
         my_agents_page  = MyAgentsPage(logged_in_driver, base_url)
 
         # 초기 에이전트 생성
-        find_agent_page.open()
-        find_agent_page.click_make_agent()
+        search_agent_page.open()
+        search_agent_page.click_make_agent()
         builder_page.click_form_tab()
         builder_page.enter_name(self._INIT_NAME)
         builder_page.enter_system_prompt(self._INIT_RULES)
@@ -645,7 +645,7 @@ class TestAgentEdit:
 
         # 내 에이전트 → 수정 버튼 클릭 → 전체 필드 수정
         builder_page.click_back()
-        find_agent_page.click_my_agents()
+        search_agent_page.click_my_agents()
         my_agents_page.scroll_to_bottom()
         my_agents_page.click_edit(self._INIT_NAME)
         builder_page.enter_name(self._MOD_NAME)
@@ -669,8 +669,8 @@ class TestAgentEdit:
 
         # 내 에이전트 → 수정 탭 재진입 → 변경 사항 검증
         builder_page.click_back()
-        find_agent_page.open()
-        find_agent_page.click_my_agents()
+        search_agent_page.open()
+        search_agent_page.click_my_agents()
         my_agents_page.click_edit(self._MOD_NAME)
 
         assert builder_page.get_name_value() == self._MOD_NAME, \
@@ -696,8 +696,8 @@ class TestAgentEdit:
         logger.info("[4/5] 수정 사항 반영 검증 완료")
 
         # 에이전트 삭제
-        find_agent_page.open()
-        find_agent_page.click_my_agents()
+        search_agent_page.open()
+        search_agent_page.click_my_agents()
         my_agents_page.delete_agent(self._MOD_NAME)
         assert not my_agents_page.is_agent_visible(self._MOD_NAME), \
             f"[실패] '{self._MOD_NAME}' 에이전트가 삭제 후에도 목록에 남아있습니다."
