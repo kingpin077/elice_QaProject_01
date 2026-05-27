@@ -279,3 +279,4 @@ class TestToolDeepdiveGeneration:
             deepdive_review = ToolDeepdivePage(review_driver, base_url)
             deepdive_review.open()
             logger.info("결과 확인용 브라우저가 열렸습니다. 다운로드 후 직접 닫아주세요.")
+"""자동 다운로드로 변경 예정"""
