@@ -55,7 +55,7 @@ def _load_account():
     lock_test_id: 로그인 5분 제한 테스트때 사용할 아이디
     lock_test_password: 로그인 5분 제한 테스트때 사용할 비밀번호
     test_id: 이메일 형식 검사용 아이디
-
+    
     """
     json_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "account.json")
     with open(json_path, encoding="utf-8") as f:
@@ -319,9 +319,9 @@ def pytest_runtest_makereport(item, call):
                 #f"📊 *Allure - 자세한 화면 캡처 및 로그 확인:* [{report_url}|{report_url}]"
             )
 
-            #5. Jira 환경변수가 설정된 경우에만 티켓 생성 (비활성화 시 아래 주석 유지)
-            # if all([JIRA_URL, JIRA_EMAIL, JIRA_API_TOKEN, JIRA_PROJECT_KEY]):
-            #     issue_key = create_jira_bug_ticket(summary, description)
+            #5. Jira 환경변수가 설정된 경우에만 티켓 생성
+            if all([JIRA_URL, JIRA_EMAIL, JIRA_API_TOKEN, JIRA_PROJECT_KEY]):
+                issue_key = create_jira_bug_ticket(summary, description)
 
             # #6. 티켓 생성이 성공했다면 스크린샷 첨부
             # if issue_key:
