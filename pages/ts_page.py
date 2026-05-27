@@ -10,7 +10,8 @@ from selenium.common.exceptions import TimeoutException
 from selenium.webdriver.common.action_chains import ActionChains
 from .base_page import BasePage
 from .tool_page import ToolPage
-
+import glob
+import os
 
 class TSPage(BasePage):
     """수업지도안 도구 페이지 조작 및 검증 클래스"""
@@ -269,6 +270,20 @@ class TSPage(BasePage):
         """HWP 다운로드 클릭"""
         element = self.wait.until(EC.element_to_be_clickable(self.HWP_DOWNLOAD))
         element.click()  
+
+    def wait_for_download(self, download_dir, extension, before_files=None, timeout=30):
+        """새 파일이 다운로드 완료될 때까지 대기 후 새로 생긴 파일 목록 반환"""
+        before = set(before_files) if before_files else set()
+        
+        WebDriverWait(self.driver, timeout).until(
+            lambda d: (
+                len(set(glob.glob(os.path.join(download_dir, f"*.{extension}"))) - before) > 0
+                and not glob.glob(os.path.join(download_dir, "*.crdownload"))
+                and not glob.glob(os.path.join(download_dir, "*.tmp"))
+            )
+        )
+        new_files = set(glob.glob(os.path.join(download_dir, f"*.{extension}"))) - before
+        return list(new_files)
 
     # --- 상태 확인 (검증용) ---
 
