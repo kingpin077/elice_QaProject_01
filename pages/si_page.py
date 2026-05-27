@@ -90,9 +90,18 @@ class SIPage(BasePage):
         self.click(self.CREATE_ACCOUNT_BUTTON)
 
     def click_login_link(self):
-        """로그인 링크 클릭"""
-        self.click(self.LOGIN_LINK)
-
+        """로그인 링크 클릭 (StaleElement 재시도 포함)"""
+        for _ in range(3):
+            try:
+                element = self.wait.until(
+                    EC.presence_of_element_located(self.LOGIN_LINK)
+                )
+                element.click()
+                return
+            except StaleElementReferenceException:
+                continue
+        raise StaleElementReferenceException("로그인 링크를 클릭하는데 실패했습니다.")
+    
     # --- 상태 확인 (검증용) ---
     def is_signup_successful(self):
         """회원가입 성공 후 메인 페이지 진입 여부 확인"""
