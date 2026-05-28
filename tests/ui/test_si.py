@@ -346,6 +346,7 @@ class TestSignup:
         이메일 입력칸에 최대 길이를 초과하는 문자열을 입력하면
         길이 관련 오류 메시지가 표시되어야 한다.
     """)
+    @pytest.mark.known_bug
     def test_SI_015_email_max_length(self, driver, test_data):
         si_page = SIPage(driver)
         long_email = "a" * 490 + "@test.com"
@@ -386,6 +387,7 @@ class TestSignup:
         비밀번호 입력칸에 최대 길이를 초과하는 문자열을 입력하면
         길이 관련 오류 메시지가 표시되어야 한다.
     """)
+    @pytest.mark.known_bug
     def test_SI_015_password_max_length(self, driver, test_data):
         si_page = SIPage(driver)
         long_password = "A1!" + "a" * 497
@@ -426,6 +428,7 @@ class TestSignup:
         이름 입력칸에 최대 길이를 초과하는 문자열을 입력하면
         길이 관련 오류 메시지가 표시되어야 한다.
     """)
+    @pytest.mark.known_bug
     def test_SI_015_name_max_length(self, driver, test_data):
         si_page = SIPage(driver)
         long_name = "테" * 500

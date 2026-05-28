@@ -242,15 +242,25 @@ def logged_in_driver(driver, base_url, test_user):
 # [7] Jira API 연동 헬퍼 함수
 # =========================================================
 def is_duplicate_jira_ticket(summary):
-    """동일한 제목의 티켓이 이미 있는지 확인"""
-    url = f"{JIRA_URL}/rest/api/2/search"
+    url = f"{JIRA_URL}/rest/api/3/search/jql"
     auth = HTTPBasicAuth(JIRA_EMAIL, JIRA_API_TOKEN)
+
+    clean_summary = re.sub(r'[\"\[\]\{\}\(\)]', '', summary)
+
     query = {
-        "jql": f'project={JIRA_PROJECT_KEY} AND summary~"{summary}" AND status != Done',
+        "jql": f'project={JIRA_PROJECT_KEY} AND summary~"{clean_summary}" AND statusCategory != Done',
         "maxResults": 1
     }
-    response = requests.get(url, params=query, auth=auth)
-    return response.json().get("total", 0) > 0
+    try:
+        response = requests.get(url, params=query, auth=auth)
+        data = response.json()  # ← 여기 추가
+        issues = data.get("issues", [])
+        total = len(issues)
+        logger.info(f"[JIRA 중복 체크] summary: {clean_summary}, 결과: {total}건")
+        return total > 0
+    except Exception as e:
+        logger.error(f"[JIRA 중복 체크 에러] {e}")
+        return False
 
 def create_jira_bug_ticket(summary, description):
     """Jira REST API를 호출하여 버그 이슈를 자동 생성하고 이슈 키를 반환."""
@@ -334,12 +344,15 @@ def pytest_runtest_makereport(item, call):
             # 5. Jira 티켓 제목 및 내용 구성
             # CI/CD 서버(Jenkins 등)에서 주입해 주는 환경 변수를 가져옴. 로컬일 경우 기본 텍스트 출력.
             # report_url = os.getenv("ALLURE_REPORT_URL", "로컬 실행 (URL 없음)")
+            # known_bug 마커 확인 ← 여기에 추가
+            is_known_bug = item.get_closest_marker("known_bug") is not None
 
+            
             triggered_by = os.getenv("GITLAB_USER_NAME", "로컬 실행")
             triggered_email = os.getenv("GITLAB_USER_EMAIL", "")
             commit_author = os.getenv("CI_COMMIT_AUTHOR", "")
 
-            summary = f"[자동화 버그] {test_name} 테스트 실패"
+            summary = f"[{'알려진 버그' if is_known_bug else '자동화 버그'}] {test_name} 테스트 실패"
             description = (
                 f"UI 자동화 테스트 실행 중 결함이 발견되었습니다.\n\n"
                 f"* 🌐 실행 환경:* Chrome / Base URL: {item.funcargs.get('base_url', BASE_UI_URL)}\n"

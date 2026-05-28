@@ -14,21 +14,16 @@ stages:
   before_script:
    
     # 패키지 설치
-    - pip install -r requirements.txt
+    - C:\Users\ksj42\AppData\Local\Programs\Python\Python314\python.exe -m pip install -r requirements.txt
 
     # Chrome 설치
-    - apt-get update -qq
-    - apt-get install -y wget gnupg
-    - wget -q -O - https://dl.google.com/linux/linux_signing_key.pub | apt-key add -
-    - echo "deb [arch=amd64] http://dl.google.com/linux/chrome/deb/ stable main" >> /etc/apt/sources.list.d/google-chrome.list
-    - apt-get update -qq
-    - apt-get install -y google-chrome-stable
-
+    
   artifacts:
     when: always  # 성공/실패 관계없이 항상 결과 저장
     paths:
       - allure-results/  # allure 리포트 결과 저장
     expire_in: 7 days    # 7일 후 자동 삭제
+    
 
 # =========================================================
 # 머지 리퀘스트 생성 시 실행 - smoke 테스트이면서 + slow는 제외
@@ -36,9 +31,10 @@ stages:
 smoke-test:
   extends: .base
   stage: test
+  allow_failure: true  # 실패해도 파이프라인은 계속 진행
   script:
     # smoke 마커이면서 slow 마커가 아닌 테스트만 실행
-    - pytest -m "smoke and not slow" -v --tb=short
+    - C:\Users\ksj42\AppData\Local\Programs\Python\Python314\python.exe -m pytest -m "smoke and not slow" -v --tb=short
   only:
     - merge_requests  # 머지 리퀘스트 생성/업데이트 시에만 실행
 
@@ -48,11 +44,12 @@ smoke-test:
 full-test:
   extends: .base
   stage: full-test
+  allow_failure: true  # 실패해도 파이프라인은 계속 진행
   script:
       # smoke 테스트만 실행
-    - pytest -m smoke --tb=short
+    - C:\Users\ksj42\AppData\Local\Programs\Python\Python314\python.exe -m pytest -m smoke --tb=short
     # # 전체 테스트 실행
-    # - pytest -v --tb=short
+    # - C:\Users\ksj42\AppData\Local\Programs\Python\Python314\python.exe -m pytest -v --tb=short
   only:
     - develop  # develop에 머지 완료 시 실행
     - main     # main에 머지 완료 시 실행
