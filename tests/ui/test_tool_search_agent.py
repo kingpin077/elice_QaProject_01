@@ -1015,7 +1015,8 @@ class TestAgentCardNavigation:
         logger.info(f"[1/2] 탐색 페이지 진입 및 카드 로드 확인. URL: {explore_url}")
 
         # 첫 번째 카드 클릭 → 에이전트 페이지 이동 확인
-        search_agent_page.click_agent_card()
+        assert search_agent_page.click_agent_card(), \
+            "[실패] 에이전트 카드를 찾을 수 없습니다."
         current_url = logged_in_driver.current_url
         assert current_url != explore_url, \
             "[실패] 에이전트 카드 클릭 후 페이지 이동이 되지 않았습니다."

@@ -182,7 +182,7 @@ class FindAgentPage(BasePage):
             return False
 
     def click_agent_card(self, name=None):
-        """탐색 목록에서 에이전트 카드 클릭 — name 미지정 시 첫 번째 카드 클릭"""
+        """탐색 목록에서 에이전트 카드 클릭 — name 미지정 시 첫 번째 카드 클릭, 카드 없으면 False 반환"""
         before_url = self.driver.current_url
         self.wait.until(EC.presence_of_element_located(self.AGENT_CARD))
         cards = self.driver.find_elements(*self.AGENT_CARD)
@@ -190,9 +190,11 @@ class FindAgentPage(BasePage):
             target = cards[0] if cards else None
         else:
             target = next((c for c in cards if name in c.text), None)
-        assert target is not None, "에이전트 카드를 찾을 수 없습니다."
+        if target is None:
+            return False
         target.find_element(*self.AGENT_CARD_LINK).click()
         self.wait.until(lambda d: d.current_url != before_url)
+        return True
 
     def delete_agent(self, name):
         """에이전트 탐색 목록에서 스크롤로 찾아 삭제까지 완료"""

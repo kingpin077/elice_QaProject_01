@@ -113,7 +113,8 @@ class TestToolMakeQuizSingle:
             logger.info(f"[{i}회] '{topic}' 주제 퀴즈 생성 완료")
 
 
-@allure.severity(allure.severity_level.NORMAL)
+@pytest.mark.smoke
+@allure.severity(allure.severity_level.CRITICAL)
 @allure.feature("도구 기능")
 @allure.story("퀴즈 생성 도구")
 class TestToolMakeQuizMultiple:
@@ -164,7 +165,8 @@ class TestToolMakeQuizMultiple:
             logger.info(f"[{i}회] '{topic}' 주제 퀴즈 생성 완료")
 
 
-@allure.severity(allure.severity_level.NORMAL)
+@pytest.mark.smoke
+@allure.severity(allure.severity_level.CRITICAL)
 @allure.feature("도구 기능")
 @allure.story("퀴즈 생성 도구")
 class TestToolMakeQuizSubjective:
