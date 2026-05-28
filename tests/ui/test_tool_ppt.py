@@ -5,7 +5,6 @@ PPT 생성 기능에 대한 UI 시나리오 테스트 스크립트.
 import pytest
 import allure
 import logging
-import time
 from pages.tool_ppt_page import ToolPptPage
 
 logger = logging.getLogger(__name__)
@@ -30,63 +29,63 @@ def opened_ppt_page(logged_in_driver, base_url) -> ToolPptPage:
 class TestPpt:
     """PPT 생성 기능 검증 테스트 스위트"""
 
-# #[CH-001]-----------------------------------------------------------------------
+#[CH-001]-----------------------------------------------------------------------
 
-#     @pytest.mark.smoke
-#     @pytest.mark.slow
-#     @allure.title("[TP-001] ppt 생성 테스트")
-#     def test_create_ppt(self, opened_ppt_page: ToolPptPage):
-#         """[TP-001] 주제, 지시사항, 슬라이드/섹션 수 입력, 심층조사 모드 활성화 후 PPT가 정상 생성됨 """
+    @pytest.mark.smoke
+    @pytest.mark.slow
+    @allure.title("[TP-001] ppt 생성 테스트")
+    def test_create_ppt(self, opened_ppt_page: ToolPptPage):
+        """[TP-001] 주제, 지시사항, 슬라이드/섹션 수 입력, 심층조사 모드 활성화 후 PPT가 정상 생성됨 """
         
-#         # 주제 입력
-#         opened_ppt_page.enter_ppt_topic("QA란?")
+        # 주제 입력
+        opened_ppt_page.enter_ppt_topic("QA란?")
 
-#         # 지시사항 입력
-#         opened_ppt_page.enter_ppt_instruction("초보자도 이해하기 쉽게 설명")
+        # 지시사항 입력
+        opened_ppt_page.enter_ppt_instruction("초보자도 이해하기 쉽게 설명")
 
-#         logger.info("[TP-001] PPT 주제 및 지시사항 입력 완료")
+        logger.info("[TP-001] PPT 주제 및 지시사항 입력 완료")
 
-#         # 슬라이드 수 입력
-#         opened_ppt_page.enter_slides_count(3)
+        # 슬라이드 수 입력
+        opened_ppt_page.enter_slides_count(3)
 
-#         # 섹션 수 입력
-#         opened_ppt_page.enter_section_count(2)
+        # 섹션 수 입력
+        opened_ppt_page.enter_section_count(2)
 
-#         logger.info("[TP-001] PPT 슬라이드 수/섹션 수 입력 완료")
+        logger.info("[TP-001] PPT 슬라이드 수/섹션 수 입력 완료")
 
-#         # 심층조사 모드 클릭
-#         opened_ppt_page.turn_on_deep_research_mode()
-#         logger.info("[TP-001] 심층조사 모드 활성화 완료")
+        # 심층조사 모드 클릭
+        opened_ppt_page.turn_on_deep_research_mode()
+        logger.info("[TP-001] 심층조사 모드 활성화 완료")
 
-#         # 생성 전 기존 다운로드 링크 저장
-#         before_href = opened_ppt_page.get_result_download_href()
+        # 생성 전 기존 다운로드 링크 저장
+        before_href = opened_ppt_page.get_result_download_href()
         
-#         # 생성 버튼 클릭
-#         opened_ppt_page.click_generate_button()
-#         logger.info("[TP-001] PPT 생성 버튼 클릭 완료")
+        # 생성 버튼 클릭
+        opened_ppt_page.click_generate_button()
+        logger.info("[TP-001] PPT 생성 버튼 클릭 완료")
         
-#         # 결과 다시 생성하기 팝업 다시 생성 버튼 클릭
-#         is_confirm_clicked = opened_ppt_page.click_confirm_button_if_visible()
+        # 결과 다시 생성하기 팝업 다시 생성 버튼 클릭
+        is_confirm_clicked = opened_ppt_page.click_confirm_button_if_visible()
 
-#         if is_confirm_clicked:
-#             logger.info("[TP-001] 결과 다시 생성 확인 버튼 클릭 완료")
-#         else:
-#             logger.info("[TP-001] 결과 다시 생성 확인 창 미노출")
+        if is_confirm_clicked:
+            logger.info("[TP-001] 결과 다시 생성 확인 버튼 클릭 완료")
+        else:
+            logger.info("[TP-001] 결과 다시 생성 확인 창 미노출")
 
-#         # PPT 생성 결과 다운로드 버튼 대기
-#         result_button = opened_ppt_page.wait_for_new_result_button(before_href)
+        # PPT 생성 결과 다운로드 버튼 대기
+        result_button = opened_ppt_page.wait_for_new_result_button(before_href)
 
-#         assert result_button is not None, "PPT 생성 결과 다운로드 버튼이 노출되지 않았습니다."
-#         assert result_button.get_attribute("href"), "PPT 다운로드 링크가 존재하지 않습니다."
-#         assert result_button.get_attribute("href") != before_href, ("이전 PPT 다운로드 링크와 동일합니다. 새 결과가 생성되지 않았을 수 있습니다.")
+        assert result_button is not None, "PPT 생성 결과 다운로드 버튼이 노출되지 않았습니다."
+        assert result_button.get_attribute("href"), "PPT 다운로드 링크가 존재하지 않습니다."
+        assert result_button.get_attribute("href") != before_href, ("이전 PPT 다운로드 링크와 동일합니다. 새 결과가 생성되지 않았을 수 있습니다.")
 
-#         logger.info("[TP-001] PPT 생성 결과 다운로드 버튼 확인 완료")
+        logger.info("[TP-001] PPT 생성 결과 다운로드 버튼 확인 완료")
 
-#         # 생성 결과 다운받기
-#         opened_ppt_page.click_result_button()
-#         logger.info("[TP-001] PPT 생성 결과 다운로드 버튼 클릭 완료")
+        # 생성 결과 다운받기
+        opened_ppt_page.click_result_button()
+        logger.info("[TP-001] PPT 생성 결과 다운로드 버튼 클릭 완료")
 
-#         logger.info("[CH-001] PPT 생성 결과 다운로드 완료, 수동 검증 대기중")
+        logger.info("[CH-001] PPT 생성 결과 다운로드 완료, 수동 검증 대기중")
 
 
 #[CH-002], [CH-003]-------------------------------------------------------------
@@ -107,8 +106,6 @@ class TestPpt:
         [TP-003] PPT 주제 입력값이 공백만 있는 경우 제한 메시지가 노출되고 생성 버튼이 활성화되지 않아야 한다.
         """
 
-        time.sleep(2)
-
         expected_message = "1자 이상 500자 이하로 입력해주세요."
 
         if case_name == "공백만 입력":
@@ -119,7 +116,6 @@ class TestPpt:
         logger.info(f"[{test_id}] 주제 입력 제한 테스트 시작 - {case_name}")
 
         # 제한값 입력
-        time.sleep(3)
         opened_ppt_page.enter_ppt_topic(topic)
 
         logger.info(f"[{test_id}] 주제 입력 완료 - {case_name}, 입력 길이: {len(topic)}")
