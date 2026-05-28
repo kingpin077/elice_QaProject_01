@@ -3,8 +3,15 @@
 도구 - 심층 조사 기능에 대한 UI 시나리오 테스트 스크립트.
 TI-001 ~
 """
+"""
+pytest -m smoke tests/ui/test_tool_deepdive.py          # smoke 테스트만 빠르게 실행
+pytest -m "not smoke" tests/ui/test_tool_deepdive.py    # smoke 테스트 제외 실행(비중요 케이스만)
+pytest tests/ui/test_tool_deepdive.py                   # 전체 실행
+allure serve allure-results                             # Allure 리포트 생성
+"""
 
 import os
+import pytest
 import allure
 import logging
 from selenium import webdriver
@@ -29,6 +36,7 @@ def save_screenshot(screenshot_bytes, filename):
     logger.info(f"스크린샷 저장: {filepath}")
 
 
+@allure.severity(allure.severity_level.TRIVIAL)
 @allure.feature("도구 기능")
 @allure.story("심층 조사 도구")
 class TestToolDeepdiveBreadcrumb:
@@ -57,6 +65,7 @@ class TestToolDeepdiveBreadcrumb:
         logger.info(f"브레드크럼 클릭 후 이동된 URL: {current_url}")
 
 
+@allure.severity(allure.severity_level.CRITICAL)
 @allure.feature("도구 기능")
 @allure.story("심층 조사 도구")
 class TestToolDeepdiveButtonState:
@@ -228,6 +237,8 @@ class TestToolDeepdiveButtonState:
             logger.info("지시사항 2001자 입력 시 경고 메시지 노출 확인")
 
 
+@pytest.mark.smoke
+@allure.severity(allure.severity_level.CRITICAL)
 @allure.feature("도구 기능")
 @allure.story("심층 조사 도구")
 class TestToolDeepdiveGeneration:

@@ -71,9 +71,19 @@ class AgentBuilderPage(BasePage):
         except TimeoutException:
             return False
 
+    def _react_input(self, locator, text):
+        """React controlled input 전용 입력 — Ctrl+A+Delete로 기존값 제거 후 입력"""
+        select_all = Keys.COMMAND if platform.system() == "Darwin" else Keys.CONTROL
+        el = self.wait.until(EC.visibility_of_element_located(locator))
+        el.click()
+        el.send_keys(select_all, 'a')
+        el.send_keys(Keys.DELETE)
+        if text:
+            el.send_keys(text)
+
     def enter_name(self, text):
         """에이전트 이름 입력"""
-        self.enter_text(self.NAME_INPUT, text)
+        self._react_input(self.NAME_INPUT, text)
 
     def clear_name(self):
         """에이전트 이름 입력창을 비움"""
@@ -85,7 +95,7 @@ class AgentBuilderPage(BasePage):
 
     def enter_system_prompt(self, text):
         """규칙(시스템 프롬프트) 입력 후 이름 필드 클릭으로 blur 트리거 (React 유효성 검사 활성화)"""
-        self.enter_text(self.SYSTEM_PROMPT, text)
+        self._react_input(self.SYSTEM_PROMPT, text)
         self.wait.until(EC.visibility_of_element_located(self.NAME_INPUT)).click()
 
     def clear_system_prompt(self):
@@ -206,7 +216,7 @@ class AgentBuilderPage(BasePage):
 
     def enter_description(self, text):
         """한줄 소개 입력"""
-        self.enter_text(self.DESCRIPTION_INPUT, text)
+        self._react_input(self.DESCRIPTION_INPUT, text)
 
     def get_description_value(self):
         """한줄 소개 입력창의 현재 값 반환"""
@@ -226,7 +236,7 @@ class AgentBuilderPage(BasePage):
     def enter_starter(self, index, text):
         """시작 대화 입력 (index: 0~3)"""
         locator = (By.CSS_SELECTOR, f"input[name='conversationStarters.{index}.value']")
-        self.enter_text(locator, text)
+        self._react_input(locator, text)
 
     def get_preview_starter_texts(self):
         """미리보기 패널의 시작 대화 버튼 텍스트 목록 반환"""

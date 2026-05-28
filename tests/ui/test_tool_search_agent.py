@@ -3,6 +3,12 @@
 에이전트 탐색 기능에 대한 UI 시나리오 테스트 스크립트.
 SA-001 ~
 """
+"""
+pytest -m smoke tests/ui/test_tool_search_agent.py //smoke 테스트만 빠르게 실행
+pytest -m "not smoke" tests/ui/test_tool_search_agent.py //smoke 테스트 제외 실행(비중요 케이스만)
+pytest tests/ui/test_tool_search_agent.py
+allure serve allure-results // 전체 실행 + Allure 리포트 생성
+"""
 
 import pytest
 import allure
@@ -38,6 +44,8 @@ class _AgentCleanupBase:
             my_agents_page.delete_agent(self._AGENT_NAME)
 
 
+@pytest.mark.smoke
+@allure.severity(allure.severity_level.CRITICAL)
 @allure.feature("에이전트")
 @allure.story("에이전트 탐색")
 class TestFindAgentPageLoad:
@@ -69,6 +77,7 @@ class TestFindAgentPageLoad:
         logger.info(f"에이전트 탐색 페이지 정상 로드 확인. URL: {current_url}")
 
 
+@allure.severity(allure.severity_level.NORMAL)
 @allure.feature("에이전트")
 @allure.story("에이전트 만들기 네비게이션")
 class TestFindAgentBuilderNavigation:
@@ -102,6 +111,7 @@ class TestFindAgentBuilderNavigation:
         logger.info(f"빌더 이동({builder_url}) → 뒤로가기 → 탐색 페이지 복귀({current_url}) 확인")
 
 
+@allure.severity(allure.severity_level.TRIVIAL)
 @allure.feature("에이전트")
 @allure.story("내 에이전트 네비게이션")
 class TestFindAgentMyAgentsNavigation:
@@ -156,6 +166,7 @@ class TestFindAgentMyAgentsNavigation:
         logger.info(f"내 에이전트({my_agents_url}) → 만들기 → 빌더({current_url}) 확인")
 
 
+@allure.severity(allure.severity_level.NORMAL)
 @allure.feature("에이전트")
 @allure.story("에이전트 제작")
 class TestAgentBuilderValidation:
@@ -201,6 +212,8 @@ class TestAgentBuilderValidation:
         logger.info("[4/4] 이름·규칙 모두 입력 → 만들기 버튼 활성화 확인")
 
 
+@pytest.mark.smoke
+@allure.severity(allure.severity_level.CRITICAL)
 @allure.feature("에이전트")
 @allure.story("에이전트 제작")
 class TestAgentCreation(_AgentCleanupBase):
@@ -256,6 +269,8 @@ class TestAgentCreation(_AgentCleanupBase):
         logger.info("[5/5] 수정하기 진입 후 이름·규칙 설정 일치 검증 완료")
 
 
+@pytest.mark.smoke
+@allure.severity(allure.severity_level.CRITICAL)
 @allure.feature("에이전트")
 @allure.story("에이전트 제작")
 class TestAgentOrgCreation:
@@ -307,6 +322,7 @@ class TestAgentOrgCreation:
         logger.info(f"[5/5] 에이전트 삭제 후 탐색 목록에서 사라짐 확인")
 
 
+@allure.severity(allure.severity_level.MINOR)
 @allure.feature("에이전트")
 @allure.story("에이전트 제작")
 class TestAgentDetailFields(_AgentCleanupBase):
@@ -367,6 +383,7 @@ class TestAgentDetailFields(_AgentCleanupBase):
         logger.info(f"[4/4] 수정 화면에서 한줄 소개·카테고리 저장 검증 완료")
 
 
+@allure.severity(allure.severity_level.MINOR)
 @allure.feature("에이전트")
 @allure.story("에이전트 제작")
 class TestAgentConversationStarters(_AgentCleanupBase):
@@ -421,6 +438,7 @@ class TestAgentConversationStarters(_AgentCleanupBase):
         logger.info(f"[4/4] 내 에이전트 목록에서 '{self._AGENT_NAME}' 확인")
 
 
+@allure.severity(allure.severity_level.MINOR)
 @allure.feature("에이전트")
 @allure.story("에이전트 제작")
 class TestAgentFeatureCheckboxes(_AgentCleanupBase):
@@ -476,6 +494,7 @@ class TestAgentFeatureCheckboxes(_AgentCleanupBase):
         logger.info(f"[4/4] 수정 화면에서 체크박스 상태 검증 완료 — 체크: {self._CHECKED}, 미체크: {self._UNCHECKED}")
 
 
+@allure.severity(allure.severity_level.TRIVIAL)
 @allure.feature("에이전트")
 @allure.story("에이전트 제작")
 class TestAgentPhotoUpload(_AgentCleanupBase):
@@ -523,6 +542,7 @@ class TestAgentPhotoUpload(_AgentCleanupBase):
         logger.info("[4/4] 수정 탭에서 아바타 이미지 저장 확인")
 
 
+@allure.severity(allure.severity_level.CRITICAL)
 @allure.feature("에이전트")
 @allure.story("에이전트 제작")
 class TestAgentKnowledgeUpload(_AgentCleanupBase):
@@ -570,6 +590,8 @@ class TestAgentKnowledgeUpload(_AgentCleanupBase):
         logger.info(f"[4/4] 수정 탭에서 지식 파일 '{KNOWLEDGE_FILE.name}' 및 성공 아이콘 확인")
 
 
+@pytest.mark.smoke
+@allure.severity(allure.severity_level.CRITICAL)
 @allure.feature("에이전트")
 @allure.story("에이전트 수정")
 class TestAgentEdit:
@@ -690,6 +712,8 @@ class TestAgentEdit:
         logger.info("[4/4] 수정 사항 반영 검증 완료")
 
 
+@pytest.mark.smoke
+@allure.severity(allure.severity_level.CRITICAL)
 @allure.feature("에이전트")
 @allure.story("에이전트 삭제")
 class TestAgentDelete:
@@ -736,109 +760,7 @@ class TestAgentDelete:
         logger.info("[3/3] 삭제 후 목록에서 사라짐 확인")
 
 
-@allure.feature("에이전트")
-@allure.story("에이전트 탐색")
-class TestAgentSearch(_AgentCleanupBase):
-    """에이전트 탐색 검색 기능 검증"""
-
-    _AGENT_NAME      = "SA-016_검색테스트에이전트"
-    _AGENT_RULES     = "SA-016_검색테스트규칙"
-    _NO_RESULT_QUERY = "교사 지도 상담"
-
-    @allure.title("[SA-016] 에이전트 탐색 페이지 검색 기능 검증")
-    def test_sa016_search_agent(self, logged_in_driver, base_url):
-        """
-        [SA-016] 에이전트 탐색 페이지 검색창에 에이전트명 입력 시 해당 에이전트가 표시되고,
-        존재하지 않는 검색어 입력 시 목록이 표시되지 않아야 한다.
-        """
-        search_agent_page = FindAgentPage(logged_in_driver, base_url)
-        builder_page      = AgentBuilderPage(logged_in_driver, base_url)
-
-        # 테스트용 에이전트 생성 (기관 내 공유)
-        search_agent_page.open()
-        search_agent_page.click_make_agent()
-        builder_page.click_form_tab()
-        builder_page.enter_name(self._AGENT_NAME)
-        builder_page.enter_system_prompt(self._AGENT_RULES)
-        assert builder_page.wait_for_create_button_enabled(), \
-            "[실패] 이름·규칙 입력 후에도 만들기 버튼이 비활성화 상태입니다."
-        builder_page.click_create()
-        builder_page.select_organization_and_save()
-        builder_page.click_back()
-        logger.info("[1/3] 테스트용 에이전트 생성 완료 (기관 내 공유)")
-
-        # 에이전트 탐색 페이지 이동
-        search_agent_page.open()
-        logger.info("[이동] 에이전트 탐색 페이지 진입")
-
-        # 에이전트명 검색 → 목록 노출 확인 (debounce는 wait_until_agent_visible 폴링으로 흡수)
-        search_agent_page.search(self._AGENT_NAME)
-        assert search_agent_page.wait_until_agent_visible(self._AGENT_NAME), \
-            f"[실패] '{self._AGENT_NAME}' 검색 결과에 에이전트가 표시되지 않습니다."
-        logger.info(f"[2/3] '{self._AGENT_NAME}' 검색 → 에이전트 목록 노출 확인")
-
-        # 존재하지 않는 검색어 → 목록 미노출 확인 (debounce는 invisibility 폴링으로 흡수)
-        search_agent_page.search(self._NO_RESULT_QUERY)
-        assert search_agent_page.wait_for_no_results(), \
-            f"[실패] '{self._NO_RESULT_QUERY}' 검색 후 에이전트 목록이 표시됩니다."
-        logger.info(f"[3/3] '{self._NO_RESULT_QUERY}' 검색 → 에이전트 목록 미노출 확인")
-
-
-@allure.feature("에이전트")
-@allure.story("에이전트 제작")
-class TestAgentBuilderEdgeCases:
-    """에이전트 제작 페이지 이름·규칙 입력 엣지 케이스 검증"""
-
-    _NAME_OVER_LIMIT  = "A" * 101
-    _RULES_OVER_LIMIT = "A" * 5001
-
-    @allure.title("[SA-017] 이름·규칙 최대 글자 초과 및 공백 입력 시 만들기 버튼 비활성화 확인")
-    def test_sa017_name_and_rules_edge_cases(self, logged_in_driver, base_url):
-        """
-        [SA-017] 이름 101자·규칙 5001자 초과 입력 및 공백만 입력 시
-        만들기 버튼이 비활성화 상태여야 한다.
-        """
-        search_agent_page = FindAgentPage(logged_in_driver, base_url)
-        builder_page      = AgentBuilderPage(logged_in_driver, base_url)
-
-        # 빌더 진입
-        search_agent_page.open()
-        search_agent_page.click_make_agent()
-        builder_page.click_form_tab()
-        logger.info("[1/6] 에이전트 빌더 진입 완료")
-
-        # 규칙 정상 입력 + 이름 101자 입력 → 만들기 버튼 비활성화 확인
-        builder_page.enter_system_prompt("테스트")
-        builder_page.enter_name(self._NAME_OVER_LIMIT)
-        assert not builder_page.is_create_button_enabled(), \
-            "[실패] 이름 101자 입력 시 만들기 버튼이 활성화되어 있습니다."
-        logger.info("[2/6] 이름 101자 입력 → 만들기 버튼 비활성화 확인")
-
-        # 이름 칸 비우고 스페이스 한 칸 입력 → 만들기 버튼 비활성화 확인
-        builder_page.clear_name()
-        builder_page.enter_name(" ")
-        assert not builder_page.is_create_button_enabled(), \
-            "[실패] 이름에 공백만 입력 시 만들기 버튼이 활성화되어 있습니다."
-        logger.info("[3/6] 이름 공백 입력 → 만들기 버튼 비활성화 확인")
-
-        # 이름에 정상값 입력 후 규칙 칸 비우고 5001자 입력 → 만들기 버튼 비활성화 확인
-        builder_page.clear_name()
-        builder_page.enter_name("테스트")
-        logger.info("[4/6] 이름 정상값 입력 완료")
-        builder_page.clear_system_prompt()
-        builder_page.enter_system_prompt(self._RULES_OVER_LIMIT)
-        assert not builder_page.is_create_button_enabled(), \
-            "[실패] 규칙 5001자 입력 시 만들기 버튼이 활성화되어 있습니다."
-        logger.info("[5/6] 규칙 5001자 입력 → 만들기 버튼 비활성화 확인")
-
-        # 규칙 칸 비우고 스페이스 한 칸 입력 → 만들기 버튼 비활성화 확인
-        builder_page.clear_system_prompt()
-        builder_page.enter_system_prompt(" ")
-        assert not builder_page.is_create_button_enabled(), \
-            "[실패] 규칙에 공백만 입력 시 만들기 버튼이 활성화되어 있습니다."
-        logger.info("[6/6] 규칙 공백 입력 → 만들기 버튼 비활성화 확인")
-
-
+@allure.severity(allure.severity_level.CRITICAL)
 @allure.feature("에이전트")
 @allure.story("에이전트 탐색")
 class TestAgentFilter:
@@ -905,3 +827,198 @@ class TestAgentFilter:
                 f"[실패] '{agent['filter']}' 필터 적용 후 '{agent['name']}' 에이전트가 표시되지 않습니다."
             search_agent_page.scroll_to_top()
             logger.info(f"[2/2] ({i+1}/{len(self._AGENTS)}) '{agent['filter']}' 필터 → '{agent['name']}' 확인")
+
+
+@pytest.mark.smoke
+@allure.severity(allure.severity_level.CRITICAL)
+@allure.feature("에이전트")
+@allure.story("에이전트 탐색")
+class TestAgentSearch(_AgentCleanupBase):
+    """에이전트 탐색 검색 기능 검증"""
+
+    _AGENT_NAME      = "SA-016_검색테스트에이전트"
+    _AGENT_RULES     = "SA-016_검색테스트규칙"
+    _NO_RESULT_QUERY = "교사 지도 상담"
+
+    @allure.title("[SA-016] 에이전트 탐색 페이지 검색 기능 검증")
+    def test_sa016_search_agent(self, logged_in_driver, base_url):
+        """
+        [SA-016] 에이전트명 검색 시 해당 에이전트가 표시되고, 존재하지 않는 검색어 입력 시
+        목록이 사라지며, 검색어 초기화 후 전체 목록이 복원되어야 한다.
+        """
+        search_agent_page = FindAgentPage(logged_in_driver, base_url)
+        builder_page      = AgentBuilderPage(logged_in_driver, base_url)
+
+        # 테스트용 에이전트 생성 (기관 내 공유)
+        search_agent_page.open()
+        search_agent_page.click_make_agent()
+        builder_page.click_form_tab()
+        builder_page.enter_name(self._AGENT_NAME)
+        builder_page.enter_system_prompt(self._AGENT_RULES)
+        assert builder_page.wait_for_create_button_enabled(), \
+            "[실패] 이름·규칙 입력 후에도 만들기 버튼이 비활성화 상태입니다."
+        builder_page.click_create()
+        builder_page.select_organization_and_save()
+        builder_page.click_back()
+        logger.info("[1/4] 테스트용 에이전트 생성 완료 (기관 내 공유)")
+
+        # 에이전트 탐색 페이지 이동
+        search_agent_page.open()
+        logger.info("[이동] 에이전트 탐색 페이지 진입")
+
+        # 에이전트명 검색 → 목록 노출 확인 (debounce는 wait_until_agent_visible 폴링으로 흡수)
+        search_agent_page.search(self._AGENT_NAME)
+        assert search_agent_page.wait_until_agent_visible(self._AGENT_NAME), \
+            f"[실패] '{self._AGENT_NAME}' 검색 결과에 에이전트가 표시되지 않습니다."
+        logger.info(f"[2/4] '{self._AGENT_NAME}' 검색 → 에이전트 목록 노출 확인")
+
+        # 존재하지 않는 검색어 → 목록 미노출 확인 (debounce는 invisibility 폴링으로 흡수)
+        search_agent_page.search(self._NO_RESULT_QUERY)
+        assert search_agent_page.wait_for_no_results(), \
+            f"[실패] '{self._NO_RESULT_QUERY}' 검색 후 에이전트 목록이 표시됩니다."
+        logger.info(f"[3/4] '{self._NO_RESULT_QUERY}' 검색 → 에이전트 목록 미노출 확인")
+
+        # 검색어 초기화 → 전체 목록 복원 확인
+        search_agent_page.search("")
+        assert search_agent_page.wait_until_agent_visible(self._AGENT_NAME), \
+            f"[실패] 검색어 초기화 후 '{self._AGENT_NAME}'이 목록에서 복원되지 않습니다."
+        logger.info(f"[4/4] 검색어 초기화 후 '{self._AGENT_NAME}' 목록 복원 확인")
+
+
+@allure.severity(allure.severity_level.MINOR)
+@allure.feature("에이전트")
+@allure.story("에이전트 제작")
+class TestAgentBuilderEdgeCases:
+    """에이전트 제작 페이지 이름·규칙 입력 엣지 케이스 검증"""
+
+    _NAME_OVER_LIMIT  = "A" * 101
+    _RULES_OVER_LIMIT = "A" * 5001
+
+    @allure.title("[SA-017] 이름·규칙 최대 글자 초과 및 공백 입력 시 만들기 버튼 비활성화 확인")
+    def test_sa017_name_and_rules_edge_cases(self, logged_in_driver, base_url):
+        """
+        [SA-017] 이름 101자·규칙 5001자 초과 입력 및 공백만 입력 시
+        만들기 버튼이 비활성화 상태여야 한다.
+        """
+        search_agent_page = FindAgentPage(logged_in_driver, base_url)
+        builder_page      = AgentBuilderPage(logged_in_driver, base_url)
+
+        # 빌더 진입
+        search_agent_page.open()
+        search_agent_page.click_make_agent()
+        builder_page.click_form_tab()
+        logger.info("[1/6] 에이전트 빌더 진입 완료")
+
+        # 규칙 정상 입력 + 이름 101자 입력 → 만들기 버튼 비활성화 확인
+        builder_page.enter_system_prompt("테스트")
+        builder_page.enter_name(self._NAME_OVER_LIMIT)
+        assert not builder_page.is_create_button_enabled(), \
+            "[실패] 이름 101자 입력 시 만들기 버튼이 활성화되어 있습니다."
+        logger.info("[2/6] 이름 101자 입력 → 만들기 버튼 비활성화 확인")
+
+        # 이름 칸 비우고 스페이스 한 칸 입력 → 만들기 버튼 비활성화 확인
+        builder_page.clear_name()
+        builder_page.enter_name(" ")
+        assert not builder_page.is_create_button_enabled(), \
+            "[실패] 이름에 공백만 입력 시 만들기 버튼이 활성화되어 있습니다."
+        logger.info("[3/6] 이름 공백 입력 → 만들기 버튼 비활성화 확인")
+
+        # 이름에 정상값 입력 후 규칙 칸 비우고 5001자 입력 → 만들기 버튼 비활성화 확인
+        builder_page.clear_name()
+        builder_page.enter_name("테스트")
+        logger.info("[4/6] 이름 정상값 입력 완료")
+        builder_page.clear_system_prompt()
+        builder_page.enter_system_prompt(self._RULES_OVER_LIMIT)
+        assert not builder_page.is_create_button_enabled(), \
+            "[실패] 규칙 5001자 입력 시 만들기 버튼이 활성화되어 있습니다."
+        logger.info("[5/6] 규칙 5001자 입력 → 만들기 버튼 비활성화 확인")
+
+        # 규칙 칸 비우고 스페이스 한 칸 입력 → 만들기 버튼 비활성화 확인
+        builder_page.clear_system_prompt()
+        builder_page.enter_system_prompt(" ")
+        assert not builder_page.is_create_button_enabled(), \
+            "[실패] 규칙에 공백만 입력 시 만들기 버튼이 활성화되어 있습니다."
+        logger.info("[6/6] 규칙 공백 입력 → 만들기 버튼 비활성화 확인")
+
+
+@allure.severity(allure.severity_level.CRITICAL)
+@allure.feature("에이전트")
+@allure.story("에이전트 수정")
+class TestAgentScopeChange(_AgentCleanupBase):
+    """공개 범위 변경 (나만 보기 → 기관 내 공유) 검증"""
+
+    _AGENT_NAME  = "SA-018_범위변경에이전트"
+    _AGENT_RULES = "SA-018_범위변경규칙"
+
+    @allure.title("[SA-018] 나만 보기 에이전트를 기관 내 공유로 변경 후 탐색 목록 노출 확인")
+    def test_sa018_change_scope_to_org(self, logged_in_driver, base_url):
+        """
+        [SA-018] 나만 보기로 생성한 에이전트의 공개 범위를 기관 내 공유로 수정하면
+        에이전트 탐색 목록에 노출되어야 한다.
+        """
+        search_agent_page = FindAgentPage(logged_in_driver, base_url)
+        builder_page      = AgentBuilderPage(logged_in_driver, base_url)
+        my_agents_page    = MyAgentsPage(logged_in_driver, base_url)
+
+        # 나만 보기로 에이전트 생성
+        search_agent_page.open()
+        search_agent_page.click_make_agent()
+        builder_page.click_form_tab()
+        builder_page.enter_name(self._AGENT_NAME)
+        builder_page.enter_system_prompt(self._AGENT_RULES)
+        assert builder_page.wait_for_create_button_enabled(), \
+            "[실패] 이름·규칙 입력 후에도 만들기 버튼이 비활성화 상태입니다."
+        builder_page.click_create()
+        builder_page.select_private_and_save()
+        builder_page.click_back()
+        logger.info("[1/3] 나만 보기 에이전트 생성 완료")
+
+        # 내 에이전트 → 수정 진입 → 한줄 소개 입력으로 폼 dirty 처리 → 기관 내 공유로 변경
+        search_agent_page.click_my_agents()
+        my_agents_page.scroll_to_bottom()
+        my_agents_page.click_edit(self._AGENT_NAME)
+        builder_page.enter_description("SA-018_범위변경테스트")
+        assert builder_page.wait_for_create_button_enabled(), \
+            "[실패] 수정 후에도 업데이트 버튼이 비활성화 상태입니다."
+        builder_page.click_create()
+        builder_page.select_organization_and_save()
+        builder_page.click_back()
+        logger.info("[2/3] 공개 범위 → 기관 내 공유로 변경 완료")
+
+        # 탐색 목록에 노출 확인
+        search_agent_page.open()
+        assert search_agent_page.wait_until_agent_visible(self._AGENT_NAME), \
+            f"[실패] 기관 내 공유로 변경 후 '{self._AGENT_NAME}'이 탐색 목록에 노출되지 않습니다."
+        logger.info(f"[3/3] 기관 내 공유 변경 후 탐색 목록 노출 확인")
+
+
+@pytest.mark.smoke
+@allure.severity(allure.severity_level.CRITICAL)
+@allure.feature("에이전트")
+@allure.story("에이전트 탐색")
+class TestAgentCardNavigation:
+    """에이전트 탐색 카드 클릭 → 에이전트 페이지 진입 확인"""
+
+    @allure.title("[SA-019] 에이전트 탐색 목록에서 카드 클릭 시 에이전트 페이지 진입 확인")
+    def test_sa019_click_agent_card_navigates(self, logged_in_driver, base_url):
+        """
+        [SA-019] 에이전트 탐색 목록에서 에이전트 카드를 클릭하면
+        해당 에이전트의 채팅·상세 페이지로 이동되어야 한다.
+        """
+        search_agent_page = FindAgentPage(logged_in_driver, base_url)
+
+        # 탐색 페이지 진입 및 카드 로드 확인
+        search_agent_page.open()
+        assert search_agent_page.has_agent_cards(), \
+            "[실패] 탐색 목록에 에이전트 카드가 없습니다."
+        explore_url = logged_in_driver.current_url
+        logger.info(f"[1/2] 탐색 페이지 진입 및 카드 로드 확인. URL: {explore_url}")
+
+        # 첫 번째 카드 클릭 → 에이전트 페이지 이동 확인
+        search_agent_page.click_agent_card()
+        current_url = logged_in_driver.current_url
+        assert current_url != explore_url, \
+            "[실패] 에이전트 카드 클릭 후 페이지 이동이 되지 않았습니다."
+        assert "/builder" not in current_url and "/mine" not in current_url, \
+            f"[실패] 에이전트 카드 클릭 후 예상하지 않은 페이지로 이동했습니다. 현재 URL: {current_url}"
+        logger.info(f"[2/2] 카드 클릭 후 에이전트 페이지 진입 확인. URL: {current_url}")
