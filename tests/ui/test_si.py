@@ -340,7 +340,6 @@ class TestSignup:
         logger.info(f"[SI-014] 이동된 URL: {driver.current_url}")
 
     # ---------------------------------------------------------------------------------
-    @pytest.mark.smoke
     @allure.title("[SI-015] 입력필드 최대 길이 테스트" )
     @allure.description("""
         이메일 입력칸에 최대 길이를 초과하는 문자열을 입력하면
@@ -381,7 +380,6 @@ class TestSignup:
                     logger.error(f"[SI-015] 이메일 케이스 - 회원탈퇴 실패: {e}")
 
     # ---------------------------------------------------------------------------------
-    @pytest.mark.smoke
     @allure.title("[SI-015] 입력필드 최대 길이 테스트")
     @allure.description("""
         비밀번호 입력칸에 최대 길이를 초과하는 문자열을 입력하면
@@ -422,7 +420,6 @@ class TestSignup:
                     logger.error(f"[SI-015] 비밀번호 케이스 - 회원탈퇴 실패: {e}")
 
     # ---------------------------------------------------------------------------------
-    @pytest.mark.smoke
     @allure.title("[SI-015] 입력필드 최대 길이 테스트")
     @allure.description("""
         이름 입력칸에 최대 길이를 초과하는 문자열을 입력하면
