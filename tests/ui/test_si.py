@@ -340,12 +340,12 @@ class TestSignup:
         logger.info(f"[SI-014] 이동된 URL: {driver.current_url}")
 
     # ---------------------------------------------------------------------------------
-    @allure.title("[SI-015] 입력필드 최대 길이 테스트" )
+    @allure.title("[SI-015] 입력필드 최대 길이 테스트(이메일)")
     @allure.description("""
         이메일 입력칸에 최대 길이를 초과하는 문자열을 입력하면
         길이 관련 오류 메시지가 표시되어야 한다.
     """)
-    @pytest.mark.known_bug
+    @pytest.mark.xfail(reason="이메일 최대 길이 초과 시 길이 관련 오류 메시지 출력을 안 함", strict=True)
     def test_SI_015_email_max_length(self, driver, test_data):
         si_page = SIPage(driver)
         long_email = "a" * 490 + "@test.com"
@@ -380,12 +380,12 @@ class TestSignup:
                     logger.error(f"[SI-015] 이메일 케이스 - 회원탈퇴 실패: {e}")
 
     # ---------------------------------------------------------------------------------
-    @allure.title("[SI-015] 입력필드 최대 길이 테스트")
+    @allure.title("[SI-015] 입력필드 최대 길이 테스트(비밀번호)")
     @allure.description("""
         비밀번호 입력칸에 최대 길이를 초과하는 문자열을 입력하면
         길이 관련 오류 메시지가 표시되어야 한다.
     """)
-    @pytest.mark.known_bug
+    @pytest.mark.xfail(reason="비밀번호 최대 길이 초과 시 회원 가입이 되는 문제", strict=True)
     def test_SI_015_password_max_length(self, driver, test_data):
         si_page = SIPage(driver)
         long_password = "A1!" + "a" * 497
@@ -420,12 +420,12 @@ class TestSignup:
                     logger.error(f"[SI-015] 비밀번호 케이스 - 회원탈퇴 실패: {e}")
 
     # ---------------------------------------------------------------------------------
-    @allure.title("[SI-015] 입력필드 최대 길이 테스트")
+    @allure.title("[SI-015] 입력필드 최대 길이 테스트(이름)")
     @allure.description("""
         이름 입력칸에 최대 길이를 초과하는 문자열을 입력하면
         길이 관련 오류 메시지가 표시되어야 한다.
     """)
-    @pytest.mark.known_bug
+    @pytest.mark.xfail(reason="이름 최대 길이 초과 시 길이 관련 오류 메시지 출력을 안 함", strict=True)
     def test_SI_015_name_max_length(self, driver, test_data):
         si_page = SIPage(driver)
         long_name = "테" * 500

@@ -86,8 +86,10 @@ class SIPage(BasePage):
         self.click(self.CREATE_BUTTON)
 
     def click_create_account(self):
-        """[회원가입] 버튼 클릭"""
-        self.click(self.CREATE_ACCOUNT_BUTTON)
+        """[회원가입] 버튼 클릭 (가려짐 방지 - JS 클릭)"""
+        button = self.wait.until(EC.element_to_be_clickable(self.CREATE_ACCOUNT_BUTTON))
+        self.driver.execute_script("arguments[0].scrollIntoView(true);", button)
+        self.driver.execute_script("arguments[0].click();", button)
 
     def click_login_link(self):
         """로그인 링크 클릭 (StaleElement 재시도 포함)"""
