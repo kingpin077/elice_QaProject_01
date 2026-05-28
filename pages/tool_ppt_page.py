@@ -95,6 +95,13 @@ class ToolPptPage(BasePage):
         if not switch.is_selected():
             self.driver.execute_script("arguments[0].click();", switch)
 
+    def turn_off_deep_research_mode(self):
+        """심층조사 모드를 꺼진 상태로 만듭니다."""
+        switch = self.wait.until(EC.presence_of_element_located(self.DEEP_RESEARCH_SWITCH))
+
+        if switch.is_selected():
+            self.driver.execute_script("arguments[0].click();", switch)
+
     def click_generate_button(self):
         """PPT 생성 또는 다시 생성 버튼을 클릭합니다."""
         generate_button = self.wait.until(EC.element_to_be_clickable(self.PPT_GENERATE_BUTTON))
@@ -234,41 +241,28 @@ class ToolPptPage(BasePage):
 
         self.wait.until(EC.url_contains("/ai-helpy-chat/tools"))
 
+
+
     # 입력값 초기화
-    def clear_input_if_present(self, locator):
-        """입력칸이 화면에 있으면 내용을 지웁니다."""
-        elements = self.driver.find_elements(*locator)
+    def clear_and_enter_text(self, locator, text=""):
+        """입력칸의 기존 내용을 지우고 새 텍스트를 입력합니다."""
+        element = self.wait.until(EC.element_to_be_clickable(locator))
 
-        for element in elements:
-            if element.is_displayed() and element.is_enabled():
-                self.driver.execute_script(
-                "arguments[0].scrollIntoView({block: 'center'});",
-                element
-                )
+        element.click()
+        element.clear()
+        element.send_keys(Keys.CONTROL, "a")
+        element.send_keys(Keys.BACKSPACE)
 
-                element.click()
-                element.send_keys(Keys.CONTROL, "a")
-                element.send_keys(Keys.BACKSPACE)
-                element.send_keys(Keys.TAB)
+        if text != "":
+            element.send_keys(str(text))
 
-                return True
-
-        return False
-
-
-    def clear_file_inputs_if_present(self):
-        """파일 input이 있으면 선택된 파일을 초기화합니다."""
-        file_inputs = self.driver.find_elements(By.CSS_SELECTOR, "input[type='file']")
-
-        for file_input in file_inputs:
-            self.driver.execute_script("arguments[0].value = '';", file_input)
-
+        element.send_keys(Keys.TAB)
 
     def clear_ppt_form(self):
-        """PPT 생성 페이지에서 테스트 중 입력한 값을 초기화합니다."""
-        self.clear_input_if_present(self.PPT_TOPIC_INPUT)
-        self.clear_input_if_present(self.PPT_INSTRUCTION_INPUT)
-        self.clear_input_if_present(self.SLIDES_COUNT_INPUT)
-        self.clear_input_if_present(self.SECTION_COUNT_INPUT)
+        """PPT 생성 페이지의 입력값을 초기화하고 심층조사 모드를 비활성화합니다."""
+        self.clear_and_enter_text(self.PPT_TOPIC_INPUT)
+        self.clear_and_enter_text(self.PPT_INSTRUCTION_INPUT)
+        self.clear_and_enter_text(self.SLIDES_COUNT_INPUT)
+        self.clear_and_enter_text(self.SECTION_COUNT_INPUT)
 
-        self.clear_file_inputs_if_present()
+        self.turn_off_deep_research_mode()
