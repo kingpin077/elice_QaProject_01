@@ -11,18 +11,18 @@ stages:
 .base:
   image: python:3.11
 
-  # before_script:
-    ## shell 로컬PC 사용이라 필요 없음
-    # # 패키지 설치
-    # - pip install -r requirements.txt
+  before_script:
+   
+    # 패키지 설치
+    - pip install -r requirements.txt
 
-    # # Chrome 설치
-    # - apt-get update -qq
-    # - apt-get install -y wget gnupg
-    # - wget -q -O - https://dl.google.com/linux/linux_signing_key.pub | apt-key add -
-    # - echo "deb [arch=amd64] http://dl.google.com/linux/chrome/deb/ stable main" >> /etc/apt/sources.list.d/google-chrome.list
-    # - apt-get update -qq
-    # - apt-get install -y google-chrome-stable
+    # Chrome 설치
+    - apt-get update -qq
+    - apt-get install -y wget gnupg
+    - wget -q -O - https://dl.google.com/linux/linux_signing_key.pub | apt-key add -
+    - echo "deb [arch=amd64] http://dl.google.com/linux/chrome/deb/ stable main" >> /etc/apt/sources.list.d/google-chrome.list
+    - apt-get update -qq
+    - apt-get install -y google-chrome-stable
 
   artifacts:
     when: always  # 성공/실패 관계없이 항상 결과 저장
