@@ -21,6 +21,7 @@ from selenium.webdriver.support import expected_conditions as EC
 from pages.login_page import LoginPage
 from pages.signup_page import SignupPage
 from pages.tool_behavior_page import ToolBehaviorPage
+from dotenv import load_dotenv
 
 # 로거 설정
 logger = logging.getLogger(__name__)
@@ -41,6 +42,7 @@ from selenium import webdriver
 # =========================================================
 # [1] 테스트 기본 정보 및 보안 설정
 # =========================================================
+load_dotenv()  # Jira 환경변수용
 BASE_UI_URL = "https://qaproject.elice.io"
 BASE_API_URL = "https://dev-v2-community-api.dev.elicer.io"
 
@@ -57,6 +59,17 @@ def _load_account():
     test_id: 이메일 형식 검사용 아이디
     
     """
+    if os.getenv("CI"):
+        return {
+            "valid_id":           os.getenv("VALID_ID"),
+            "valid_password":     os.getenv("VALID_PASSWORD"),
+            "valid_name":         os.getenv("VALID_NAME"),
+            "unregistered_id":    os.getenv("UNREGISTERED_ID"),
+            "signup_test_id":     os.getenv("SIGNUP_TEST_ID"),
+            "lock_test_id":       os.getenv("LOCK_TEST_ID"),
+            "lock_test_password": os.getenv("LOCK_TEST_PASSWORD"),
+            "test_id":            os.getenv("TEST_ID"),
+        }
     json_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "account.json")
     with open(json_path, encoding="utf-8") as f:
         return json.load(f)
@@ -94,7 +107,10 @@ def driver():
         "download.prompt_for_download": False,
         "download.directory_upgrade": True,
     })
-    # options.add_argument("--headless")  # CI/CD 환경용 - Jenkins 등 서버 (GUI 없이) 실행 시 활성화
+
+    # CI/CD 환경용 - Jenkins 등 서버 (GUI 없이) 실행 시 활성화
+    if os.getenv("CI"):
+        options.add_argument("--headless")
 
     ####### [참고] WebDriver 매니저 관련 설명
     # WebDriver 매니저를 통해 드라이버 자동 설치 및 실행
@@ -225,6 +241,17 @@ def logged_in_driver(driver, base_url, test_user):
 # =========================================================
 # [7] Jira API 연동 헬퍼 함수
 # =========================================================
+def is_duplicate_jira_ticket(summary):
+    """동일한 제목의 티켓이 이미 있는지 확인"""
+    url = f"{JIRA_URL}/rest/api/2/search"
+    auth = HTTPBasicAuth(JIRA_EMAIL, JIRA_API_TOKEN)
+    query = {
+        "jql": f'project={JIRA_PROJECT_KEY} AND summary~"{summary}" AND status != Done',
+        "maxResults": 1
+    }
+    response = requests.get(url, params=query, auth=auth)
+    return response.json().get("total", 0) > 0
+
 def create_jira_bug_ticket(summary, description):
     """Jira REST API를 호출하여 버그 이슈를 자동 생성하고 이슈 키를 반환."""
     url = f"{JIRA_URL}/rest/api/2/issue"
@@ -237,7 +264,7 @@ def create_jira_bug_ticket(summary, description):
             "project": {"key": JIRA_PROJECT_KEY},
             "summary": summary,
             "description": description,
-            "issuetype": {"name": "Bug"}, # Jira에 'Bug' 또는 '버그' 이슈 타입이 존재해야 함
+            "issuetype": {"name": "버그"}, 
             "labels": ["Automation", "UI-Test"]
         }
     })
@@ -308,10 +335,16 @@ def pytest_runtest_makereport(item, call):
             # CI/CD 서버(Jenkins 등)에서 주입해 주는 환경 변수를 가져옴. 로컬일 경우 기본 텍스트 출력.
             # report_url = os.getenv("ALLURE_REPORT_URL", "로컬 실행 (URL 없음)")
 
+            triggered_by = os.getenv("GITLAB_USER_NAME", "로컬 실행")
+            triggered_email = os.getenv("GITLAB_USER_EMAIL", "")
+            commit_author = os.getenv("CI_COMMIT_AUTHOR", "")
+
             summary = f"[자동화 버그] {test_name} 테스트 실패"
             description = (
                 f"UI 자동화 테스트 실행 중 결함이 발견되었습니다.\n\n"
                 f"* 🌐 실행 환경:* Chrome / Base URL: {item.funcargs.get('base_url', BASE_UI_URL)}\n"
+                f"* 👤 실행한 사람:* {triggered_by} ({triggered_email})\n"
+                f"* ✏️ 커밋 작성자:* {commit_author}\n"
                 f"* 📝 테스트 케이스:* {test_name}\n\n"
                 f"*🚨 발생한 에러 메시지:*\n"
                 f"{{code:python}}\n{clean_error_message}\n{{code}}\n\n" # Jira 코드블록 적용
@@ -319,15 +352,22 @@ def pytest_runtest_makereport(item, call):
                 #f"📊 *Allure - 자세한 화면 캡처 및 로그 확인:* [{report_url}|{report_url}]"
             )
 
-            #5. Jira 환경변수가 설정된 경우에만 티켓 생성
-            if all([JIRA_URL, JIRA_EMAIL, JIRA_API_TOKEN, JIRA_PROJECT_KEY]):
-                issue_key = create_jira_bug_ticket(summary, description)
+            #5. Jira 환경변수가 설정된 경우에만 티켓 생성, 중복 티켓 방지 로직 포함
+            
+            issue_key = None #초기값 설정
 
-            # #6. 티켓 생성이 성공했다면 스크린샷 첨부
-            # if issue_key:
-            #     attach_image_to_jira(issue_key, screenshot_bytes)
-            # else:
-            #     logger.info("[JIRA 스킵] 환경변수 미설정 - 로컬 실행으로 간주하여 티켓을 생성하지 않습니다.")
+            if os.getenv("CI") and all([JIRA_URL, JIRA_EMAIL, JIRA_API_TOKEN, JIRA_PROJECT_KEY]):
+                if not is_duplicate_jira_ticket(summary):
+                    issue_key = create_jira_bug_ticket(summary, description)
+                else:
+                    logger.info(f"[JIRA 스킵] 동일한 티켓이 이미 존재합니다: {summary}")
+            #CI/CD 환경일때만 지라 연동 - 로컬에서도 하고 싶으면 os.getenv("CI") and을 제거하면 됨
+
+            #6. 티켓 생성이 성공했다면 스크린샷 첨부
+            if issue_key:
+                attach_image_to_jira(issue_key, screenshot_bytes)
+            else:
+                logger.info("[JIRA 스킵] 환경변수 미설정 - 로컬 실행으로 간주하여 티켓을 생성하지 않습니다.")
 
 @pytest.fixture
 def behavior_page(logged_in_driver, base_url):
