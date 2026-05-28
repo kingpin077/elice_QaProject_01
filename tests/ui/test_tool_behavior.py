@@ -4,6 +4,7 @@ import os
 import time
 
 import pytest
+from selenium.webdriver.common.by import By
 from selenium.webdriver.support import expected_conditions as EC
 from selenium.webdriver.support.ui import WebDriverWait
 
@@ -386,6 +387,36 @@ def test_reset_input_history_cancel(behavior_page_with_students):
 
     logger.info(f"[테스트 완료] TB-008 초기화 취소 성공! 학생 수 유지: {current_count}")
 
+#[TB-009]---------------------------------------------------------------------------------------------------
+def test_change_activity_keyword_and_regenerate(behavior_page_with_students):
+    """
+    시나리오: 기존 학생의 활동 키워드를 변경하면 AI 생성 결과가 새로 생성된다.
+    """
+    logger.info("[테스트 시작] TB-009: 활동 키워드 변경 후 AI 재생성 검증")
+
+    WebDriverWait(behavior_page_with_students.driver, 10).until(
+        lambda d: behavior_page_with_students.get_total_student_count_in_table() > 0
+    )
+
+    # 재생성 전 결과 저장
+    before_result = behavior_page_with_students.get_current_ai_result(index=0)
+    logger.info(f"[확인] 변경 전 AI 결과: {before_result[:30]}...")
+
+    logger.info("[액션] 첫 번째 학생의 키워드를 변경합니다.")
+    behavior_page_with_students.change_activity_keywords(
+        remove_keywords=["예의 바르고 배려심 있음", "책임감 있게 역할 수행", "규칙과 약속을 잘 지킴"],
+        add_keywords=["성실하고 꾸준한 태도", "긍정적인 마음가짐", "차분하고 침착함"]
+    )
+
+    logger.info("[검증] AI 결과가 재생성되는지 확인합니다.")
+    ai_result = behavior_page_with_students.verify_ai_generation_result(timeout=60)
+    assert ai_result is not None and len(ai_result.strip()) > 5, \
+        "[실패] AI 결과가 재생성되지 않았습니다."
+    assert ai_result != before_result, \
+        "[실패] 키워드 변경 후 AI 결과가 이전과 동일합니다."
+
+    logger.info("[테스트 완료] TB-009 성공!")
+
 
 # =========================================================
 # [TB-010]
@@ -503,13 +534,18 @@ def test_regenerate_ai_result(behavior_page_with_students):
     """
     시나리오: 학생 선택 후 결과 다시 생성 버튼 클릭 시 AI 결과가 재생성되는지 검증한다.
     """
-    logger.info("[테스트 시작] TB-012: 결과 다시 생성 검증")
-
-    from selenium.webdriver.support.ui import WebDriverWait
+    logger.info("[테스트 시작] TB-012: 결과 다시 생성 검증")   
 
     WebDriverWait(behavior_page_with_students.driver, 10).until(
         lambda d: behavior_page_with_students.get_total_student_count_in_table() > 0
     )
+
+    # 재생성 전 첫 번째 학생 AI 결과 저장
+    cells = behavior_page_with_students.driver.find_elements(
+        *behavior_page_with_students.AI_RESULT_CELL
+    )
+    before_result = cells[0].text.strip() if cells else ""
+    logger.info(f"[확인] 재생성 전 AI 결과: {before_result[:30]}...")
 
     logger.info("[액션] 첫 번째 학생을 선택합니다.")
     behavior_page_with_students.click_student_checkbox_by_index(0)
@@ -525,6 +561,8 @@ def test_regenerate_ai_result(behavior_page_with_students):
     ai_result = behavior_page_with_students.verify_ai_generation_result(timeout=60)
     assert ai_result is not None and len(ai_result.strip()) > 5, \
         "[실패] AI 결과가 재생성되지 않았습니다."
+    assert ai_result != before_result, \
+        "[실패] AI 결과가 재생성 전과 동일합니다."
 
     logger.info(f"[테스트 완료] TB-012 성공!")
 

@@ -25,7 +25,7 @@ class ToolBehaviorPage(BasePage):
     KEYWORD_DIALOG = (By.CSS_SELECTOR, "div[role='dialog']")
     KEYWORD_ACCORDION_HEADERS = (By.CSS_SELECTOR, "div[role='dialog'] div.MuiAccordionSummary-root")
     KEYWORD_CHIP_BUTTONS = (By.CSS_SELECTOR, "div[role='dialog'] div.MuiChip-root[role='button']")
-    MODAL_SAVE_BUTTON = (By.CSS_SELECTOR, "div[role='dialog'] div.MuiDialogActions-root button.MuiButton-containedSecondary:not([disabled])")
+    MODAL_SAVE_BUTTON = (By.CSS_SELECTOR, "div[role='dialog'] div.MuiDialogActions-root button.MuiButton-containedSecondary")
     AI_RESULT_SPINNER = (By.CSS_SELECTOR, "tr.MuiTableRow-root td:nth-child(5) .MuiCircularProgress-root")
     AI_RESULT_CELL = (By.CSS_SELECTOR, "tr.MuiTableRow-root td:nth-child(5)")
 
@@ -55,16 +55,22 @@ class ToolBehaviorPage(BasePage):
     RESET_CONFIRM_BUTTON = (By.CSS_SELECTOR,"button.MuiButton-containedError")
     RESET_CANCEL_BUTTON = (By.CSS_SELECTOR, "button.MuiButton-containedInherit")
 
+    #[TB-009]-----------------------------------------------------------------------------------------------
+    KEYWORD_EDIT_TRIGGER = (By.CSS_SELECTOR, "tr.MuiTableRow-root td:nth-child(3) button.MuiButtonBase-root")
+
     #[TB-010]-----------------------------------------------------------------------------------------------
     SELECT_ALL_CHECKBOX = (By.CSS_SELECTOR, "thead input[type='checkbox']")
     STUDENT_ROW_CHECKBOXES = (By.CSS_SELECTOR, "tbody input[type='checkbox']")
 
     #[TB-011~013]-----------------------------------------------------------------------------------------------
-    DELETE_BUTTON = (By.CSS_SELECTOR, "div.MuiStack-root button.MuiButton-containedSecondary.MuiLoadingButton-root")
+    DELETE_BUTTON = (By.CSS_SELECTOR, "div.MuiCollapse-wrapperInner button.MuiButton-containedSecondary")
     DELETE_CONFIRM_BUTTON = (By.CSS_SELECTOR, "div[role='dialog'] button.MuiButton-containedError")
-    REGENERATE_BUTTON = (By.CSS_SELECTOR, "button.MuiButton-outlinedSecondary.MuiLoadingButton-root")
-    DESELECT_BUTTON = (By.CSS_SELECTOR, "button.MuiButton-textSecondary:not(.MuiLoadingButton-root)")
     
+    REGENERATE_BUTTON = (By.CSS_SELECTOR, "div.MuiCollapse-wrapperInner button.MuiButton-outlinedSecondary")
+    REGENERATE_CONFIRM_BUTTON = (By.CSS_SELECTOR, "div[role='dialog'] button.MuiButton-containedSecondary")
+
+    DESELECT_BUTTON = (By.CSS_SELECTOR, "div.MuiCollapse-wrapperInner button.MuiButton-textSecondary")
+
     #[TB-014]-----------------------------------------------------------------------------------------------
     TOOL_LIST_LINK = (By.CSS_SELECTOR, "a.MuiLink-underlineHover")
 
@@ -394,6 +400,70 @@ class ToolBehaviorPage(BasePage):
         btn = self.wait.until(EC.presence_of_element_located(self.NEXT_BUTTON))
         return not btn.is_enabled()
     
+    #[TB-009]--------------------------------------------------------------------------------------------
+    def change_activity_keywords(self, remove_keywords, add_keywords):
+        """기존 키워드를 해제하고 새 키워드를 선택합니다."""
+        triggers = self.driver.find_elements(*self.KEYWORD_EDIT_TRIGGER)
+        self.driver.execute_script("arguments[0].click();", triggers[0])
+
+        self.wait.until(EC.visibility_of_element_located(self.KEYWORD_DIALOG))
+        self.wait.until(EC.presence_of_element_located(self.KEYWORD_ACCORDION_HEADERS))
+
+        # 아코디언 전체 펼치기
+        for btn in self.driver.find_elements(*self.KEYWORD_ACCORDION_HEADERS):
+            try:
+                self.driver.execute_script("arguments[0].scrollIntoView({block: 'center'});", btn)
+                btn.click()
+                self.wait.until(EC.presence_of_element_located(self.KEYWORD_CHIP_BUTTONS))
+            except Exception as e:
+                logger.warning(f"아코디언 클릭 중 예외: {e}")
+
+        # 해제와 선택을 쌍으로 처리
+        for remove_kw, add_kw in zip(remove_keywords, add_keywords):
+            # 매번 목록 새로 갱신해서 해제
+            deletable_chips = self.driver.find_elements(
+                By.CSS_SELECTOR, "div[role='dialog'] div.MuiChip-deletable"
+            )
+            for chip in deletable_chips:
+                if remove_kw.strip() in chip.text.strip():
+                    close_svg = chip.find_element(By.CSS_SELECTOR, "svg")
+                    self.driver.execute_script(
+                        "arguments[0].dispatchEvent(new MouseEvent('click', {bubbles: true}));",
+                        close_svg
+                    )
+                    logger.info(f"[액션] '{remove_kw}' 키워드 해제")
+                    # 해제 후 칩이 사라질 때까지 잠깐 대기
+                    self.wait.until(lambda d: remove_kw not in " ".join([
+                        c.text for c in d.find_elements(
+                            By.CSS_SELECTOR, "div[role='dialog'] div.MuiChip-deletable"
+                        )
+                    ]))
+                    break
+
+            # 새 키워드 선택
+            chips = self.driver.find_elements(*self.KEYWORD_CHIP_BUTTONS)
+            for chip in chips:
+                if add_kw.strip() in chip.text.strip():
+                    chip_class = chip.get_attribute("class")
+                    if "MuiChip-muted" not in chip_class and "Mui-disabled" not in chip_class:
+                        self.driver.execute_script("arguments[0].scrollIntoView({block: 'center'});", chip)
+                        self.driver.execute_script("arguments[0].click();", chip)
+                        logger.info(f"[액션] '{add_kw}' 키워드 선택")
+                        break
+
+        modal_save = self.wait.until(EC.element_to_be_clickable(self.MODAL_SAVE_BUTTON))
+        self.driver.execute_script("arguments[0].scrollIntoView({block: 'center'});", modal_save)
+        self.driver.execute_script("arguments[0].click();", modal_save)
+        self.wait.until(EC.invisibility_of_element(modal_save))
+        logger.info("[액션] 키워드 변경 저장 완료")
+
+    def get_current_ai_result(self, index=0):
+        """현재 표시된 AI 생성 결과 텍스트를 반환합니다. (index: 몇 번째 학생)"""
+        self.wait.until(EC.presence_of_element_located(self.AI_RESULT_CELL))
+        cells = self.driver.find_elements(*self.AI_RESULT_CELL)
+        if index < len(cells):
+            return cells[index].text.strip()
+        return ""
 
     #[TB-010]--------------------------------------------------------------------------------------------
     def click_select_all_checkbox(self):
@@ -425,10 +495,15 @@ class ToolBehaviorPage(BasePage):
     
      #[TB-011]--------------------------------------------------------------------------------------------
     def click_delete_button(self):
-        """항목 삭제 버튼을 클릭합니다."""
+        """항목 삭제 버튼을 클릭하고 확인 팝업에서 삭제하기를 클릭합니다."""
         btn = self.wait.until(EC.element_to_be_clickable(self.DELETE_BUTTON))
         self.driver.execute_script("arguments[0].click();", btn)
         logger.info("[액션] 항목 삭제 버튼을 클릭했습니다.")
+        # 삭제 확인 팝업 처리
+        confirm = self.wait.until(EC.element_to_be_clickable(self.DELETE_CONFIRM_BUTTON))
+        self.driver.execute_script("arguments[0].click();", confirm)
+        self.wait.until(EC.invisibility_of_element(confirm))
+        logger.info("[액션] 삭제 확인 팝업에서 삭제하기를 클릭했습니다.")
  
     def get_delete_button_text(self):
         """삭제 버튼 텍스트(몇 개 항목 삭제)를 반환합니다."""
@@ -445,6 +520,17 @@ class ToolBehaviorPage(BasePage):
         btn = self.wait.until(EC.element_to_be_clickable(self.REGENERATE_BUTTON))
         self.driver.execute_script("arguments[0].click();", btn)
         logger.info("[액션] 결과 다시 생성 버튼을 클릭했습니다.")
+
+    def click_regenerate_button(self):
+        """결과 다시 생성 버튼을 클릭하고 확인 팝업에서 재생성하기를 클릭합니다."""
+        btn = self.wait.until(EC.element_to_be_clickable(self.REGENERATE_BUTTON))
+        self.driver.execute_script("arguments[0].click();", btn)
+        logger.info("[액션] 결과 다시 생성 버튼을 클릭했습니다.")
+        # 재생성 확인 팝업 처리
+        confirm = self.wait.until(EC.element_to_be_clickable(self.REGENERATE_CONFIRM_BUTTON))
+        self.driver.execute_script("arguments[0].click();", confirm)
+        self.wait.until(EC.invisibility_of_element(confirm))
+        logger.info("[액션] 재생성 확인 팝업에서 재생성하기를 클릭했습니다.")
  
     def is_regenerate_button_visible(self):
         """결과 다시 생성 버튼이 화면에 표시되는지 확인합니다."""
