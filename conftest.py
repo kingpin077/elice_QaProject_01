@@ -10,17 +10,17 @@ import json
 import re
 import os
 import logging
-from dotenv import load_dotenv
 from selenium import webdriver
 from selenium.webdriver.chrome.options import Options
 from selenium.common.exceptions import TimeoutException
 from requests.auth import HTTPBasicAuth
+from selenium.webdriver.support.ui import WebDriverWait
+from selenium.webdriver.common.by import By
+from selenium.webdriver.support import expected_conditions as EC
 
 from pages.login_page import LoginPage
 from pages.signup_page import SignupPage
-
-# .env 파일을 읽어서 OS 환경 변수로 메모리에 로드합니다. (로컬에서만 사용)
-load_dotenv()
+from pages.tool_behavior_page import ToolBehaviorPage
 
 # 로거 설정
 logger = logging.getLogger(__name__)
@@ -44,9 +44,28 @@ from selenium import webdriver
 BASE_UI_URL = "https://qaproject.elice.io"
 BASE_API_URL = "https://dev-v2-community-api.dev.elicer.io"
 
+def _load_account():
+    """account.json 파일을 로드하여 반환
+
+    valid_id: 로그인할 아이디
+    valid_password: 로그인할 비밀번호
+    valid_name: 회원가입 테스트용 이름
+    unregistered_id: 가입 안 한 아이디
+    signup_test_id: 회원가입, 회원탈퇴 테스트때 사용할 아이디
+    lock_test_id: 로그인 5분 제한 테스트때 사용할 아이디
+    lock_test_password: 로그인 5분 제한 테스트때 사용할 비밀번호
+    test_id: 이메일 형식 검사용 아이디
+    
+    """
+    json_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "account.json")
+    with open(json_path, encoding="utf-8") as f:
+        return json.load(f)
+
+_ACCOUNT = _load_account()
+
 TEST_USER = {
-    "id": os.getenv("TEST_USER_ID"), # 환경 변수에 설정 - HelpyChat 아이디
-    "pw": os.getenv("TEST_USER_PW")  # 환경 변수에 설정 - HelpyChat 비밀번호
+    "id": _ACCOUNT["valid_id"],
+    "pw": _ACCOUNT["valid_password"]
 }
 
 JIRA_URL = os.getenv("JIRA_BASE_URL")            # 환경변수에 설정 - Jira 주소
@@ -64,10 +83,17 @@ def driver():
     각 테스트 함수마다 Selenium WebDriver를 초기화하고 브라우저 세션을 시작함.
     테스트 종료 후 브라우저를 닫음(Teardown).
     """
+    download_dir = os.path.abspath("test_results_file")
+    os.makedirs(download_dir, exist_ok=True)
     options = Options()
     options.add_argument("--no-sandbox")
     options.add_argument("--disable-dev-shm-usage")
     options.add_argument("--window-size=1920,1080")
+    options.add_experimental_option("prefs", {
+        "download.default_directory": download_dir,
+        "download.prompt_for_download": False,
+        "download.directory_upgrade": True,
+    })
     # options.add_argument("--headless")  # CI/CD 환경용 - Jenkins 등 서버 (GUI 없이) 실행 시 활성화
 
     ####### [참고] WebDriver 매니저 관련 설명
@@ -127,6 +153,11 @@ def api_base_url():
 @pytest.fixture
 def test_user():
     return TEST_USER
+
+@pytest.fixture(scope="session")
+def test_data():
+    """account.json 전체 데이터를 반환 (테스트에서 계정 정보 사용)"""
+    return _ACCOUNT
 
 # =========================================================
 # [5] 사전 조건(Pre-condition) 특화 Fixture
@@ -287,7 +318,6 @@ def pytest_runtest_makereport(item, call):
                 f"자세한 화면 캡처는 본 티켓의 *첨부파일*을 확인해 주세요."
                 #f"📊 *Allure - 자세한 화면 캡처 및 로그 확인:* [{report_url}|{report_url}]"
             )
-            
 
             #5. Jira 환경변수가 설정된 경우에만 티켓 생성
             if all([JIRA_URL, JIRA_EMAIL, JIRA_API_TOKEN, JIRA_PROJECT_KEY]):
@@ -299,3 +329,9 @@ def pytest_runtest_makereport(item, call):
             # else:
             #     logger.info("[JIRA 스킵] 환경변수 미설정 - 로컬 실행으로 간주하여 티켓을 생성하지 않습니다.")
 
+@pytest.fixture
+def behavior_page(logged_in_driver, base_url):
+    """행동특성 페이지 진입까지 완료된 페이지 객체를 반환합니다."""
+    page = ToolBehaviorPage(logged_in_driver, base_url)
+    page.navigate_to_tool_behavior_page()
+    return page
