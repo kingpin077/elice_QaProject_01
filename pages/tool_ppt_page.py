@@ -233,3 +233,42 @@ class ToolPptPage(BasePage):
         self.driver.execute_script("arguments[0].click();", tool_list_link)
 
         self.wait.until(EC.url_contains("/ai-helpy-chat/tools"))
+
+    # 입력값 초기화
+    def clear_input_if_present(self, locator):
+        """입력칸이 화면에 있으면 내용을 지웁니다."""
+        elements = self.driver.find_elements(*locator)
+
+        for element in elements:
+            if element.is_displayed() and element.is_enabled():
+                self.driver.execute_script(
+                "arguments[0].scrollIntoView({block: 'center'});",
+                element
+                )
+
+                element.click()
+                element.send_keys(Keys.CONTROL, "a")
+                element.send_keys(Keys.BACKSPACE)
+                element.send_keys(Keys.TAB)
+
+                return True
+
+        return False
+
+
+    def clear_file_inputs_if_present(self):
+        """파일 input이 있으면 선택된 파일을 초기화합니다."""
+        file_inputs = self.driver.find_elements(By.CSS_SELECTOR, "input[type='file']")
+
+        for file_input in file_inputs:
+            self.driver.execute_script("arguments[0].value = '';", file_input)
+
+
+    def clear_ppt_form(self):
+        """PPT 생성 페이지에서 테스트 중 입력한 값을 초기화합니다."""
+        self.clear_input_if_present(self.PPT_TOPIC_INPUT)
+        self.clear_input_if_present(self.PPT_INSTRUCTION_INPUT)
+        self.clear_input_if_present(self.SLIDES_COUNT_INPUT)
+        self.clear_input_if_present(self.SECTION_COUNT_INPUT)
+
+        self.clear_file_inputs_if_present()
