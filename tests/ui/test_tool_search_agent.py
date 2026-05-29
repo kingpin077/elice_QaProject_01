@@ -303,9 +303,10 @@ class TestAgentOrgCreation:
         builder_page.select_organization_and_save()
         logger.info("[2/5] 만들기 클릭 → 기관 내 공유 저장 완료")
 
-        # 뒤로가기 → 사이드바 재클릭으로 탐색 목록 새로고침 → 에이전트 확인 (서버 반영 대기)
+        # 뒤로가기 → 사이드바 재클릭으로 탐색 목록 새로고침 → 스크롤 후 에이전트 확인 (서버 반영 대기)
         builder_page.click_back()
         search_agent_page.open()  # 사이드바 버튼 재클릭으로 목록 갱신
+        search_agent_page.scroll_to_bottom()
         assert search_agent_page.wait_until_agent_visible(self._AGENT_NAME), \
             f"[실패] '{self._AGENT_NAME}' 에이전트가 탐색 목록에 없습니다."
         logger.info(f"[3/5] '{self._AGENT_NAME}' 에이전트 탐색 목록 확인")

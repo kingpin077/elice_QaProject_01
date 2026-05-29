@@ -171,7 +171,7 @@ class FindAgentPage(BasePage):
         if text:
             el.send_keys(text)
 
-    def wait_for_no_results(self, timeout=10):
+    def wait_for_no_results(self, timeout=5):
         """검색 결과가 없을 때 에이전트 카드가 사라질 때까지 폴링 대기"""
         try:
             WebDriverWait(self.driver, timeout).until(

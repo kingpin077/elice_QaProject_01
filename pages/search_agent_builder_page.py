@@ -131,7 +131,7 @@ class AgentBuilderPage(BasePage):
     def _wait_for_toast(self):
         """토스트 알림 등장 대기 (나타나지 않는 경우 무시)"""
         try:
-            WebDriverWait(self.driver, 15).until(EC.presence_of_element_located(self.SUCCESS_TOAST))
+            WebDriverWait(self.driver, 5).until(EC.presence_of_element_located(self.SUCCESS_TOAST))
         except TimeoutException:
             pass
 
