@@ -4,10 +4,12 @@
 
 import pytest
 import logging
+import allure
 from pages.si_page import SIPage
 from pages.ad_page import AdPage
 from pages.li_page import LIPage
 from selenium.common.exceptions import TimeoutException
+from selenium.webdriver.support import expected_conditions as EC
 
 logger = logging.getLogger(__name__)
 
@@ -25,12 +27,13 @@ class TestSignup:
     """회원가입 검증 테스트"""
 
     # ---------------------------------------------------------------------------------
-    def test_SI_001_002_signup_and_withdraw(self, driver, si_page, test_data):
-        """
-        [SI-001, SI-002] 회원가입 및 회원탈퇴 테스트
+    @pytest.mark.smoke
+    @allure.title("[SI-001, SI-002] 회원가입 및 회원탈퇴 테스트")
+    @allure.description("""
         유효한 정보로 회원가입 후 즉시 탈퇴 시
         정상적으로 가입되고 탈퇴 후 로그인 페이지로 이동해야 한다.
-        """
+    """)
+    def test_SI_001_002_signup_and_withdraw(self, driver, si_page, test_data):
         # SI-001: 회원가입
         si_page.enter_email(test_data["signup_test_id"])
         si_page.enter_password(test_data["valid_password"])
@@ -52,12 +55,13 @@ class TestSignup:
         logger.info(f"[SI-002] 회원탈퇴 완료: {test_data['signup_test_id']}")
 
     # ---------------------------------------------------------------------------------
-    def test_SI_003_withdraw_cancel(self, logged_in_driver):
-        """
-        [SI-003] 회원탈퇴 취소 테스트
+    @allure.title("[SI-003] 회원탈퇴 취소 테스트")
+    @allure.description("""
         탈퇴하기 버튼 클릭 후 취소 버튼 클릭 시
         입력란이 사라지고 초기 탈퇴하기 버튼 상태로 돌아와야 한다.
-        """
+    """)
+    def test_SI_003_withdraw_cancel(self, logged_in_driver):
+
         ad_page = AdPage(logged_in_driver)
         ad_page.navigate_to_account_settings()
         ad_page.click(ad_page.WITHDRAW_BUTTON)
@@ -68,13 +72,17 @@ class TestSignup:
         logger.info("[SI-003] 회원탈퇴 취소 후 초기 상태 복귀 확인")
 
     # ---------------------------------------------------------------------------------
-    def test_SI_004_invalid_email_format(self, driver, si_page):
-        """
-        [SI-004] 이메일 유효성 완전 검사
-        이메일 형식이 완성되지 않는 동안 실시간으로
+    @pytest.mark.smoke
+    @allure.title("[SI-004] 이메일 유효성 완전 검사")
+    @allure.description("""
+        이메일 형식이 완성되지 않는 동안 실시간으로 
         '이메일 주소가 올바르지 않습니다.' 오류 메시지가 출력되어야 한다.
-        """
-        email_field = driver.find_element(*si_page.EMAIL_INPUT)
+    """)
+    def test_SI_004_invalid_email_format(self, driver, si_page):
+
+        email_field = si_page.wait.until(
+            EC.visibility_of_element_located(si_page.EMAIL_INPUT)
+        )
 
         # 1단계: @ 앞 파트만 입력 (미완성)
         email_field.send_keys("test.123")
@@ -116,12 +124,14 @@ class TestSignup:
         logger.info("[SI-004] 5단계: xxx@xxx.xx.xx 형식 오류 메시지 정상 제거")
 
     # ---------------------------------------------------------------------------------
-    def test_SI_005_duplicate_email(self, driver, si_page, test_data):
-        """
-        [SI-005] 가입한 이메일 중복 검사
+    @pytest.mark.smoke
+    @allure.title("[SI-005] 가입한 이메일 중복 검사")
+    @allure.description("""
         이미 가입된 계정과 동일한 이메일 입력 시
         '이미 가입된 이메일 주소입니다.' 오류 메시지가 출력되어야 한다.
-        """
+    """)
+    def test_SI_005_duplicate_email(self, driver, si_page, test_data):
+
         si_page.enter_email(test_data["valid_id"])
         si_page.enter_name("")  # 다른 필드 클릭으로 오류 메시지 불러오기
 
@@ -131,12 +141,14 @@ class TestSignup:
         logger.info(f"[SI-005] 출력된 오류 메시지 목록: {error_messages}")
 
     # ---------------------------------------------------------------------------------
-    def test_SI_006_email_whitespace(self, driver, si_page, test_data):
-        """
-        [SI-006] 이메일 공백 체크
+    @pytest.mark.smoke
+    @allure.title("[SI-006] 이메일 공백 입력 검사")
+    @allure.description(""" 
         케이스 1: '@' 앞뒤 공백 입력 → 공백 관련 오류 메시지 출력
         케이스 2: 이메일 앞뒤 공백 입력 → 자동으로 공백 제거 후 정상 처리
-        """
+    """)
+    def test_SI_006_email_whitespace(self, driver, si_page, test_data):
+
         # 케이스 1: '@' 앞뒤 공백
         si_page.enter_email("test @ example.com")
         si_page.enter_password(test_data["valid_password"])
@@ -159,6 +171,12 @@ class TestSignup:
         logger.info(f"[SI-006] 케이스 2 공백 제거 후 값: '{actual_value}'")
 
     # ---------------------------------------------------------------------------------
+    @pytest.mark.smoke
+    @allure.title("[SI-007] 회원가입 필수 입력 필드 누락 검증")
+    @allure.description("""
+        이메일, 비밀번호, 이름 필드 중 하나라도 입력하지 않으면
+        해당 필드에 '이 입력란을 작성하세요' 토스트 메시지가 출력되어야 한다.
+    """)
     @pytest.mark.parametrize("fill_email, fill_password, fill_name, check_locator_attr, description", [
         (False, True,  True,  "EMAIL_INPUT",    "이메일 미입력"),
         (True,  False, True,  "PASSWORD_INPUT", "비밀번호 미입력"),
@@ -167,11 +185,7 @@ class TestSignup:
     def test_SI_007_required_field_missing(self, driver, si_page, test_data,
                                            fill_email, fill_password, fill_name,
                                            check_locator_attr, description):
-        """
-        [SI-007] 회원가입 필수 입력 필드 누락 검증
-        이메일, 비밀번호, 이름을 비웠을 시 각 필드에
-        '이 입력란을 작성하세요' 토스트 메시지가 떠야한다.
-        """
+
         if fill_email:
             si_page.enter_email(test_data["test_id"])
         if fill_password:
@@ -188,6 +202,14 @@ class TestSignup:
         logger.info(f"[SI-007] {description} 메시지: {msg}")
 
     # ---------------------------------------------------------------------------------
+    @pytest.mark.smoke
+    @allure.title("[SI-008] 회원가입 비밀번호 유효성 확인")
+    @allure.description("""
+        8자 미만 또는 영문/숫자/특수문자 조합이 아닌 비밀번호 입력 시
+        가입 버튼이 비활성화되거나 오류 메시지가 출력되어야 한다.
+        정상 비밀번호 입력 시 가입 버튼이 활성화되어야 한다.
+    """)
+
     @pytest.mark.parametrize("password, description", [
         ("Ab1!",      "8자 미만 (영문/숫자/특수문자 포함)"),
         ("12345678!", "8자 이상 영문 미포함 (숫자/특수문자)"),
@@ -196,12 +218,7 @@ class TestSignup:
         ("Test123!@#", None),  # 정상 비밀번호 → 버튼 활성화 확인
     ])
     def test_SI_008_invalid_password(self, driver, si_page, test_data, password, description):
-        """
-        [SI-008] 회원가입 비밀번호 유효성 확인
-        8자 미만 또는 영문/숫자/특수문자 조합이 아닌 비밀번호 입력 시
-        가입 버튼이 비활성화되거나 오류 메시지가 출력되어야 한다.
-        정상 비밀번호 입력 시 가입 버튼이 활성화되어야 한다.
-        """
+
         si_page.enter_email(test_data["test_id"])
         si_page.enter_password(password)
         si_page.enter_name(test_data["valid_name"])
@@ -227,6 +244,11 @@ class TestSignup:
             logger.info(f"[SI-008] {description} → 가입 버튼 비활성화 (정상)")
 
     # ---------------------------------------------------------------------------------
+    @pytest.mark.smoke
+    @allure.title("[SI-009] 필수 약관 동의 확인")
+    @allure.description("""
+        필수 약관에 동의하지 않은 채 [회원가입] 버튼이 비활성화 상태여야 한다.
+    """)
     def test_SI_009_terms_not_agreed(self, driver, si_page, test_data):
         """
         [SI-009] 필수 약관동의 확인
@@ -241,12 +263,14 @@ class TestSignup:
         logger.info("[SI-009] 약관 미동의 시 가입 버튼 비활성화 확인 (정상)")
 
     # ---------------------------------------------------------------------------------
-    def test_SI_010_minor_guardian_button(self, driver, si_page, test_data):
-        """
-        [SI-010] 연령 미달 시 보호자 인증 전환 확인
-        [14세 이상] 항목만 체크 해제 시
+    @pytest.mark.smoke
+    @allure.title("[SI-010] 연령 미달 시 보호자 인증 전환 확인")
+    @allure.description("""
+        14세 미만의 사용자가 [14세 이상] 항목을 체크 해제할 경우
         하단 버튼이 [회원가입] → [보호자 인증하기]으로 변경되어야 한다.
-        """
+    """)
+    def test_SI_010_minor_guardian_button(self, driver, si_page, test_data):
+        
         si_page.enter_email(test_data["test_id"])
         si_page.enter_password(test_data["valid_password"])
         si_page.enter_name(test_data["valid_name"])
@@ -259,12 +283,13 @@ class TestSignup:
         logger.info(f"[SI-010] 버튼 텍스트 변경 확인: {button_text}")
 
     # ---------------------------------------------------------------------------------
-    def test_SI_011_password_tooltip(self, driver, si_page):
-        """
-        [SI-011] 비밀번호 특수문자 가이드(툴팁) 노출 확인
+    @allure.title("[SI-011] 비밀번호 특수문자 가이드(툴팁) 노출 확인")
+    @allure.description("""
         비밀번호 입력란 아래 ⓘ 아이콘에 마우스 커서를 올렸을 때
         사용 가능한 특수문자 목록이 포함된 툴팁 박스가 노출되어야 한다.
-        """
+    """)
+    def test_SI_011_password_tooltip(self, driver, si_page):
+
         si_page.hover_password_info_icon()
 
         tooltip_text = si_page.get_tooltip_text()
@@ -273,12 +298,13 @@ class TestSignup:
         logger.info(f"[SI-011] 툴팁 내용: {tooltip_text}")
 
     # ---------------------------------------------------------------------------------
-    def test_SI_012_name_empty(self, driver, si_page, test_data):
-        """
-        [SI-012] 이름 빈칸 테스트
+    @allure.title("[SI-012] 이름 빈칸 테스트")
+    @allure.description("""
         이름 입력칸에서 아무 문자열이나 썼다가 지웠을 시
         '이름을 입력해주세요.' 알림창이 노출되어야 한다.
-        """
+    """)
+    def test_SI_012_name_empty(self, driver, si_page, test_data):
+
         si_page.enter_name("아무거나")
         si_page.clear_field_with_keyboard(si_page.NAME_INPUT)
         si_page.enter_email(test_data["test_id"])  # blur 유도
@@ -289,11 +315,12 @@ class TestSignup:
         logger.info(f"[SI-012] 출력된 오류 메시지 목록: {error_messages}")
 
     # ---------------------------------------------------------------------------------
-    def test_SI_013_email_uppercase_auto_convert(self, driver, si_page):
-        """
-        [SI-013] 이메일 대문자 입력
+    @allure.title("[SI-013] 이메일 대문자 입력")
+    @allure.description("""
         이메일 입력칸에 대문자를 입력하면 자동으로 소문자로 변환되어야 한다.
-        """
+    """)
+    def test_SI_013_email_uppercase_auto_convert(self, driver, si_page):
+
         si_page.enter_email("TESTUSER@EXAMPLE.COM")
 
         actual_value = si_page.get_email_input_value()
@@ -302,11 +329,13 @@ class TestSignup:
         logger.info(f"[SI-013] 변환된 이메일 값: {actual_value}")
 
     # ---------------------------------------------------------------------------------
-    def test_SI_014_login_link_navigation(self, driver, si_page):
-        """
-        [SI-014] 로그인 버튼 이동 확인
+    @allure.title("[SI-014] 로그인 버튼 이동 확인")
+    @allure.description("""
         회원가입 페이지의 로그인 링크 클릭 시 로그인 페이지로 이동해야 한다.
-        """
+    """)
+
+    def test_SI_014_login_link_navigation(self, driver, si_page):
+
         si_page.click_login_link()
 
         assert si_page.is_on_login_page(), \
@@ -314,6 +343,12 @@ class TestSignup:
         logger.info(f"[SI-014] 이동된 URL: {driver.current_url}")
 
     # ---------------------------------------------------------------------------------
+    @allure.title("[SI-015] 입력필드 최대 길이 테스트(이메일)")
+    @allure.description("""
+        이메일 입력칸에 최대 길이를 초과하는 문자열을 입력하면
+        길이 관련 오류 메시지가 표시되어야 한다.
+    """)
+    @pytest.mark.xfail(reason="이메일 최대 길이 초과 시 길이 관련 오류 메시지 출력을 안 함", strict=True)
     def test_SI_015_email_max_length(self, driver, test_data):
         si_page = SIPage(driver)
         long_email = "a" * 490 + "@test.com"
@@ -348,6 +383,12 @@ class TestSignup:
                     logger.error(f"[SI-015] 이메일 케이스 - 회원탈퇴 실패: {e}")
 
     # ---------------------------------------------------------------------------------
+    @allure.title("[SI-015] 입력필드 최대 길이 테스트(비밀번호)")
+    @allure.description("""
+        비밀번호 입력칸에 최대 길이를 초과하는 문자열을 입력하면
+        길이 관련 오류 메시지가 표시되어야 한다.
+    """)
+    @pytest.mark.xfail(reason="비밀번호 최대 길이 초과 시 회원 가입이 되는 문제", strict=True)
     def test_SI_015_password_max_length(self, driver, test_data):
         si_page = SIPage(driver)
         long_password = "A1!" + "a" * 497
@@ -382,6 +423,12 @@ class TestSignup:
                     logger.error(f"[SI-015] 비밀번호 케이스 - 회원탈퇴 실패: {e}")
 
     # ---------------------------------------------------------------------------------
+    @allure.title("[SI-015] 입력필드 최대 길이 테스트(이름)")
+    @allure.description("""
+        이름 입력칸에 최대 길이를 초과하는 문자열을 입력하면
+        길이 관련 오류 메시지가 표시되어야 한다.
+    """)
+    @pytest.mark.xfail(reason="이름 최대 길이 초과 시 길이 관련 오류 메시지 출력을 안 함", strict=True)
     def test_SI_015_name_max_length(self, driver, test_data):
         si_page = SIPage(driver)
         long_name = "테" * 500
