@@ -10,6 +10,7 @@ from selenium.webdriver.common.action_chains import ActionChains
 from .base_page import BasePage
 from pathlib import Path
 from datetime import datetime
+import os
 
 class ChatPage(BasePage):
     """헬피챗 메시지 전송 및 응답 확인 클래스"""
@@ -53,6 +54,12 @@ class ChatPage(BasePage):
     # 삭제 확인 모달 버튼들
     DIALOG_BUTTONS = (By.CSS_SELECTOR, "div[role='dialog'] button")
 
+    # 파일 업로드 input
+    FILE_UPLOAD_INPUT = (By.CSS_SELECTOR, "input[type='file']")
+
+    # 업로드된 파일명이 표시될 수 있는 후보 요소들
+    UPLOADED_FILE_NAME_CANDIDATES = (By.CSS_SELECTOR, "div, span, p, button")
+
     
 
 
@@ -67,8 +74,10 @@ class ChatPage(BasePage):
 
     def wait_for_ai_response(self):
         """
-        AI의 응답이 화면에 완전히 노출될 때까지 대기하고, 해당 텍스트를 반환합니다.
-        스트리밍 생성이 완료된(data-status='complete') 메시지를 타겟팅합니다.
+        화면에 표시된 완료 상태의 AI 응답을 기다리고 텍스트를 반환합니다.
+
+        새 메시지 전송 이후 생성된 응답을 구분하지 않으므로,
+        채팅 전송 테스트에서는 wait_for_new_ai_response(before_count) 사용을 권장합니다.
         """
         # 생성 완료(data-status='complete')된 메시지가 화면에 노출될 때까지 대기
         response_element = self.long_wait.until(EC.visibility_of_element_located(self.AI_MESSAGE_CONTENT))
@@ -239,6 +248,7 @@ class ChatPage(BasePage):
         """생성 완료된 AI 응답 개수를 반환합니다."""
         return len(self.driver.find_elements(*self.AI_MESSAGE_CONTENT))
 
+
     def wait_for_new_ai_response(self, before_count):
         """이전보다 생성 완료된 AI 응답 개수가 증가할 때까지 기다리고, 마지막 응답 텍스트를 반환합니다."""
         self.long_wait.until(lambda driver: len(driver.find_elements(*self.AI_MESSAGE_CONTENT)) > before_count)
@@ -324,3 +334,48 @@ class ChatPage(BasePage):
         self.wait.until(lambda driver: self.get_first_sidebar_history_href_or_none() != current_first_href)
 
         return True
+    
+    def click_file_upload_menu(self):
+        """+ 버튼 클릭 후 노출되는 메뉴에서 '파일 업로드'를 클릭합니다."""
+        menu_items = self.wait.until(EC.visibility_of_all_elements_located(self.PLUS_MENU_ITEMS))
+
+        for item in menu_items:
+            menu_text = item.text.strip()
+
+            if menu_text in ["파일 업로드"]:
+                item.click()
+                return
+
+        raise NoSuchElementException("'파일 업로드' 메뉴를 찾을 수 없습니다.")
+    
+    def upload_file(self, file_path):
+        """채팅 입력창에 파일을 업로드합니다."""
+        # 파일 존재여부 확인
+        if not os.path.exists(file_path):
+            raise FileNotFoundError(f"업로드할 파일을 찾을 수 없습니다: {file_path}")
+
+        self.click_plus_button()
+        self.click_file_upload_menu()
+
+        file_input = self.wait.until(EC.presence_of_element_located(self.FILE_UPLOAD_INPUT))
+
+        file_input.send_keys(file_path)
+
+    def wait_for_uploaded_file_name(self, file_name):
+        """업로드된 파일명이 화면에 노출될 때까지 대기합니다."""
+
+        # WebDriverWait.until()에 전달할 조건 함수
+        # 파일명이 보이면 해당 element를 반환하고, 아직 없으면 False를 반환함
+        def find_uploaded_file_name(driver):
+            elements = driver.find_elements(*self.UPLOADED_FILE_NAME_CANDIDATES)
+
+            for element in elements:
+                try:
+                    if element.is_displayed() and file_name in element.text:
+                        return element
+                except Exception:
+                    continue
+
+            return False
+
+        return self.wait.until(find_uploaded_file_name)

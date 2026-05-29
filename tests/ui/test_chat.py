@@ -5,6 +5,7 @@
 import pytest
 import allure
 import logging
+from pathlib import Path
 from pages.chat_page import ChatPage
 from selenium.webdriver.common.by import By
 from selenium.common.exceptions import NoSuchElementException
@@ -91,9 +92,11 @@ class TestChat:
     """채팅 기능 검증 테스트 스위트"""
 
     #[CH-001]-----------------------------------------------------------------------
+    @pytest.mark.smoke
     @allure.title("[CH-001] 일반 질문 응답")
     @allure.description("""[CH-001] 정상적으로 로그인한 사용자는 헬피챗에서 메시지를 전송하고 AI의 응답을 받을 수 있어야 한다.""")
     def test_send_chat_and_receive_response(self, send_chat_and_wait, save_chat_screenshot): # 'logged_in_driver'를 주입받기
+        """[CH-001] 정상적으로 로그인한 사용자는 헬피챗에서 메시지를 전송하고 AI의 응답을 받을 수 있어야 한다."""
         
         test_id = "CH-001"
 
@@ -110,6 +113,7 @@ class TestChat:
     @allure.title("[CH-002] 장문 질문 반응 테스트")
     @allure.description("""[CH-002] 장문 질문 입력 시에도 응답이 중간에 끊기지 않고, 질문의 의도에 맞는 답변을 받을 수 있어야 한다.""")
     def test_long_question_response(self, send_chat_and_wait, save_chat_screenshot):
+        """[CH-002] 장문 질문 입력 시에도 응답이 중간에 끊기지 않고, 질문의 의도에 맞는 답변을 받을 수 있어야 한다."""
         
         test_id = "CH-002"
 
@@ -137,6 +141,7 @@ class TestChat:
     @allure.title("[CH-003] 반복 질문 프롬프트 입력")
     @allure.description("""[CH-003] 반복 질문 입력 시에도 3번 모두 일관된 내용으로 정상 답변 받을 수 있어야 한다.""")
     def test_same_question_response(self, send_chat_and_wait, save_chat_screenshot):
+        """[CH-003] 반복 질문 입력 시에도 3번 모두 일관된 내용으로 정상 답변 받을 수 있어야 한다."""
         
         test_id = "CH-003"
 
@@ -160,6 +165,7 @@ class TestChat:
     @allure.title("[CH-004] 문맥 유지 테스트")
     @allure.description("""[CH-004] 사용자가 이전 대화에서 제공한 정보를 이후 질문에서 기억하고 응답할 수 있어야 한다.""")
     def test_chat_context_memory_response(self, send_chat_and_wait, save_chat_screenshot):
+        """[CH-004] 사용자가 이전 대화에서 제공한 정보를 이후 질문에서 기억하고 응답할 수 있어야 한다."""
         
         test_id = "CH-004"
 
@@ -181,6 +187,7 @@ class TestChat:
     @allure.title("[CH-005] 코드 실행 가능 테스트")
     @allure.description("""[CH-005] 1부터 10까지 더하는 로직을 올바르게 코드로 생성되어야 한다.""")
     def test_code_generation_response(self, send_chat_and_wait, save_chat_screenshot):
+        """[CH-005] 1부터 10까지 더하는 로직을 올바르게 코드로 생성되어야 한다."""
 
         test_id = "CH-005"
         test_message = "1부터 10까지 더하는 코드 생성해줘"
@@ -197,8 +204,9 @@ class TestChat:
     #[CH-006]-----------------------------------------------------------------------
     @allure.title("[CH-006] 코드 설명 테스트")
     @allure.description("""[CH-006] Python 코드 설명 올바르게 설명해야 한다.""")
-    def test__code_explanation_response(self, send_chat_and_wait, save_chat_screenshot):
-        
+    def test_code_explanation_response(self, send_chat_and_wait, save_chat_screenshot):
+        """[CH-006] Python 코드 설명 올바르게 설명해야 한다."""
+
         test_id = "CH-006"
         test_message = "total = sum(range(1, 11)); print(total) 다음 Python 코드의 동작을 설명해줘."
 
@@ -211,17 +219,61 @@ class TestChat:
         logger.info(f"[{test_id}] 코드 설명 테스트 완료")
 
 
-    #[CH-009], [CH-010]-----------------------------------------------------------------------
-    @allure.title("[CH-009], [CH-010] 이미지 생성 및 수정 테스트")
+    #[CH-007]-----------------------------------------------------------------------
+    @allure.title("[CH-007] 파일 업로드 후 질의응답 테스트")
+    @allure.description("""[CH-007] PDF 파일이 정상 업로드되고, 파일 기반 질문 전송 후 AI 응답이 생성되어야 한다.""")
+    def test_file_upload(self, chat_page: ChatPage, send_chat_and_wait):
+        """[CH-007] 채팅 화면에서 PDF 파일 업로드 후 파일 기반 질문이 정상 처리되어야 한다."""
+
+        test_id = "CH-007"
+
+        file_path = (
+            Path(__file__).resolve().parents[2]
+            / "test_upload_file"
+            / "test_file.pdf"
+        )
+
+        file_name = "test_file.pdf"
+
+        logger.info(f"[{test_id}] 업로드할 파일 경로: {file_path}")
+
+        assert file_path.exists(), (f"[{test_id}] 업로드 테스트 파일을 찾을 수 없습니다: {file_path}")
+
+        # 파일 업로드
+        chat_page.upload_file(str(file_path))
+        logger.info(f"[{test_id}] 파일 업로드 시도 완료 - 파일명: {file_name}")
+
+        # 업로드된 파일명 노출 확인
+        uploaded_file = chat_page.wait_for_uploaded_file_name(file_name)
+
+        assert uploaded_file is not None, (f"[{test_id}] 업로드된 파일명이 화면에 노출되지 않았습니다. 파일명: {file_name}")
+
+        logger.info(f"[{test_id}] 파일 업로드 확인 완료 - 파일명: {file_name}")
+
+        # 파일 기반 질문 전송 + AI 응답 대기
+        response_text = send_chat_and_wait(test_id, "업로드한 PDF 파일 내용을 간단히 요약해줘.")
+
+        assert response_text is not None, (f"[{test_id}] 파일 업로드 후 AI 응답이 생성되지 않았습니다.")
+
+        assert len(response_text.strip()) > 0, (f"[{test_id}] 파일 업로드 후 AI 응답 텍스트가 비어있습니다.")
+
+        logger.info(f"[{test_id}] 파일 업로드 후 질의응답 확인 완료")
+
+
+    #[CH-008], [CH-009]-----------------------------------------------------------------------
+    @allure.title("[CH-008], [CH-009] 이미지 생성 및 수정 테스트")
     @allure.description("""
-                        [CH-009] 요청한 이미지가 올바르게 생성되어야 한다.
-                        [CH-010] 이전 이미지에서 요청한대로 수정되어야 한다.
-                        """)
-    
+        [CH-008] 요청한 이미지가 올바르게 생성되어야 한다.
+        [CH-009] 이전 이미지에서 요청한대로 수정되어야 한다.
+        """)
     def test_image_response(self, chat_page, save_chat_screenshot):
+        """
+        [CH-008] 요청한 이미지가 올바르게 생성되어야 한다.
+        [CH-009] 이전 이미지에서 요청한대로 수정되어야 한다.
+        """
         
-        first_test_id = "CH-009"
-        second_test_id = "CH-010"
+        first_test_id = "CH-008"
+        second_test_id = "CH-009"
 
         first_message = "고양이 이미지 생성해줘."
         second_message = "머리 위에 빨간 리본을 추가해줘."
@@ -246,7 +298,7 @@ class TestChat:
         chat_page.wait_for_latest_generated_image_loaded()
         logger.info(f"[{first_test_id}] 최신 생성 이미지 로딩 완료")
 
-        save_chat_screenshot(first_test_id, "CH-009_first_image_response.png")
+        save_chat_screenshot(first_test_id, "CH-008_first_image_response.png")
 
         logger.info(f"[{second_test_id}] 이미지 수정 요청 시작")
 
@@ -262,20 +314,21 @@ class TestChat:
         chat_page.wait_for_latest_generated_image_loaded()
         logger.info(f"[{second_test_id}] 최신 수정 이미지 로딩 완료")
 
-        save_chat_screenshot(second_test_id, "CH-010_second_image_response.png")
+        save_chat_screenshot(second_test_id, "CH-009_second_image_response.png")
 
         logger.info(f"[{first_test_id}], [{second_test_id}] 이미지 생성 및 수정 테스트 완료, 수동 검증 대기중")
 
 
-    #[CH-011]-----------------------------------------------------------------------
-    @allure.title("[CH-011] PPT 생성 및 다운로드 기능 테스트")
-    @allure.description("""[CH-011] 요청한대로 PPT 생성 및 다운로드되어야 한다.""")
+    #[CH-010]-----------------------------------------------------------------------
+    @allure.title("[CH-010] PPT 생성 및 결과 버튼 노출 테스트")
+    @allure.description("""[CH-010] PPT 생성 요청 후 '생성 결과 받기' 버튼이 활성화되어 노출되어야 한다.""")
     def test_ppt_response(self, chat_page, save_chat_screenshot):
+        """[CH-010] PPT 생성 후 결과 받기 버튼이 정상적으로 노출되는지 확인한다."""
        
-        test_id = "CH-011"
+        test_id = "CH-010"
         test_message = "QA를 설명하는 PPT 짧게 생성해줘"
 
-        logger.info(f"[{test_id}] PPT 생성 및 다운로드 기능 테스트 시작")
+        logger.info(f"[{test_id}] PPT 생성 및 결과 버튼 노출 테스트 시작")
 
         chat_page.click_plus_button()
         logger.info(f"[{test_id}] 플러스 버튼 클릭 완료")
@@ -289,20 +342,24 @@ class TestChat:
         chat_page.wait_for_ppt_result_button_ready()
         logger.info(f"[{test_id}] PPT 생성 결과 버튼 활성화 확인 완료")
 
-        save_chat_screenshot(test_id, "CH-011_ppt_response.png")
+        save_chat_screenshot(test_id, "CH-010_ppt_response.png")
 
-        logger.info(f"[{test_id}] PPT 생성 및 다운로드 기능 테스트 완료, 수동 검증 대기중")
+        logger.info(f"[{test_id}] PPT 생성 및 결과 버튼 노출 테스트 완료, 수동 검증 대기중")
 
 
-    #[CH-012], [CH-013]-------------------------------------------------------------
-    @allure.title("[CH-012],[CH-013] 검색 기능의 정확도 및 불러오기")
+    #[CH-011], [CH-012]-------------------------------------------------------------
+    @allure.title("[CH-011],[CH-012] 검색 기능의 정확도 및 불러오기")
     @allure.description("""
-                        [CH-012] 검색탭 상단에 “QA에 대해 30자 이내로 설명해줘“가 존재해야 한다.
-                        [CH-013] 검색탭에서 질문을 검색했을 때 “QA에 대해 30자 이내로 설명해줘“가 존재해야 한다.
-                        """)
+        [CH-011] 검색탭 상단에 “QA에 대해 30자 이내로 설명해줘“가 존재해야 한다.
+        [CH-012] 검색탭에서 질문을 검색했을 때 “QA에 대해 30자 이내로 설명해줘“가 존재해야 한다.
+        """)
     def test_find_history_by_search_keyword(self, chat_page, send_chat_and_wait):
+        """
+        [CH-011] 검색탭 상단에 “QA에 대해 30자 이내로 설명해줘“가 존재해야 한다.
+        [CH-012] 검색탭에서 질문을 검색했을 때 “QA에 대해 30자 이내로 설명해줘“가 존재해야 한다.
+        """
         
-        test_id = "CH-012/013"
+        test_id = "CH-011/012"
 
         logger.info(f"[{test_id}] 검색 기능 정확도 및 불러오기 테스트 시작")
 
@@ -358,12 +415,13 @@ class TestChat:
         logger.info(f"[{test_id}] 검색 결과 클릭 및 대화 기록 불러오기 검증 완료")
 
 
-    #[CH-014]-----------------------------------------------------------------------
-    @allure.title("[CH-014] 채팅 바로가기")
-    @allure.description("""[CH-014] 좌측 사이트탭에 대화 기록이 존재하고 클릭하면 이전에 했던 대화 내용과 일치한다.""")
+    #[CH-013]-----------------------------------------------------------------------
+    @allure.title("[CH-013] 채팅 바로가기")
+    @allure.description("""[CH-013] 좌측 사이트탭에 대화 기록이 존재하고 클릭하면 이전에 했던 대화 내용과 일치한다.""")
     def test_find_history_by_clicking_sidebar_item(self, chat_page, send_chat_and_wait):
+        """[CH-013] 좌측 사이트탭에 대화 기록이 존재하고 클릭하면 이전에 했던 대화 내용과 일치한다."""
 
-        test_id = "CH-014"
+        test_id = "CH-013"
 
         logger.info(f"[{test_id}] 채팅 바로가기 테스트 시작")
 
