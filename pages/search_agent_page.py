@@ -27,6 +27,7 @@ class FindAgentPage(BasePage):
     SCROLL_AREA       = (By.CSS_SELECTOR, "main [data-virtuoso-scroller='true']")
     FILTER_CHIP       = (By.CSS_SELECTOR, ".swiper-wrapper .MuiChip-root[role='button']")
     ELLIPSIS_BTN      = (By.CSS_SELECTOR, "button:has(svg[data-testid='ellipsis-verticalIcon'])")
+    AGENT_CARD_LINK   = (By.CSS_SELECTOR, "a.MuiCard-root")
     DELETE_MENU_ITEM  = (By.CSS_SELECTOR, "li[role='menuitem']:has(svg[data-testid='trashIcon'])")
     DELETE_CONFIRM_BTN = (By.CSS_SELECTOR, "[role='dialog'] button.MuiButton-containedError")
 
@@ -170,7 +171,7 @@ class FindAgentPage(BasePage):
         if text:
             el.send_keys(text)
 
-    def wait_for_no_results(self, timeout=10):
+    def wait_for_no_results(self, timeout=5):
         """검색 결과가 없을 때 에이전트 카드가 사라질 때까지 폴링 대기"""
         try:
             WebDriverWait(self.driver, timeout).until(
@@ -179,6 +180,21 @@ class FindAgentPage(BasePage):
             return True
         except TimeoutException:
             return False
+
+    def click_agent_card(self, name=None):
+        """탐색 목록에서 에이전트 카드 클릭 — name 미지정 시 첫 번째 카드 클릭, 카드 없으면 False 반환"""
+        before_url = self.driver.current_url
+        self.wait.until(EC.presence_of_element_located(self.AGENT_CARD))
+        cards = self.driver.find_elements(*self.AGENT_CARD)
+        if name is None:
+            target = cards[0] if cards else None
+        else:
+            target = next((c for c in cards if name in c.text), None)
+        if target is None:
+            return False
+        target.find_element(*self.AGENT_CARD_LINK).click()
+        self.wait.until(lambda d: d.current_url != before_url)
+        return True
 
     def delete_agent(self, name):
         """에이전트 탐색 목록에서 스크롤로 찾아 삭제까지 완료"""
