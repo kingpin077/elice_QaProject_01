@@ -233,6 +233,7 @@ class TestToolDeepdiveButtonState:
 
 
 @pytest.mark.smoke
+@pytest.mark.slow
 @allure.severity(allure.severity_level.CRITICAL)
 @allure.feature("도구 기능")
 @allure.story("심층 조사 도구")
