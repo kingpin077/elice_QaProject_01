@@ -3,8 +3,15 @@
 도구 - 퀴즈 생성 기능에 대한 UI 시나리오 테스트 스크립트.
 TQ-001 ~ TQ-008
 """
+"""
+pytest -m smoke tests/ui/test_tool_quiz.py          # smoke 테스트만 빠르게 실행
+pytest -m "not smoke" tests/ui/test_tool_quiz.py    # smoke 테스트 제외 실행(비중요 케이스만)
+pytest tests/ui/test_tool_quiz.py                   # 전체 실행
+allure serve allure-results                         # Allure 리포트 생성
+"""
 
 import os
+import pytest
 import allure
 import logging
 from pages.tool_page import ToolPage
@@ -25,6 +32,7 @@ def save_screenshot(screenshot_bytes, filename):
     logger.info(f"스크린샷 저장: {filepath}")
 
 
+@allure.severity(allure.severity_level.TRIVIAL)
 @allure.feature("도구 기능")
 @allure.story("퀴즈 생성 도구")
 class TestToolBreadcrumb:
@@ -53,6 +61,8 @@ class TestToolBreadcrumb:
         logger.info(f"브레드크럼 클릭 후 이동된 URL: {current_url}")
 
 
+@pytest.mark.smoke
+@allure.severity(allure.severity_level.CRITICAL)
 @allure.feature("도구 기능")
 @allure.story("퀴즈 생성 도구")
 class TestToolMakeQuizSingle:
@@ -103,6 +113,8 @@ class TestToolMakeQuizSingle:
             logger.info(f"[{i}회] '{topic}' 주제 퀴즈 생성 완료")
 
 
+@pytest.mark.smoke
+@allure.severity(allure.severity_level.CRITICAL)
 @allure.feature("도구 기능")
 @allure.story("퀴즈 생성 도구")
 class TestToolMakeQuizMultiple:
@@ -153,6 +165,8 @@ class TestToolMakeQuizMultiple:
             logger.info(f"[{i}회] '{topic}' 주제 퀴즈 생성 완료")
 
 
+@pytest.mark.smoke
+@allure.severity(allure.severity_level.CRITICAL)
 @allure.feature("도구 기능")
 @allure.story("퀴즈 생성 도구")
 class TestToolMakeQuizSubjective:
@@ -203,6 +217,7 @@ class TestToolMakeQuizSubjective:
             logger.info(f"[{i}회] '{topic}' 주제 퀴즈 생성 완료")
 
 
+@allure.severity(allure.severity_level.MINOR)
 @allure.feature("도구 기능")
 @allure.story("퀴즈 생성 도구")
 class TestToolDifficultySingle:
@@ -273,6 +288,7 @@ class TestToolDifficultySingle:
         assert hard_result, "[실패] '상' 난이도 퀴즈가 생성되지 않았습니다."
 
 
+@allure.severity(allure.severity_level.MINOR)
 @allure.feature("도구 기능")
 @allure.story("퀴즈 생성 도구")
 class TestToolDifficultyMultiple:
@@ -343,6 +359,7 @@ class TestToolDifficultyMultiple:
         assert hard_result, "[실패] '상' 난이도 퀴즈가 생성되지 않았습니다."
 
 
+@allure.severity(allure.severity_level.MINOR)
 @allure.feature("도구 기능")
 @allure.story("퀴즈 생성 도구")
 class TestToolDifficultySubjective:
@@ -413,6 +430,7 @@ class TestToolDifficultySubjective:
         assert hard_result, "[실패] '상' 난이도 퀴즈가 생성되지 않았습니다."
 
 
+@allure.severity(allure.severity_level.CRITICAL)
 @allure.feature("도구 기능")
 @allure.story("퀴즈 생성 도구")
 class TestToolButtonState:

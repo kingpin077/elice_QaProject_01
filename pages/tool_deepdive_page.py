@@ -3,6 +3,9 @@
 심층 조사 도구 페이지의 UI 요소와 액션을 정의한 Page Object 클래스.
 """
 
+import os
+import re
+import requests
 from selenium.webdriver.common.by import By
 from selenium.webdriver.common.keys import Keys
 from selenium.webdriver.support import expected_conditions as EC
@@ -17,6 +20,10 @@ class ToolDeepdivePage(BasePage):
     TOOL_INDEX = 5
 
     BREADCRUMB_TOOLS    = (By.CSS_SELECTOR, "a[href='/ai-helpy-chat/tools']")
+    DOWNLOAD_BTN        = (By.CSS_SELECTOR, "button:has(svg[data-testid='caret-downIcon'])")
+    DOWNLOAD_MENU       = (By.CSS_SELECTOR, "[role='menu']")
+    MD_DOWNLOAD_LINK    = (By.CSS_SELECTOR, "a[role='menuitem'][href*='.md']")
+    HWP_DOWNLOAD_LINK   = (By.CSS_SELECTOR, "a[role='menuitem'][href*='.hwp']")
     TOPIC_INPUT         = (By.CSS_SELECTOR, "input[name='topic']")
     INSTRUCTIONS_INPUT  = (By.CSS_SELECTOR, "textarea[name='instructions']:not([aria-hidden='true'])")
     GENERATE_BTN        = (By.CSS_SELECTOR, "button[form='tool-factory-do_deep_research']")
@@ -105,6 +112,26 @@ class ToolDeepdivePage(BasePage):
         self.long_wait.until(EC.invisibility_of_element_located(self.RESULT_SUCCESS_MSG))
         self.long_wait.until(EC.visibility_of_element_located(self.RESULT_SUCCESS_MSG))
         return self.driver.find_element(*self.RESULT_CONTENT).text
+
+    def download_results(self, download_dir):
+        """다운받기 버튼 클릭 후 마크다운·HWP 파일을 download_dir에 저장, 저장된 파일 경로 목록 반환"""
+        self.click(self.DOWNLOAD_BTN)
+        self.wait.until(EC.visibility_of_element_located(self.DOWNLOAD_MENU))
+
+        md_url  = self.driver.find_element(*self.MD_DOWNLOAD_LINK).get_attribute('href')
+        hwp_url = self.driver.find_element(*self.HWP_DOWNLOAD_LINK).get_attribute('href')
+
+        self.driver.find_element(*self.MD_DOWNLOAD_LINK).send_keys(Keys.ESCAPE)
+
+        os.makedirs(download_dir, exist_ok=True)
+        saved = []
+        for url, ext in [(md_url, '.md'), (hwp_url, '.hwp')]:
+            fname = url.split('?')[0].split('/')[-1] or f'deepdive_result{ext}'
+            filepath = os.path.join(download_dir, fname)
+            with open(filepath, 'wb') as f:
+                f.write(requests.get(url).content)
+            saved.append(filepath)
+        return saved
 
     def is_topic_error_visible(self):
         """주제 유효성 에러 메시지 노출 여부 반환"""
