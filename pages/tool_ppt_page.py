@@ -45,6 +45,9 @@ class ToolPptPage(BasePage):
     # PPT 생성 중단 버튼 아이콘
     STOP_GENERATION_ICON = (By.CSS_SELECTOR, "div[role='tabpanel'][data-panel='output'] button svg[data-icon='stop']")
 
+    # 상단 breadcrumb - 도구 목록
+    TOOL_LIST_BREADCRUMB = (By.CSS_SELECTOR, "a[href='/ai-helpy-chat/tools']")
+
     def __init__(self, driver, base_url):
         super().__init__(driver)
         self.base_url = base_url
@@ -90,6 +93,13 @@ class ToolPptPage(BasePage):
         switch = self.wait.until(EC.presence_of_element_located(self.DEEP_RESEARCH_SWITCH))
 
         if not switch.is_selected():
+            self.driver.execute_script("arguments[0].click();", switch)
+
+    def turn_off_deep_research_mode(self):
+        """심층조사 모드를 꺼진 상태로 만듭니다."""
+        switch = self.wait.until(EC.presence_of_element_located(self.DEEP_RESEARCH_SWITCH))
+
+        if switch.is_selected():
             self.driver.execute_script("arguments[0].click();", switch)
 
     def click_generate_button(self):
@@ -222,3 +232,37 @@ class ToolPptPage(BasePage):
             if expected_message in driver.find_element(By.TAG_NAME, "body").text
             else False
         )
+
+    def click_tool_list_breadcrumb(self):
+        """상단 breadcrumb의 도구 목록을 클릭해 도구 목록 페이지로 이동합니다."""
+        tool_list_link = self.wait.until(EC.element_to_be_clickable(self.TOOL_LIST_BREADCRUMB))
+
+        self.driver.execute_script("arguments[0].click();", tool_list_link)
+
+        self.wait.until(EC.url_contains("/ai-helpy-chat/tools"))
+
+
+
+    # 입력값 초기화
+    def clear_and_enter_text(self, locator, text=""):
+        """입력칸의 기존 내용을 지우고 새 텍스트를 입력합니다."""
+        element = self.wait.until(EC.element_to_be_clickable(locator))
+
+        element.click()
+        element.clear()
+        element.send_keys(Keys.CONTROL, "a")
+        element.send_keys(Keys.BACKSPACE)
+
+        if text != "":
+            element.send_keys(str(text))
+
+        element.send_keys(Keys.TAB)
+
+    def clear_ppt_form(self):
+        """PPT 생성 페이지의 입력값을 초기화하고 심층조사 모드를 비활성화합니다."""
+        self.clear_and_enter_text(self.PPT_TOPIC_INPUT)
+        self.clear_and_enter_text(self.PPT_INSTRUCTION_INPUT)
+        self.clear_and_enter_text(self.SLIDES_COUNT_INPUT)
+        self.clear_and_enter_text(self.SECTION_COUNT_INPUT)
+
+        self.turn_off_deep_research_mode()

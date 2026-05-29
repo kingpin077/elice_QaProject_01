@@ -1,0 +1,56 @@
+# =========================================================
+# GitLab CI/CD 파이프라인 설정
+# =========================================================
+stages:
+  - test       # MR 시 smoke 테스트
+  - full-test  # develop/main 머지 후 전체 테스트
+
+# =========================================================
+# 공통 설정 (smoke-test, full-test에서 상속)
+# =========================================================
+.base:
+  image: python:3.11
+
+  before_script:
+   
+    # 패키지 설치
+    - C:\Users\ksj42\AppData\Local\Programs\Python\Python314\python.exe -m pip install -r requirements.txt
+
+    # Chrome 설치
+    
+  artifacts:
+    when: always  # 성공/실패 관계없이 항상 결과 저장
+    paths:
+      - allure-results/  # allure 리포트 결과 저장
+    expire_in: 7 days    # 7일 후 자동 삭제
+    
+
+# =========================================================
+# 머지 리퀘스트 생성 시 실행 - smoke 테스트이면서 + slow는 제외
+# =========================================================
+smoke-test:
+  extends: .base
+  stage: test
+  allow_failure: true  # 실패해도 파이프라인은 계속 진행
+  script:
+    # smoke 마커이면서 slow 마커가 아닌 테스트만 실행
+    - C:\Users\ksj42\AppData\Local\Programs\Python\Python314\python.exe -m pytest -m "smoke and not slow" -v --tb=short
+  only:
+    - merge_requests  # 머지 리퀘스트 생성/업데이트 시에만 실행
+
+# =========================================================
+# develop/main 머지 완료 후 실행 - 전체 테스트
+# =========================================================
+full-test:
+  extends: .base
+  stage: full-test
+  allow_failure: true  # 실패해도 파이프라인은 계속 진행
+  script:
+      # smoke 테스트만 실행
+    - C:\Users\ksj42\AppData\Local\Programs\Python\Python314\python.exe -m pytest -m smoke --tb=short
+    # # 전체 테스트 실행
+    # - C:\Users\ksj42\AppData\Local\Programs\Python\Python314\python.exe -m pytest -v --tb=short
+  interruptible: true
+  only:
+    - develop  # develop에 머지 완료 시 실행
+    - main     # main에 머지 완료 시 실행

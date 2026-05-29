@@ -16,7 +16,7 @@ class SIPage(BasePage):
 
     SIGNUP_URL = (
         "https://accounts.elice.io/accounts/signup/form"
-        "?continue_to=https%3A%2F%2Fqaproject.elice.io%2Fai-helpy-chat"
+        "?continue_to=https%3A%2F%2Fqaproject-temp.app.elice.io%2Fai-helpy-chat"
         "&lang=ko-KR&org=qaproject"
     )
 
@@ -86,8 +86,10 @@ class SIPage(BasePage):
         self.click(self.CREATE_BUTTON)
 
     def click_create_account(self):
-        """[회원가입] 버튼 클릭"""
-        self.click(self.CREATE_ACCOUNT_BUTTON)
+        """[회원가입] 버튼 클릭 (가려짐 방지 - JS 클릭)"""
+        button = self.wait.until(EC.element_to_be_clickable(self.CREATE_ACCOUNT_BUTTON))
+        self.driver.execute_script("arguments[0].scrollIntoView(true);", button)
+        self.driver.execute_script("arguments[0].click();", button)
 
     def click_login_link(self):
         """로그인 링크 클릭 (StaleElement 재시도 포함)"""
@@ -106,11 +108,13 @@ class SIPage(BasePage):
     def is_signup_successful(self):
         """회원가입 성공 후 메인 페이지 진입 여부 확인"""
         try:
-            self.wait.until(EC.url_contains("qaproject.elice.io/ai-helpy-chat"))
+            WebDriverWait(self.driver, 30).until(  # ← 10초 → 30초로 늘리기
+                EC.url_contains("qaproject-temp.app.elice.io/ai-helpy-chat")
+            )
             return True
         except TimeoutException:
             return False
-
+    
     def is_on_login_page(self):
         """로그인 페이지로 이동했는지 URL 기반 확인"""
         try:

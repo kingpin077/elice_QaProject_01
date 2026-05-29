@@ -7,3 +7,5 @@ __pycache__/
 allure-results/
 .env
 account.json
+test_results_file/
+account.json

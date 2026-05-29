@@ -16,7 +16,7 @@ from pages.search_agent_my_page import MyAgentsPage
 
 logger = logging.getLogger(__name__)
 
-_AGENT_CARD        = (By.CSS_SELECTOR, "a.MuiCard-root.e19u7t260")
+_AGENT_CARD        = (By.CSS_SELECTOR, "a.MuiCard-root[href*='/agents/']")
 _DELETE_BTN        = (By.CSS_SELECTOR, "button:has(svg[data-testid='trashIcon'])")
 _DELETE_CONFIRM    = (By.CSS_SELECTOR, "[role='dialog'] button.MuiButton-containedError")
 
@@ -65,3 +65,4 @@ def test_cleanup_all_my_agents(logged_in_driver, base_url):
 
     logger.info(f"정리 완료 — 총 {deleted_count}개 에이전트 삭제")
 
+"""곧 지울 예정"""
