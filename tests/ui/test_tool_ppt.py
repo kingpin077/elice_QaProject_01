@@ -34,6 +34,7 @@ class TestPpt:
     @pytest.mark.smoke
     @pytest.mark.slow
     @allure.title("[TP-001] ppt 생성 테스트")
+    @allure.description("""[TP-001] 주제, 지시사항, 슬라이드/섹션 수 입력, 심층조사 모드 활성화 후 PPT가 정상 생성됨 """)
     def test_create_ppt(self, opened_ppt_page: ToolPptPage):
         """[TP-001] 주제, 지시사항, 슬라이드/섹션 수 입력, 심층조사 모드 활성화 후 PPT가 정상 생성됨 """
         
@@ -91,6 +92,10 @@ class TestPpt:
 #[CH-002], [CH-003]-------------------------------------------------------------
 
     @allure.title("[TP-002],[TP-003] 주제 입력 제한 테스트")
+    @allure.description("""
+        [TP-002] PPT 주제 입력값이 1자 미만 또는 500자를 초과할 경우 제한 메시지가 노출되고 생성 버튼이 활성화되지 않아야 한다.
+        [TP-003] PPT 주제 입력값이 공백만 있는 경우 제한 메시지가 노출되고 생성 버튼이 활성화되지 않아야 한다.
+        """)
     @pytest.mark.parametrize(
         "case_name, topic",
         [
@@ -143,20 +148,21 @@ class TestPpt:
 
 #[TP-004]-----------------------------------------------------------------------
 
-    @allure.title("[TP-004] 슬라이드 수/섹션 수 0과 문자 입력 제한 테스트")
+    @allure.title("[TP-004] 슬라이드 수/섹션 수 문자·숫자 혼합 입력 제한 테스트")
+    @allure.description("""[TP-004] 슬라이드 수와 섹션 수 입력칸에 문자와 숫자가 혼합된 값 입력 시, 입력값이 그대로 반영되지 않아야 한다.""")
     @pytest.mark.parametrize(
         "case_name, enter_method_name, get_value_method_name",
         [
-            ("슬라이드 수 문자 입력", "enter_slides_count", "get_slides_count_value"),
-            ("섹션 수 문자 입력", "enter_section_count", "get_section_count_value"),
+            ("슬라이드 수 문자·숫자 혼합 입력", "enter_slides_count", "get_slides_count_value"),
+            ("섹션 수 문자·숫자 혼합 입력", "enter_section_count", "get_section_count_value"),
         ]
     )
     def test_ppt_number_field_text_input_limit(self, opened_ppt_page: ToolPptPage, case_name, enter_method_name, get_value_method_name):
-        """[TP-004] 슬라이드 수와 섹션 수 입력칸에 문자를 입력할 경우 문자값이 입력칸에 반영되지 않아야 한다."""
+        """[TP-004] 슬라이드 수와 섹션 수 입력칸에 문자와 숫자가 혼합된 값 입력 시, 입력값이 그대로 반영되지 않아야 한다."""
         
         text_value = "abc0"
 
-        logger.info(f"[TP-004] 숫자 입력칸 0과 문자 입력 제한 테스트 시작 - {case_name}")
+        logger.info(f"[TP-004] 문자 포함 입력 제한 테스트 시작 - {case_name}")
 
         enter_method = getattr(opened_ppt_page, enter_method_name)
         get_value_method = getattr(opened_ppt_page, get_value_method_name)
@@ -166,21 +172,22 @@ class TestPpt:
         actual_value = get_value_method()
 
         logger.info(
-            f"[TP-004] 0과 문자 입력 시도 완료 - {case_name}, "
+            f"[TP-004] 문자 포함 입력 시도 완료 - {case_name}, "
             f"입력값: {text_value}, 실제 반영값: {actual_value}"
         )
 
         assert text_value not in actual_value, (
-            f"[{case_name}] 숫자 입력칸에 문자가 입력되었습니다. "
+            f"[{case_name}] 문자와 숫자가 혼합된 입력값이 그대로 반영되었습니다. "
             f"입력 시도값: {text_value}, 실제 반영값: {actual_value}"
         )
 
-        logger.info(f"[TP-004] 숫자 입력칸 0과 문자 미반영 확인 완료 - {case_name}")
+        logger.info(f"[TP-004] 숫자 입력칸 문자 포함 입력 미반영 확인 완료 - {case_name}")
 
 
 #[TP-005]-----------------------------------------------------------------------
 
     @allure.title("[TP-005] 슬라이드 수 입력 제한 테스트")
+    @allure.description("""[TP-005] PPT 슬라이드 수가 3 미만 또는 50 초과일 경우 제한 메시지가 노출되어야 한다.""")
     @pytest.mark.parametrize(
         "case_name, slides_count",
         [
@@ -189,7 +196,7 @@ class TestPpt:
         ]
     )
     def test_ppt_slides_count_input_limit(self, opened_ppt_page: ToolPptPage, case_name, slides_count):
-        """[TP-005] PPT 슬라이드 수가 3 미만 또는 50 초과일 경우 제한 메시지가 노출되고 생성 버튼이 활성화되지 않아야 한다."""
+        """[TP-005] PPT 슬라이드 수가 3 미만 또는 50 초과일 경우 제한 메시지가 노출되어야 한다."""
         
         expected_message = "3 이상 50 이하로 입력해주세요."
 
@@ -216,8 +223,9 @@ class TestPpt:
 # [TP-006]-----------------------------------------------------------------------
 
     @allure.title("[TP-006] 섹션 수 최대값 초과 입력 제한 테스트")
+    @allure.description("""[TP-006] PPT 섹션 수가 최대 허용값인 8을 초과할 경우 제한 메시지가 노출되어야 한다.""")
     def test_ppt_section_count_max_limit(self, opened_ppt_page: ToolPptPage):
-        """[TP-006] PPT 섹션 수가 최대 허용값인 8을 초과할 경우 제한 메시지가 노출되고 생성 버튼이 활성화되지 않아야 한다."""
+        """[TP-006] PPT 섹션 수가 최대 허용값인 8을 초과할 경우 제한 메시지가 노출되어야 한다."""
         
         case_name = "최대값 초과"
         section_count = 9
@@ -246,6 +254,7 @@ class TestPpt:
 #[TP-007]-----------------------------------------------------------------------
     
     @allure.title("[TP-007] ppt 생성 중단 테스트")
+    @allure.description("""[TP-007] ppt 생성 버튼 클릭 후 오른쪽 상단 중단 버튼 클릭 시 작업이 중단되어야 한다.""")
     def test_stop_ppt(self, opened_ppt_page: ToolPptPage):
         """[TP-007] ppt 생성 버튼 클릭 후 오른쪽 상단 중단 버튼 클릭 시 작업이 중단되어야 한다."""
         # 주제 입력
@@ -290,13 +299,14 @@ class TestPpt:
 
 #[TP-008]-----------------------------------------------------------------------
     @allure.title("[TP-008] 돌아가기 경로 클릭")
-    def test_stop_ppt(self, opened_ppt_page: ToolPptPage):
+    @allure.description("""[TP-008] 도구 목록 페이지로 정상 이동되어야 한다.""")
+    def test_click_tool_list_breadcrumb(self, opened_ppt_page: ToolPptPage):
         """[TP-008] 도구 목록 페이지로 정상 이동되어야 한다."""
 
         # 도구 목록으로 이동
         opened_ppt_page.click_tool_list_breadcrumb()
-        logger.info("[TP-007] 도구 목록 클릭 완료")
+        logger.info("[TP-008] 도구 목록 클릭 완료")
 
         assert "/ai-helpy-chat/tools" in opened_ppt_page.driver.current_url, ("도구 목록 페이지로 이동하지 않았습니다.")
 
-        logger.info("[TP-007] 도구 목록 페이지 이동 완료")
+        logger.info("[TP-008] 도구 목록 페이지 이동 완료")
