@@ -15,7 +15,7 @@ class LIPage(BasePage):
 
     SIGNIN_URL = (
         "https://accounts.elice.io/accounts/signin/me"
-        "?continue_to=https%3A%2F%2Fqaproject.elice.io%2Fai-helpy-chat"
+        "?continue_to=https%3A%2F%2Fqaproject-temp.app.elice.io%2Fai-helpy-chat"
         "&lang=ko-KR&org=qaproject"
     )
 
@@ -75,7 +75,7 @@ class LIPage(BasePage):
     def is_login_successful(self):
         """로그인 성공 후 메인 페이지 URL 진입 여부 확인"""
         try:
-            self.wait.until(EC.url_contains("qaproject.elice.io/ai-helpy-chat"))
+            self.wait.until(EC.url_contains("qaproject-temp.app.elice.io/ai-helpy-chat"))
             return True
         except TimeoutException:
             return False
