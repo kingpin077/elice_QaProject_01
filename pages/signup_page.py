@@ -4,6 +4,7 @@
 
 from selenium.webdriver.common.by import By
 from selenium.webdriver.support import expected_conditions as EC
+from selenium.webdriver.support.ui import WebDriverWait
 from .base_page import BasePage
 
 class SignupPage(BasePage):
@@ -19,7 +20,10 @@ class SignupPage(BasePage):
     def agree_and_submit(self):
         """약관 동의 체크(JS 클릭) 및 제출 버튼 클릭"""
         # 1. Agree All 체크박스 (일반 클릭이 안 될 경우를 대비해 JavaScript Click 사용)
-        agree_checkbox = self.wait.until(EC.presence_of_element_located(self.AGREE_ALL_CHECKBOX))
+        # 최대 2초 대기
+        agree_checkbox = WebDriverWait(self.driver, 2).until(
+            EC.presence_of_element_located(self.AGREE_ALL_CHECKBOX)
+        )
         self.driver.execute_script("arguments[0].click();", agree_checkbox)
         
         # 2. 부모 클래스의 click 메서드를 활용하여 간결하게 작성
