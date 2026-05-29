@@ -16,13 +16,28 @@ QA_TEST_MESSAGE = "QA에 대해 30자 이내로 설명해줘"
 
 @pytest.fixture
 def chat_page(logged_in_driver):
-    """ChatPage 객체를 생성해 반환합니다."""
+    """ChatPage 객체를 생성하고, 테스트 후 새로 생성된 대화 기록을 삭제합니다."""
     # Page Object 초기화 (로그인 픽스처 주입)
     page = ChatPage(logged_in_driver)
 
     logger.info("[CHAT][SETUP] ChatPage 초기화 완료")
 
-    return page
+    before_first_history_href = page.get_first_sidebar_history_href_or_none()
+
+    logger.info(f"[CHAT][SETUP] 테스트 전 최신 대화 기록 URL: {before_first_history_href}")
+
+    yield page
+
+    try:
+        is_deleted = page.delete_latest_chat_if_created(before_first_history_href)
+
+        if is_deleted:
+            logger.info("[CHAT][TEARDOWN] 테스트로 생성된 최신 대화 기록 삭제 완료")
+        else:
+            logger.info("[CHAT][TEARDOWN] 새로 생성된 대화 기록이 없어 삭제 생략")
+
+    except Exception as e:
+        logger.warning(f"[CHAT][TEARDOWN] 대화 기록 삭제 중 예외 발생: {e}")
 
 @pytest.fixture
 def send_chat_and_wait(chat_page):

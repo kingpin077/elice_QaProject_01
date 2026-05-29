@@ -5,7 +5,8 @@
 from selenium.webdriver.common.by import By
 from selenium.webdriver.support.ui import WebDriverWait
 from selenium.webdriver.support import expected_conditions as EC
-from selenium.common.exceptions import NoSuchElementException
+from selenium.common.exceptions import NoSuchElementException, TimeoutException
+from selenium.webdriver.common.action_chains import ActionChains
 from .base_page import BasePage
 from pathlib import Path
 from datetime import datetime
@@ -42,6 +43,17 @@ class ChatPage(BasePage):
 
     # PPT 생성 결과 받기 버튼
     PPT_RESULT_BUTTON = (By.CSS_SELECTOR,"button.MuiLoadingButton-root[type='button']")
+
+    # 좌측 사이드바 대화 기록 더보기 아이콘
+    SIDEBAR_HISTORY_MORE_BUTTON = (By.CSS_SELECTOR, "aside button:has(svg[data-icon='ellipsis-vertical'])")
+
+    # 더보기 메뉴 항목들
+    MENU_ITEMS = (By.CSS_SELECTOR, "li[role='menuitem']")
+
+    # 삭제 확인 모달 버튼들
+    DIALOG_BUTTONS = (By.CSS_SELECTOR, "div[role='dialog'] button")
+
+    
 
 
     def __init__(self, driver):
@@ -240,3 +252,75 @@ class ChatPage(BasePage):
         )
 
         return latest_response.text
+    
+    def get_first_sidebar_history_href_or_none(self, timeout=3):
+        """좌측 사이드바 최신 대화 기록 href를 반환하고, 없으면 None을 반환합니다."""
+        short_wait = WebDriverWait(self.driver, timeout)
+
+        try:
+            history_items = short_wait.until(EC.presence_of_all_elements_located(self.SIDEBAR_HISTORY_ITEMS))
+
+            if not history_items:
+                return None
+
+            return history_items[0].get_attribute("href")
+
+        except TimeoutException:
+            return None
+
+
+    def click_element_by_text(self, locator, text):
+        """CSS locator로 찾은 요소 중 지정한 텍스트와 일치하는 요소를 클릭합니다."""
+        target = self.wait.until(
+            lambda driver: next(
+                (
+                    element for element in driver.find_elements(*locator)
+                    if element.is_displayed()
+                    and element.is_enabled()
+                    and element.text.strip() == text
+                ),
+                None
+            )
+        )
+
+        self.driver.execute_script("arguments[0].click();", target)
+
+
+    def delete_latest_chat_if_created(self, before_first_href):
+        """테스트로 새로 생성된 최신 대화 기록이 있으면 삭제합니다."""
+        current_first_href = self.get_first_sidebar_history_href_or_none()
+
+        if current_first_href is None:
+            return False
+
+        if current_first_href == before_first_href:
+            return False
+
+        history_items = self.wait.until(EC.presence_of_all_elements_located(self.SIDEBAR_HISTORY_ITEMS))
+
+        first_history = history_items[0]
+
+        self.driver.execute_script("arguments[0].scrollIntoView({block: 'center'});", first_history)
+
+        ActionChains(self.driver).move_to_element(first_history).perform()
+
+        more_button = self.wait.until(
+            lambda driver: next(
+                (
+                    button for button in driver.find_elements(*self.SIDEBAR_HISTORY_MORE_BUTTON)
+                    if button.is_displayed()
+                    and button.is_enabled()
+                ),
+                None
+            )
+        )
+
+        self.driver.execute_script("arguments[0].click();", more_button)
+
+        self.click_element_by_text(self.MENU_ITEMS, "삭제")
+
+        self.click_element_by_text(self.DIALOG_BUTTONS, "삭제")
+
+        self.wait.until(lambda driver: self.get_first_sidebar_history_href_or_none() != current_first_href)
+
+        return True
