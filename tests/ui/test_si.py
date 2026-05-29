@@ -9,6 +9,7 @@ from pages.si_page import SIPage
 from pages.ad_page import AdPage
 from pages.li_page import LIPage
 from selenium.common.exceptions import TimeoutException
+from selenium.webdriver.support import expected_conditions as EC
 
 logger = logging.getLogger(__name__)
 
@@ -79,7 +80,9 @@ class TestSignup:
     """)
     def test_SI_004_invalid_email_format(self, driver, si_page):
 
-        email_field = driver.find_element(*si_page.EMAIL_INPUT)
+        email_field = si_page.wait.until(
+            EC.visibility_of_element_located(si_page.EMAIL_INPUT)
+        )
 
         # 1단계: @ 앞 파트만 입력 (미완성)
         email_field.send_keys("test.123")
