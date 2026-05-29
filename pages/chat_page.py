@@ -7,6 +7,8 @@ from selenium.webdriver.support.ui import WebDriverWait
 from selenium.webdriver.support import expected_conditions as EC
 from selenium.common.exceptions import NoSuchElementException
 from .base_page import BasePage
+from pathlib import Path
+from datetime import datetime
 
 class ChatPage(BasePage):
     """헬피챗 메시지 전송 및 응답 확인 클래스"""
@@ -130,9 +132,7 @@ class ChatPage(BasePage):
 
     def wait_for_generated_image_count_increased(self, before_count):
         """AI 생성 이미지 개수가 증가할 때까지 대기합니다."""
-        self.long_wait.until(
-            lambda driver: len(driver.find_elements(*self.GENERATED_IMAGES)) > before_count
-        )
+        self.long_wait.until(lambda driver: len(driver.find_elements(*self.GENERATED_IMAGES)) > before_count)
 
     def is_latest_generated_image_loaded(self, driver):
         """가장 마지막 생성 이미지가 완전히 로딩됐는지 확인합니다."""
@@ -172,3 +172,71 @@ class ChatPage(BasePage):
                 None
             )
         )
+    
+    def get_chat_screenshot_folder(self):
+        """채팅 스크린샷 저장 폴더 경로를 반환합니다."""
+        project_root = Path(__file__).resolve().parents[1]
+
+        screenshot_folder = project_root / "test_results_file" / "test_chat_screenshots"
+        screenshot_folder.mkdir(parents=True, exist_ok=True)
+
+        return screenshot_folder
+
+    def save_full_page_screenshot(self, file_name):
+        """채팅 화면 전체 스크린샷을 시간 표시가 포함된 파일명으로 저장합니다."""
+        screenshot_folder = self.get_chat_screenshot_folder()
+
+        # 파일명과 확장자 분리
+        file_path = Path(file_name)
+
+        # 현재 시간 문자열 생성
+        timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+
+        # 확장자가 없으면 기본 확장자를 .png로 지정
+        suffix = file_path.suffix if file_path.suffix else ".png"
+
+        # 기존 파일명 뒤에 시간 추가
+        screenshot_name = f"{file_path.stem}_{timestamp}{suffix}"
+
+        screenshot_path = screenshot_folder / screenshot_name
+
+        # 기존 브라우저 크기 저장
+        original_size = self.driver.get_window_size()
+
+        # 페이지 전체 너비와 높이 가져오기
+        full_width = self.driver.execute_script("return Math.max(document.body.scrollWidth, document.documentElement.scrollWidth);")
+        full_height = self.driver.execute_script("return Math.max(document.body.scrollHeight, document.documentElement.scrollHeight);")
+
+        try:
+            # 브라우저 창을 전체 페이지 크기로 변경
+            self.driver.set_window_size(full_width, full_height)
+
+            # 스크린샷 저장
+            self.driver.save_screenshot(str(screenshot_path))
+
+        finally:
+            # 스크린샷 저장 중 오류가 나도 브라우저 크기는 복구
+            self.driver.set_window_size(
+                original_size["width"],
+                original_size["height"]
+            )
+
+        return screenshot_path
+    
+    def get_completed_ai_response_count(self):
+        """생성 완료된 AI 응답 개수를 반환합니다."""
+        return len(self.driver.find_elements(*self.AI_MESSAGE_CONTENT))
+
+    def wait_for_new_ai_response(self, before_count):
+        """이전보다 생성 완료된 AI 응답 개수가 증가할 때까지 기다리고, 마지막 응답 텍스트를 반환합니다."""
+        self.long_wait.until(lambda driver: len(driver.find_elements(*self.AI_MESSAGE_CONTENT)) > before_count)
+
+        response_elements = self.driver.find_elements(*self.AI_MESSAGE_CONTENT)
+        latest_response = response_elements[-1]
+
+        self.long_wait.until(
+            lambda driver: latest_response.is_displayed()
+            and latest_response.text.strip() != ""
+        )
+
+        return latest_response.text
