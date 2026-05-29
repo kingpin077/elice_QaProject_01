@@ -145,8 +145,8 @@ class TestLessonPlan:
 
         for number in range(1, 9):
             ts_page.select_lesson_number_by_keyboard(number)
-            actual = logged_in_driver.find_element(
-                *ts_page.LESSON_NUMBER_INPUT
+            actual = ts_page.wait.until(
+                EC.presence_of_element_located(ts_page.LESSON_NUMBER_INPUT)
             ).get_attribute("value")
             assert actual == str(number), \
                 f"[BUG] 키보드 {number} 입력 후 차시가 '{actual}'로 선택되었습니다."
@@ -317,7 +317,9 @@ class TestLessonPlan:
 
         # 클릭 전 기존 파일 목록 기록
         before_md = glob.glob(os.path.join(download_dir, "*.md"))
-        md_element = logged_in_driver.find_element(*ts_page.MARKDOWN_DOWNLOAD)
+        md_element = ts_page.wait.until(
+            EC.visibility_of_element_located(ts_page.MARKDOWN_DOWNLOAD)
+        )
         assert ".md" in md_element.get_attribute("href"), \
             "[BUG] 마크다운 다운로드 링크가 올바르지 않습니다."
         ts_page.click_markdown_download()
@@ -327,7 +329,9 @@ class TestLessonPlan:
 
         # 클릭 전 기존 파일 목록 기록
         before_hwp = glob.glob(os.path.join(download_dir, "*.hwp"))
-        hwp_element = logged_in_driver.find_element(*ts_page.HWP_DOWNLOAD)
+        hwp_element = ts_page.wait.until(
+        EC.visibility_of_element_located(ts_page.HWP_DOWNLOAD)
+    )
         assert ".hwp" in hwp_element.get_attribute("href"), \
             "[BUG] HWP 다운로드 링크가 올바르지 않습니다."
         ts_page.click_hwp_download()
