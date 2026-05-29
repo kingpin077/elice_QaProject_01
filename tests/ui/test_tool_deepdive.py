@@ -14,11 +14,6 @@ import os
 import pytest
 import allure
 import logging
-from selenium import webdriver
-from selenium.webdriver.chrome.options import Options
-from selenium.common.exceptions import TimeoutException
-from pages.login_page import LoginPage
-from pages.signup_page import SignupPage
 from pages.tool_page import ToolPage
 from pages.tool_deepdive_page import ToolDeepdivePage
 
@@ -245,7 +240,7 @@ class TestToolDeepdiveGeneration:
     """심층 조사 생성 결과 검증"""
 
     @allure.title("[TI-008] 주제·지시사항 입력 후 심층 조사 생성 확인")
-    def test_ti008_deepdive_result_generated(self, logged_in_driver, base_url, test_user):
+    def test_ti008_deepdive_result_generated(self, logged_in_driver, base_url):
         """
         [TI-008] 주제와 지시사항을 입력하고 생성(다시 생성)을 실행했을 때
         심층 조사 결과가 정상적으로 생성되어야 한다.
@@ -273,21 +268,8 @@ class TestToolDeepdiveGeneration:
             assert result, "[실패] 심층 조사 결과가 생성되지 않았습니다."
             logger.info(f"심층 조사 결과 생성 완료: {result[:200]}...")
 
-        with allure.step("결과 확인용 브라우저 열기 (수동 다운로드용)"):
-            options = Options()
-            options.add_experimental_option("detach", True)
-            review_driver = webdriver.Chrome(options=options)
-
-            login_page = LoginPage(review_driver, base_url)
-            signup_page = SignupPage(review_driver)
-            login_page.open()
-            login_page.login(test_user["id"], test_user["pw"])
-            try:
-                signup_page.agree_and_submit()
-            except TimeoutException:
-                pass
-
-            deepdive_review = ToolDeepdivePage(review_driver, base_url)
-            deepdive_review.open()
-            logger.info("결과 확인용 브라우저가 열렸습니다. 다운로드 후 직접 닫아주세요.")
-"""자동 다운로드로 변경 예정"""
+        with allure.step("결과 파일 자동 다운로드 (마크다운·HWP)"):
+            download_dir = os.path.abspath("test_results_file")
+            saved_files = deepdive_page.download_results(download_dir)
+            for f in saved_files:
+                logger.info(f"다운로드 완료: {f}")

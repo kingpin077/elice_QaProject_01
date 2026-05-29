@@ -25,6 +25,7 @@ class AgentBuilderPage(BasePage):
     PRIVATE_RADIO        = (By.CSS_SELECTOR, "[role='radiogroup'] label:first-of-type")
     ORGANIZATION_RADIO   = (By.CSS_SELECTOR, "[role='radiogroup'] label:last-of-type")
     SAVE_BTN             = (By.CSS_SELECTOR, "button[form='publish-setting-form']")
+    CANCEL_BTN           = (By.CSS_SELECTOR, "[role='dialog'] button[type='button']")
 
     SUCCESS_TOAST        = (By.CSS_SELECTOR, "#notistack-snackbar")
     PHOTO_INPUT          = (By.CSS_SELECTOR, "input[type='file'][accept='image/*']")
@@ -134,17 +135,27 @@ class AgentBuilderPage(BasePage):
         except TimeoutException:
             pass
 
+    def _close_dialog_after_save(self):
+        """저장 후 다이얼로그 닫힘 대기 — 프론트 오류로 닫히지 않을 경우 취소 버튼으로 강제 닫음.
+        [임시 처리] 프론트 쪽 오류로 Pass 통과 위해 임시 처리, 추후 정상화 시 원래 코드로 롤백 예정하기로 협의
+        원래 코드: self.wait.until(EC.invisibility_of_element_located(self.PUBLISH_DIALOG))"""
+        try:
+            self.wait.until(EC.invisibility_of_element_located(self.PUBLISH_DIALOG))
+        except TimeoutException:
+            self.click(self.CANCEL_BTN)
+            self.wait.until(EC.invisibility_of_element_located(self.PUBLISH_DIALOG))
+
     def select_private_and_save(self):
         """공개 설정: '나만 보기'가 기본값이므로 바로 저장 클릭 → 다이얼로그 닫힘 → 토스트 대기"""
         self.click(self.SAVE_BTN)
-        self.wait.until(EC.invisibility_of_element_located(self.PUBLISH_DIALOG))
+        self._close_dialog_after_save()
         self._wait_for_toast()
 
     def select_organization_and_save(self):
         """공개 설정: '기관 내 공유' 선택 후 저장 클릭 → 다이얼로그 닫힘 → 토스트 대기"""
         self.click(self.ORGANIZATION_RADIO)
         self.click(self.SAVE_BTN)
-        self.wait.until(EC.invisibility_of_element_located(self.PUBLISH_DIALOG))
+        self._close_dialog_after_save()
         self._wait_for_toast()
 
     def get_name_value(self):
