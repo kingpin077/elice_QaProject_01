@@ -43,7 +43,7 @@ from selenium import webdriver
 # [1] 테스트 기본 정보 및 보안 설정
 # =========================================================
 load_dotenv()  # Jira 환경변수용
-BASE_UI_URL = "https://qaproject.elice.io"
+BASE_UI_URL = " https://qaproject-temp.app.elice.io/ai-helpy-chat"
 BASE_API_URL = "https://dev-v2-community-api.dev.elicer.io"
 
 def _load_account():
