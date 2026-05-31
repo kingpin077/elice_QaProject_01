@@ -62,10 +62,12 @@ pages:
   before_script:
     - $env:PYTHONIOENCODING = "utf-8"
     - $env:PYTHONUTF8 = "1"
+    - $env:PATH = "$env:PATH;C:\Users\ksj42\scoop\shims"  # ← 추가
     - C:\Users\ksj42\AppData\Local\Programs\Python\Python314\python.exe -m pip install allure-combine
   script:
-  - mkdir public -Force
-  - C:\Users\ksj42\AppData\Local\Programs\Python\Python314\python.exe -m allure_combine.combine allure-results --dest public --auto-create-folders
+    - mkdir public -Force
+    - C:\Users\ksj42\scoop\shims\allure.cmd generate allure-results -o allure-report --clean  # ← 전체 경로로
+    - C:\Users\ksj42\AppData\Local\Programs\Python\Python314\python.exe -m allure_combine.combine allure-report --dest public
   artifacts:
     paths:
       - public
