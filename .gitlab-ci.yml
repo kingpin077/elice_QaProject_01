@@ -6,12 +6,23 @@ stages:
   - full-test  # develop/main 머지 후 전체 테스트
 
 # =========================================================
+# 전역 환경변수 설정
+# =========================================================
+variables:
+  PYTHONIOENCODING: "utf-8"
+  PYTHONUTF8: "1"
+
+
+# =========================================================
 # 공통 설정 (smoke-test, full-test에서 상속)
 # =========================================================
 .base:
   image: python:3.11
 
   before_script:
+    # 인코딩 설정 (한글 깨짐 방지)
+    - $env:PYTHONIOENCODING = "utf-8"
+    - $env:PYTHONUTF8 = "1"
    
     # 패키지 설치
     - C:\Users\ksj42\AppData\Local\Programs\Python\Python314\python.exe -m pip install -r requirements.txt
@@ -44,12 +55,15 @@ smoke-test:
 full-test:
   extends: .base
   stage: full-test
+  timeout: 3 hour
   allow_failure: true  # 실패해도 파이프라인은 계속 진행
   script:
-      # smoke 테스트만 실행
-    - C:\Users\ksj42\AppData\Local\Programs\Python\Python314\python.exe -m pytest -m smoke --tb=short
-    # # 전체 테스트 실행
-    # - C:\Users\ksj42\AppData\Local\Programs\Python\Python314\python.exe -m pytest -v --tb=short
+    #   # smoke 테스트만 실행
+    # - C:\Users\ksj42\AppData\Local\Programs\Python\Python314\python.exe -m pytest -m smoke --tb=short
+
+    # 전체 테스트 실행
+    - C:\Users\ksj42\AppData\Local\Programs\Python\Python314\python.exe -m pytest -v --tb=short
+
   interruptible: true
   only:
     - develop  # develop에 머지 완료 시 실행
