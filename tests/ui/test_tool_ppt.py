@@ -2,6 +2,7 @@
 PPT 생성 기능에 대한 UI 시나리오 테스트 스크립트.
 """
 
+import os
 import pytest
 import allure
 import logging
@@ -82,11 +83,29 @@ class TestPpt:
 
         logger.info("[TP-001] PPT 생성 결과 다운로드 버튼 확인 완료")
 
+        # 다운로드 저장 폴더 설정
+        download_dir = os.path.abspath(os.path.join("test_results_file", "test_ppt_file"))
+
+        opened_ppt_page.set_download_directory(download_dir)
+
+        # 다운로드 전 기존 PPT 파일 목록 저장
+        before_files = set(os.listdir(download_dir))
+
         # 생성 결과 다운받기
         opened_ppt_page.click_result_button()
         logger.info("[TP-001] PPT 생성 결과 다운로드 버튼 클릭 완료")
 
-        logger.info("[CH-001] PPT 생성 결과 다운로드 완료, 수동 검증 대기중")
+        # 다운로드된 PPT 파일 검증
+        file_name = opened_ppt_page.verify_ppt_file_downloaded(
+            download_dir,
+            before_files
+        )
+
+        assert file_name, "[TP-001] 다운로드된 PPT 파일명이 비어 있습니다."
+
+        logger.info(f"[TP-001] PPT 생성 결과 다운로드 완료, 파일명: {file_name}")
+        logger.info(f"[TP-001] PPT 파일 저장 경로: {os.path.join(download_dir, file_name)}")
+        logger.info("[TP-001] 저장된 PPT 파일은 수동으로 열어 검증합니다.")
 
 
 #[CH-002], [CH-003]-------------------------------------------------------------
