@@ -32,8 +32,6 @@ class MainPage(BasePage):
     # -------------------------------------------------------------------------
     CHAT_MESSAGE = "테스트 메시지"          # 대화 생성·검색 시 사용하는 기본 메시지
     NEW_CHAT_TITLE = "변경 테스트"          # 제목 수정 시 입력값 (MN-004, MN-006)
-    DELETE_MENU_TEXT = "삭제"               # 케밥 메뉴·확인 버튼 기대 텍스트 (MN-007, MN-008)
-    DELETE_SUCCESS_MSG = "대화가 삭제되었습니다"  # 삭제 완료 스낵바 기대 문구 (MN-007)
 
     # -------------------------------------------------------------------------
     # 사이드탭 대화 목록 Locator (MN-004~008)
@@ -70,7 +68,6 @@ class MainPage(BasePage):
     # -------------------------------------------------------------------------
     RENAME_INPUT = (By.CSS_SELECTOR, "input[name='name']")
     SAVE_BUTTON = (By.CSS_SELECTOR, "button[type='submit']")
-    CANCEL_BUTTON = (By.CSS_SELECTOR, "button[type='button']")
     CONFIRM_DELETE_BUTTON = (By.CSS_SELECTOR, "button.MuiButton-containedError")
     SNACKBAR = (By.CSS_SELECTOR, "#notistack-snackbar")
     KEBAB_MENU = (By.CSS_SELECTOR, "ul[role='menu'] li")
@@ -505,52 +502,68 @@ class MainPage(BasePage):
         """
         self.wait.until(EC.invisibility_of_element_located(self.RENAME_INPUT))
 
-    def click_cancel_button(self, label="취소"):
+    def click_cancel_button(self):
         """
-        화면에 보이는 type=button 중 label 텍스트와 일치하는 취소 버튼 클릭
-        사용 TC: MN-006 (제목 수정 취소) MN-008 (삭제 확인 팝업 취소)
-        반환: True=클릭 성공, False=버튼 못 찾음 (test에서 assert)
+        취소 버튼 클릭 (제목 수정·삭제 확인 팝업 — 텍스트 무관, CSS/구조 기준).
+
+        사용 TC: MN-006 (제목 수정 취소), MN-008 (삭제 확인 팝업 취소)
         """
-        cancel_btn = None
-        for btn in self.driver.find_elements(*self.CANCEL_BUTTON):
-            if btn.is_displayed() and btn.text.strip() == label:
-                cancel_btn = btn
-                break
-        if cancel_btn is None:
-            return False
-        self.wait.until(EC.element_to_be_clickable(cancel_btn))
-        cancel_btn.click()
-        return True
+        for rename_input in self.driver.find_elements(*self.RENAME_INPUT):
+            if not rename_input.is_displayed():
+                continue
+            for xpath in (
+                "./ancestor::div[@role='dialog'][1]",
+                "./ancestor::form[1]",
+                "./ancestor::*[.//button[@type='submit']][1]",
+            ):
+                try:
+                    container = rename_input.find_element(By.XPATH, xpath)
+                except Exception:
+                    continue
+                if self._click_cancel_in_container(container):
+                    return True
+
+        for dialog in self.driver.find_elements(By.CSS_SELECTOR, "div[role='dialog']"):
+            if not dialog.is_displayed():
+                continue
+            if not any(
+                el.is_displayed()
+                for el in dialog.find_elements(*self.CONFIRM_DELETE_BUTTON)
+            ):
+                continue
+            if self._click_cancel_in_container(dialog):
+                return True
+
+        return False
+
+    def _click_cancel_in_container(self, container):
+        """container 내 취소 버튼(type=button, containedError 제외) 클릭"""
+        for btn in container.find_elements(By.CSS_SELECTOR, "button[type='button']"):
+            if not btn.is_displayed() or not btn.is_enabled():
+                continue
+            if "MuiButton-containedError" in (btn.get_attribute("class") or ""):
+                continue
+            self.wait.until(EC.element_to_be_clickable(btn)).click()
+            return True
+        return False
 
     # =========================================================================
     # MN-007~008: 대화 삭제
     # =========================================================================
 
-    def get_delete_menu_label(self, menu_items):
-        """
-        케밥 메뉴 두 번째 항목(삭제)의 표시 텍스트 반환
-        사용 TC: MN-007, MN-008 — "삭제"인지 assert 후 click_delete_menu 호출
-        """
-        return menu_items[1].find_element(By.CSS_SELECTOR, ".MuiListItemText-root p").text.strip()
-
     def click_delete_menu(self, menu_items):
         """
         케밥 메뉴 두 번째 항목(삭제) 클릭 → 삭제 확인 팝업 표시
-        사용 TC: MN-007, MN-008
+        사용 TC: MN-007, MN-008 (메뉴 순서 [0]=이름 변경, [1]=삭제)
         """
         delete_label = menu_items[1].find_element(By.CSS_SELECTOR, ".MuiListItemText-root p")
         self.wait.until(EC.element_to_be_clickable(delete_label))
         delete_label.click()
 
     def confirm_delete(self):
-        """
-        삭제 확인 팝업의 빨간 확인(삭제) 버튼 클릭
-        사용 TC: MN-007
-        반환: 확인 버튼 텍스트 (test에서 "삭제"인지 assert)
-        """
+        """삭제 확인 팝업의 빨간 확인 버튼(containedError) 클릭 — MN-007"""
         confirm_btn = self.wait.until(EC.element_to_be_clickable(self.CONFIRM_DELETE_BUTTON))
         confirm_btn.click()
-        return confirm_btn.text.strip()
 
     def wait_delete_confirm_dialog(self):
         """
@@ -566,11 +579,12 @@ class MainPage(BasePage):
         """
         self.wait.until(EC.invisibility_of_element_located(self.CONFIRM_DELETE_BUTTON))
 
+    def wait_snackbar_visible(self):
+        """하단 스낵바(notistack) 표시 대기 — MN-007 (문구는 다국어 무관)"""
+        self.wait.until(EC.visibility_of_element_located(self.SNACKBAR))
+
     def get_snackbar_text(self):
-        """
-        하단 스낵바(notistack) 알림 텍스트 반환
-        사용 TC: MN-007 — "대화가 삭제되었습니다" 문구 assert
-        """
+        """하단 스낵바 알림 텍스트 반환 (로그용)"""
         snackbar = self.wait.until(EC.visibility_of_element_located(self.SNACKBAR))
         return snackbar.text.strip()
 

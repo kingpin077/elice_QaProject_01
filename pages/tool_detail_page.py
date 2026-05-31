@@ -291,7 +291,8 @@ class ToolDetailPage(BasePage):
                 f"초기화 팝업에서 '{self.RESET_CONFIRM_BUTTON_TEXT}' 버튼을 찾지 못했습니다."
             )
         self.wait.until(EC.invisibility_of_element_located(self.CONFIRM_DIALOG))
-        self.wait.until(EC.visibility_of_element_located(self.FORM))
+        # 학생 정보 탭에서 초기화하면 폼이 바로 안 보일 수 있음 → 수업 정보 탭 전환 후 대기
+        self.ensure_class_info_tab()
         return True
 
     def is_student_info_tab_accessible(self):
@@ -793,16 +794,47 @@ class ToolDetailPage(BasePage):
         self.save_additional_request(request, row=row)
         return row
 
-    def wait_for_ai_generation_complete(self, timeout=30):
-        """AI 생성 로딩 스피너가 사라질 때까지 대기 (첫 번째 학생 행 기준)"""
-        ai_wait = WebDriverWait(self.driver, timeout)
-        try:
-            WebDriverWait(self.driver, 5).until(
-                EC.presence_of_element_located(self.AI_LOADING_SPINNER)
-            )
-        except TimeoutException:
-            pass
-        ai_wait.until(EC.invisibility_of_element_located(self.AI_LOADING_SPINNER))
+    def wait_for_ai_generation_complete(self, timeout=30, row=None):
+        """AI 생성 완료 대기 — 스피너 종료 + AI 결과 텍스트 표시
+
+        row를 넘기면 해당 학생 행만 검사 (TD-004 등). 생략 시 표에 보이는
+        모든 스피너가 사라질 때까지 대기 (TD-012 등).
+        """
+        spinner_css = "td:nth-child(5) span.MuiCircularProgress-root"
+        table_spinner_css = (
+            "tr.MuiTableRow-root td:nth-child(5) span.MuiCircularProgress-root"
+        )
+
+        def _ai_ready(_driver):
+            if row is not None:
+                for spinner in row.find_elements(By.CSS_SELECTOR, spinner_css):
+                    if spinner.is_displayed():
+                        return False
+                ai_fields = row.find_elements(
+                    By.CSS_SELECTOR, "td:nth-child(5) p[role='button']"
+                )
+                if not ai_fields:
+                    return False
+                ai_text = (ai_fields[0].get_attribute("textContent") or "").strip()
+                return bool(ai_text and ai_text != "-")
+
+            for spinner in _driver.find_elements(By.CSS_SELECTOR, table_spinner_css):
+                if spinner.is_displayed():
+                    return False
+            return True
+
+        if row is not None:
+            try:
+                WebDriverWait(self.driver, 5).until(
+                    lambda _d: any(
+                        s.is_displayed()
+                        for s in row.find_elements(By.CSS_SELECTOR, spinner_css)
+                    )
+                )
+            except TimeoutException:
+                pass
+
+        WebDriverWait(self.driver, timeout).until(_ai_ready)
 
     def wait_for_all_ai_generation_complete(self, expected_count, timeout=60):
         """모든 학생 행의 AI 스피너 종료 + AI 결과 텍스트 표시까지 대기"""

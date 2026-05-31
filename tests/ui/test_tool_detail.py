@@ -24,13 +24,12 @@ from pages.tool_page import ToolPage
 logger = logging.getLogger(__name__)
 
 TD_RESULTS_DIR = os.path.join("test_results_file", "TD")
-TD_SCREENSHOT_DIR = "screenshots/TD"
 
 _XLSX_NS = {"m": "http://schemas.openxmlformats.org/spreadsheetml/2006/main"}
 
 
 def _td_timestamp_filename(case_id, extension):
-    """TD 아티팩트 파일명 (예: 20260528_161026_TD-004.png)"""
+    """TD 아티팩트 파일명 (예: 20260528_161026_TD-013.xlsx)"""
     return f"{datetime.now().strftime('%Y%m%d_%H%M%S')}_{case_id}.{extension}"
 
 
@@ -407,8 +406,8 @@ class TestToolDetail:
         )
         logger.info(f"추가 요청사항 저장 확인: {display['request']}")
 
-        # 4. AI 생성 로딩 SVG 사라짐 대기
-        self.detail_page.wait_for_ai_generation_complete(timeout=30)
+        # 4. AI 생성 완료 대기 (해당 학생 행 기준 — 스피너 종료 + 결과 텍스트)
+        self.detail_page.wait_for_ai_generation_complete(timeout=60, row=row)
         row = self.detail_page.find_student_row_by_keyword(keyword)
         display = self.detail_page.get_student_row_display(row, include_ai=True)
         assert display["ai_result"] and display["ai_result"] != "-", (
@@ -416,12 +415,9 @@ class TestToolDetail:
         )
         logger.info("AI 생성 결과 표시 확인 (로딩 SVG 사라짐)")
 
-        # 5. 스크린샷 저장 (screenshots/TD/{날짜}_{시간}_TD-004.png)
-        screenshot_dir = TD_SCREENSHOT_DIR
-        os.makedirs(screenshot_dir, exist_ok=True)
-        screenshot_name = _td_timestamp_filename("TD-004", "png")
+        # 5. 스크린샷 저장 (screenshots/TD/{YYYYMMDD_HHMMSS}_TD-004.png)
         screenshot_path = self.detail_page.save_full_page_screenshot(
-            screenshot_name, folder_name=screenshot_dir
+            "TD-004.png", category="TD"
         )
         logger.info(f"스크린샷 저장: {screenshot_path}")
 

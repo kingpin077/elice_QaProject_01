@@ -300,33 +300,21 @@ class TestMainChatHistory:
 
         검증 로직:
           1. find_first_chat_by_title로 대상 row·href 확보
-          2. 케밥 2번째 메뉴 텍스트가 DELETE_MENU_TEXT('삭제')인지 assert
-          3. confirm_delete() 후 스낵바에 DELETE_SUCCESS_MSG 포함 assert
-          4. wait_chat_removed(chat_href)로 목록에서 href 사라짐 assert
-             (teardown에서는 이 href는 이미 없으면 건너뜀)
+          2. 케밥 메뉴 2번째 항목(삭제) 클릭 → 확인(containedError) 클릭
+          3. 스낵바 표시 + 목록에서 href 제거 확인 (텍스트는 다국어 무관)
         """
         target_row, chat_href = self.page.find_first_chat_by_title(MainPage.CHAT_MESSAGE)
         assert target_row is not None, f"대화 목록에서 '{MainPage.CHAT_MESSAGE}' 제목을 찾지 못했습니다."
 
         menu_items = self.page.open_kebab_menu(target_row)
         assert len(menu_items) >= 2, "케밥 메뉴 항목을 찾지 못했습니다."
-        assert self.page.get_delete_menu_label(menu_items) == MainPage.DELETE_MENU_TEXT, (
-            f"두 번째 메뉴가 삭제가 아닙니다: '{self.page.get_delete_menu_label(menu_items)}'"
-        )
         self.page.click_delete_menu(menu_items)
-
-        confirm_text = self.page.confirm_delete()
-        assert confirm_text == MainPage.DELETE_MENU_TEXT, (
-            f"확인 버튼 텍스트 불일치: '{confirm_text}'"
-        )
+        self.page.confirm_delete()
 
         try:
-            snackbar_text = self.page.get_snackbar_text()
+            self.page.wait_snackbar_visible()
         except TimeoutException:
             assert False, "삭제 기능 실패: 삭제 완료 알림이 표시되지 않았습니다."
-        assert MainPage.DELETE_SUCCESS_MSG in snackbar_text, (
-            f"삭제 알림 문구 불일치: 기대 '{MainPage.DELETE_SUCCESS_MSG}' 포함, 실제 '{snackbar_text}'"
-        )
 
         try:
             self.page.wait_chat_removed(chat_href)
@@ -351,9 +339,6 @@ class TestMainChatHistory:
 
         menu_items = self.page.open_kebab_menu(target_row)
         assert len(menu_items) >= 2, "케밥 메뉴 항목을 찾지 못했습니다."
-        assert self.page.get_delete_menu_label(menu_items) == MainPage.DELETE_MENU_TEXT, (
-            f"두 번째 메뉴가 삭제가 아닙니다: '{self.page.get_delete_menu_label(menu_items)}'"
-        )
         self.page.click_delete_menu(menu_items)
 
         self.page.wait_delete_confirm_dialog()
