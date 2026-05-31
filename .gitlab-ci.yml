@@ -61,20 +61,22 @@ pages:
   stage: pages
   before_script:
     - $env:PYTHONIOENCODING = "utf-8"
+    - $env:PYTHONUTF8 = "1"
     - C:\Users\ksj42\AppData\Local\Programs\Python\Python314\python.exe -m pip install allure-combine
   script:
     - mkdir public -Force
-    - C:\Users\ksj42\AppData\Local\Programs\Python\Python314\python.exe -m allure_combine.combine allure-results --dest public
+    - allure generate allure-results -o allure-report --clean  # ← HTML 생성
+    - C:\Users\ksj42\AppData\Local\Programs\Python\Python314\python.exe -m allure_combine.combine allure-report --dest public  # ← HTML 합치기
   artifacts:
     paths:
       - public
     expire_in: 7 days
   only:
-    - merge_requests  # ← 추가
+    - merge_requests
     - develop
     - main
   needs:
     - job: full-test
-      optional: true  # ← full-test 없어도 실행 가능
+      optional: true
     - job: smoke-test
-      optional: true  # ← smoke-test 없어도 실행 가능
+      optional: true
