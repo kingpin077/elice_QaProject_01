@@ -64,9 +64,8 @@ pages:
     - $env:PYTHONUTF8 = "1"
     - C:\Users\ksj42\AppData\Local\Programs\Python\Python314\python.exe -m pip install allure-combine
   script:
-    - mkdir public -Force
-    - allure generate allure-results -o allure-report --clean  # ← HTML 생성
-    - C:\Users\ksj42\AppData\Local\Programs\Python\Python314\python.exe -m allure_combine.combine allure-report --dest public  # ← HTML 합치기
+  - mkdir public -Force
+  - C:\Users\ksj42\AppData\Local\Programs\Python\Python314\python.exe -m allure_combine.combine allure-results --dest public --auto-create-folders
   artifacts:
     paths:
       - public
