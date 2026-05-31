@@ -6,10 +6,3 @@ __pycache__/
 .pytest_cache/
 allure-results/
 .env
-<<<<<<< HEAD
-test_results_file/
-=======
-account.json
-test_results_file/
-account.json
->>>>>>> 6fa1b50d4f7ed5d9971d5a2308f50695132232e5
