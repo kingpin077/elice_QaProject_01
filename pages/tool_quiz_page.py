@@ -16,16 +16,26 @@ class ToolQuizPage(BasePage):
     """퀴즈 생성 도구 페이지 조작 클래스"""
     TOOL_INDEX = 4
     # Locators (실제 HTML 기반)
-    BREADCRUMB_TOOLS   = (By.CSS_SELECTOR, "a[href='/ai-helpy-chat/tools']")
-    DROPDOWN_LISTBOX   = (By.CSS_SELECTOR, "[role='listbox']")
-    TYPE_COMBOBOX      = (By.ID, "mui-component-select-quiz_configs.0.option_type")
-    DIFFICULTY_COMBOBOX = (By.ID, "mui-component-select-quiz_configs.0.diff iculty")
-    TOPIC_INPUT        = (By.CSS_SELECTOR, "textarea[name='content']")
-    GENERATE_BTN       = (By.CSS_SELECTOR, "button[form='tool-factory-create_quiz_from_context']")
-    # 퀴즈 생성 완료 시 나타나는 성공 메시지
-    RESULT_SUCCESS_MSG = (By.XPATH, "//p[contains(., '입력하신 내용 기반으로 퀴즈를 생성했습니다')]")
+    BREADCRUMB_TOOLS    = (By.CSS_SELECTOR, "a[href='/ai-helpy-chat/tools']")
+    DROPDOWN_LISTBOX    = (By.CSS_SELECTOR, "[role='listbox']")
+    TYPE_COMBOBOX       = (By.ID, "mui-component-select-quiz_configs.0.option_type")
+    DIFFICULTY_COMBOBOX = (By.ID, "mui-component-select-quiz_configs.0.difficulty")
+    TOPIC_INPUT         = (By.CSS_SELECTOR, "textarea[name='content']")
+    GENERATE_BTN        = (By.CSS_SELECTOR, "button[form='tool-factory-create_quiz_from_context']")
+    DIALOG_CONFIRM_BTN  = (By.CSS_SELECTOR, "[role='dialog'] button[type='submit'][form='tool-factory-create_quiz_from_context']")
     # 생성된 문제 텍스트 영역
-    QUESTION_TEXT      = (By.CSS_SELECTOR, "div.elice-aichat__markdown")
+    QUESTION_TEXT       = (By.CSS_SELECTOR, "div.elice-aichat__markdown")
+
+    _TYPE_VALUE = {
+        "객관식 (단일 선택)": "0",
+        "객관식 (복수 선택)": "1",
+        "주관식":             "3",
+    }
+    _DIFFICULTY_VALUE = {
+        "상": "Level3",
+        "중": "Level2",
+        "하": "Level1",
+    }
 
     def __init__(self, driver, base_url):
         super().__init__(driver)
@@ -46,14 +56,16 @@ class ToolQuizPage(BasePage):
     def select_type(self, type_text):
         """유형 드롭다운에서 항목 선택 후 드롭다운 닫힘 대기"""
         self.click(self.TYPE_COMBOBOX)
-        option = (By.XPATH, f"//li[@role='option' and contains(normalize-space(), '{type_text}')]")
+        value = self._TYPE_VALUE[type_text]
+        option = (By.CSS_SELECTOR, f"li[role='option'][data-value='{value}']")
         self.click(option)
         self.wait.until(EC.invisibility_of_element_located(self.DROPDOWN_LISTBOX))
 
     def select_difficulty(self, difficulty_text):
         """난이도 드롭다운에서 항목 선택 후 드롭다운 닫힘 대기"""
         self.click(self.DIFFICULTY_COMBOBOX)
-        option = (By.XPATH, f"//li[@role='option' and contains(normalize-space(), '{difficulty_text}')]")
+        value = self._DIFFICULTY_VALUE[difficulty_text]
+        option = (By.CSS_SELECTOR, f"li[role='option'][data-value='{value}']")
         self.click(option)
         self.wait.until(EC.invisibility_of_element_located(self.DROPDOWN_LISTBOX))
 
@@ -91,20 +103,18 @@ class ToolQuizPage(BasePage):
         이전 결과가 없어 모달이 뜨지 않으면 바로 생성 시작."""
         WebDriverWait(self.driver, 60).until(EC.element_to_be_clickable(self.GENERATE_BTN)).click()
         try:
-            confirm_btn = (By.XPATH, "//*[@role='dialog']//button[normalize-space()='다시 생성']")
-            WebDriverWait(self.driver, 10).until(EC.element_to_be_clickable(confirm_btn)).click()
+            WebDriverWait(self.driver, 10).until(EC.element_to_be_clickable(self.DIALOG_CONFIRM_BTN)).click()
         except TimeoutException:
             pass
 
     def wait_for_response(self):
-        """퀴즈 생성 완료 메시지 대기 후 문제 텍스트 반환"""
-        self.long_wait.until(EC.visibility_of_element_located(self.RESULT_SUCCESS_MSG))
+        """퀴즈 생성 완료 대기 (버튼 재활성화 기준) 후 문제 텍스트 반환"""
+        self.long_wait.until(EC.element_to_be_clickable(self.GENERATE_BTN))
         return self.driver.find_element(*self.QUESTION_TEXT).text
 
     def wait_for_new_response(self):
-        """다시 생성 후 이전 결과 사라짐 대기 → 새 결과 나타남 대기 후 문제 텍스트 반환"""
-        self.long_wait.until(EC.invisibility_of_element_located(self.RESULT_SUCCESS_MSG))
-        self.long_wait.until(EC.visibility_of_element_located(self.RESULT_SUCCESS_MSG))
+        """다시 생성 완료 대기 (버튼 재활성화 기준) 후 문제 텍스트 반환"""
+        self.long_wait.until(EC.element_to_be_clickable(self.GENERATE_BTN))
         return self.driver.find_element(*self.QUESTION_TEXT).text
 
     def capture_screenshot(self):
