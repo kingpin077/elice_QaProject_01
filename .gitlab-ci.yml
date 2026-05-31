@@ -69,7 +69,7 @@ pages:
   script:
     - mkdir public -Force
     - C:\Users\ksj42\scoop\shims\allure.cmd generate allure-results -o allure-report --clean  # ← 전체 경로로
-    - C:\Users\ksj42\AppData\Local\Programs\Python\Python314\python.exe -m allure_combine.combine allure-report --dest public
+    - Copy-Item -Recurse -Force allure-report\* public\
   artifacts:
     paths:
       - public
