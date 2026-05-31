@@ -27,24 +27,40 @@ class BasePage:
         element.clear()
         element.send_keys(text)
 
-    def get_screenshot_folder(self):
-        """공통 스크린샷 저장 폴더 경로를 반환합니다."""
-        project_root = Path(__file__).resolve().parents[1]
+    def get_screenshot_folder(self, category=None):
+        """스크린샷 저장 폴더 경로를 반환합니다.
 
-        screenshot_folder = project_root / "test_results_file" / "test_screenshots"
+        기본: screenshots/
+        category 지정: screenshots/{category}/ (예: TD → screenshots/TD)
+        """
+        project_root = Path(__file__).resolve().parents[1]
+        screenshot_folder = project_root / "screenshots"
+        if category:
+            screenshot_folder = screenshot_folder / category
         screenshot_folder.mkdir(parents=True, exist_ok=True)
 
         return screenshot_folder
 
-    def save_full_page_screenshot(self, file_name):
-        """현재 화면 전체 스크린샷을 시간 표시가 포함된 파일명으로 저장합니다."""
-        screenshot_folder = self.get_screenshot_folder()
+    def save_full_page_screenshot(self, file_name, category=None):
+        """현재 화면 전체 스크린샷을 저장합니다.
+
+        저장 경로: screenshots/ 또는 screenshots/{category}/
+        파일명: {YYYYMMDD_HHMMSS}_{category}-{name}.png
+        category가 있으면 파일명 stem에 category 접두(예: TD-)가 없을 때 자동 부여.
+        """
+        screenshot_folder = self.get_screenshot_folder(category)
 
         file_path = Path(file_name)
         timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
         suffix = file_path.suffix if file_path.suffix else ".png"
+        stem = file_path.stem
 
-        screenshot_name = f"{file_path.stem}_{timestamp}{suffix}"
+        if category:
+            category_prefix = f"{category}-"
+            if not stem.upper().startswith(category_prefix.upper()):
+                stem = f"{category}-{stem}"
+
+        screenshot_name = f"{timestamp}_{stem}{suffix}"
         screenshot_path = screenshot_folder / screenshot_name
 
         original_size = self.driver.get_window_size()

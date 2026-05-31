@@ -77,7 +77,7 @@ def save_chat_screenshot(chat_page):
     def _save(test_id, file_name):
         logger.info(f"[{test_id}] 스크린샷 저장 시작: {file_name}")
 
-        screenshot_path = chat_page.save_full_page_screenshot(file_name)
+        screenshot_path = chat_page.save_full_page_screenshot(file_name, category="CH")
 
         logger.info(f"[{test_id}] 스크린샷 저장 완료, 수동 검증 대기중: {screenshot_path}")
 
