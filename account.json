@@ -1,6 +1,11 @@
 {
+<<<<<<< HEAD
   "valid_id": "qa5team2-01@elicer.com",
   "valid_password": "test0426!",
+=======
+  "valid_id": "qa5team2-04@elicer.com",
+  "valid_password": "test1234!",
+>>>>>>> 6fa1b50d4f7ed5d9971d5a2308f50695132232e5
   "valid_name": "테스트유저",
   "unregistered_id": "notregistered@test.com",
   "signup_test_id": "qa.signup.test@elicer.com",
