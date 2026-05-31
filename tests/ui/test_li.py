@@ -24,7 +24,7 @@ def li_page(driver):
     page.open()
     return page
 
-
+@allure.feature("로그인 기능")
 class TestLogin:
     """로그인 기능 검증 테스트"""
 
@@ -34,6 +34,7 @@ class TestLogin:
     @allure.description("""가입된 계정의 이메일과 비밀번호 입력 후 로그인 시도 시
         로그인 성공 후 메인 페이지로 이동해야 한다.
         """)
+    @allure.story("정상 로그인")
     def test_LI_001_login_success(self, driver, li_page, base_url, test_data):
 
         li_page.login(test_data["valid_id"], test_data["valid_password"])
@@ -46,6 +47,7 @@ class TestLogin:
     @pytest.mark.smoke
     @allure.title("[LI-002~004] 빈칸 로그인 테스트")
     @allure.description("""ID 또는 PW 미입력 시 해당 필드에 토스트 메시지가 출력되어야 한다.""")
+    @allure.story("로그인 실패")
     @pytest.mark.parametrize("setup_id, setup_pw, locator_attr, description", [
         (None,       _VALID_PASSWORD, "LOGIN_ID_INPUT", "ID 미입력"),
         (_VALID_ID,  None,            "PASSWORD_INPUT",  "비밀번호 미입력"),
@@ -68,6 +70,7 @@ class TestLogin:
     @pytest.mark.smoke
     @allure.title("[LI-005] 로그인 이메일 유효성 검사 테스트")
     @allure.description("""이메일 형식이 완성되지 않는 동안 실시간으로 오류 메시지가 출력되어야 한다.""")
+    @allure.story("로그인 실패")
     def test_LI_005_invalid_email_format(self, driver, li_page, test_data):
 
         email_field = li_page.wait.until(EC.visibility_of_element_located(li_page.LOGIN_ID_INPUT))
@@ -128,6 +131,7 @@ class TestLogin:
     # ---------------------------------------------------------------------------------
     @allure.title("[LI-006] 8자 미만 비밀번호 입력")
     @allure.description("""비밀번호 8자 미만 입력 시 오류 메시지가 출력되어야 한다.""")
+    @allure.story("로그인 실패")
     def test_LI_006_short_password(self, driver, li_page, test_data):
 
         li_page.enter_id(test_data["valid_id"])
@@ -150,6 +154,7 @@ class TestLogin:
         (_VALID_ID,        "WrongPassword!1", "틀린 비밀번호"),
         (_VALID_ID,        None,              "대소문자 반전 비밀번호"),
     ])
+    @allure.story("로그인 실패")
     def test_LI_007_008_009_wrong_credentials(self, driver, li_page, login_id, password, description):
 
         # 대소문자 반전은 None으로 전달받아 swapcase 처리
@@ -167,6 +172,7 @@ class TestLogin:
     # ---------------------------------------------------------------------------------
     @allure.title("[LI-010] 비밀번호 가림 표시 확인")
     @allure.description("""비밀번호 입력 후 눈 아이콘 클릭 시 입력값이 노출되어야 한다.""")
+    @allure.story("로그인 실패")
     def test_LI_010_password_visibility_toggle(self, driver, li_page, test_data):
 
         li_page.enter_password(test_data["valid_password"])
@@ -184,6 +190,7 @@ class TestLogin:
     @pytest.mark.smoke
     @allure.title("[LI-011] 로그인 연속 틀림 테스트")
     @allure.description("""일정 횟수 초과 후 로그인 제한 메시지(5분 후에 시도하십시오)가 출력되어야 한다.""")
+    @allure.story("로그인 실패")
     def test_LI_011_login_attempt_limit(self, driver, li_page, test_data):
 
         for attempt in range(10):
