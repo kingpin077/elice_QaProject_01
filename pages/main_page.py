@@ -421,10 +421,10 @@ class MainPage(BasePage):
         menu_items = self.wait.until(EC.visibility_of_all_elements_located(self.KEBAB_MENU))
         return menu_items
 
-    def click_rename_menu(self, menu_items):
+    def _click_rename_menu(self, menu_items):
         """
         케밥 메뉴 첫 번째 항목(이름 변경) 클릭 → 제목 수정 input 표시
-        사용 TC: MN-004~006 (open_rename_dialog 내부)
+        open_rename_dialog 내부 전용
         """
         inner_clickable = menu_items[0].find_element(By.CSS_SELECTOR, "span")
         self.wait.until(EC.element_to_be_clickable(inner_clickable))
@@ -440,7 +440,7 @@ class MainPage(BasePage):
         if target_row is None:
             return None, None
         menu_items = self.open_kebab_menu(target_row)
-        self.click_rename_menu(menu_items)
+        self._click_rename_menu(menu_items)
         return target_row, chat_href
 
     # =========================================================================
