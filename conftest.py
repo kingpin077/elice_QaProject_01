@@ -21,9 +21,8 @@ from selenium.webdriver.support import expected_conditions as EC
 
 from pages.login_page import LoginPage
 from pages.signup_page import SignupPage
-
-# .env 파일을 읽어서 OS 환경 변수로 메모리에 로드합니다. (로컬에서만 사용)
-load_dotenv()
+from pages.tool_behavior_page import ToolBehaviorPage
+from dotenv import load_dotenv
 
 # 로거 설정
 logger = logging.getLogger(__name__)
@@ -44,7 +43,8 @@ from selenium import webdriver
 # =========================================================
 # [1] 테스트 기본 정보 및 보안 설정
 # =========================================================
-BASE_UI_URL = "https://qaproject.elice.io"
+load_dotenv()  # Jira 환경변수용
+BASE_UI_URL = "https://qaproject-temp.app.elice.io/ai-helpy-chat"
 BASE_API_URL = "https://dev-v2-community-api.dev.elicer.io"
 
 def _load_account():
@@ -103,7 +103,17 @@ def driver():
     options.add_argument("--no-sandbox")
     options.add_argument("--disable-dev-shm-usage")
     options.add_argument("--window-size=1920,1080")
-    # options.add_argument("--headless")  # CI/CD 환경용 - Jenkins 등 서버 (GUI 없이) 실행 시 활성화
+    options.add_argument("--disable-gpu")
+    options.add_argument("--disable-extensions")
+    options.add_experimental_option("prefs", {
+        "download.default_directory": download_dir,
+        "download.prompt_for_download": False,
+        "download.directory_upgrade": True,
+    })
+
+    # CI/CD 환경용 - Jenkins 등 서버 (GUI 없이) 실행 시 활성화
+    if os.getenv("CI"):
+        options.add_argument("--headless")
 
     ####### [참고] WebDriver 매니저 관련 설명
     # WebDriver 매니저를 통해 드라이버 자동 설치 및 실행
@@ -478,3 +488,29 @@ def pytest_runtest_makereport(item, call):
             else:
                 logger.info("[JIRA 스킵] 환경변수 미설정 - 로컬 실행으로 간주하여 티켓을 생성하지 않습니다.")
 
+            #7. GitLab 이슈 생성
+            if os.getenv("CI") and os.getenv("GITLAB_ISSUE_TOKEN"):
+                gitlab_description = description.replace(
+                    "자세한 화면 캡처는 본 티켓의 *첨부파일*을 확인해 주세요.",
+                    f"📎 스크린샷은 Jira 티켓을 확인해 주세요: {JIRA_URL}/browse/{issue_key}" if issue_key else ""
+                )
+                existing_gitlab_id = get_duplicate_gitlab_issue_id(summary)
+                if existing_gitlab_id:
+                    # 기존 이슈에 재발생 댓글 추가
+                    add_gitlab_comment(existing_gitlab_id,
+                        f"🔄 **재발생 확인**\n"
+                        f"- 👤 실행한 사람: {triggered_by} ({triggered_email})\n"
+                        f"- ✏️ 커밋 작성자: {commit_author}\n\n"
+                        f"```\n{clean_error_message}\n```"
+                    )
+                else:
+                    # 새 이슈 생성
+                    create_gitlab_issue(summary, gitlab_description)
+
+            
+@pytest.fixture
+def behavior_page(logged_in_driver, base_url):
+    """행동특성 페이지 진입까지 완료된 페이지 객체를 반환합니다."""
+    page = ToolBehaviorPage(logged_in_driver, base_url)
+    page.navigate_to_tool_behavior_page()
+    return page

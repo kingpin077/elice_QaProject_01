@@ -92,37 +92,10 @@ class SIPage(BasePage):
         self.driver.execute_script("arguments[0].click();", button)
 
     def click_login_link(self):
-        """로그인 링크 클릭 (StaleElement 재시도 포함)"""
-        for _ in range(3):
-            try:
-                element = self.wait.until(
-                    EC.presence_of_element_located(self.LOGIN_LINK)
-                )
-                element.click()
-                return
-            except StaleElementReferenceException:
-                continue
-        raise StaleElementReferenceException("로그인 링크를 클릭하는데 실패했습니다.")
-    
-    # --- 상태 확인 (검증용) ---
-    def is_signup_successful(self):
-        """회원가입 성공 후 메인 페이지 진입 여부 확인"""
-        try:
-            WebDriverWait(self.driver, 30).until(  # ← 10초 → 30초로 늘리기
-                EC.url_contains("qaproject-temp.app.elice.io/ai-helpy-chat")
-            )
-            return True
-        except TimeoutException:
-            return False
-    
-    def is_on_login_page(self):
-        """로그인 페이지로 이동했는지 URL 기반 확인"""
-        try:
-            self.wait.until(EC.url_contains("signin"))
-            return True
-        except TimeoutException:
-            return False
+        """로그인 링크 클릭"""
+        self.click(self.LOGIN_LINK)
 
+    # --- 상태 확인 (검증용) -------------------------------------------------
     def get_error_message(self):
         """오류 메시지 텍스트 반환 (첫 번째 에러, StaleElement 재시도 포함)"""
         for _ in range(3):

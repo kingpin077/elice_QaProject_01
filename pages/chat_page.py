@@ -5,8 +5,10 @@
 from selenium.webdriver.common.by import By
 from selenium.webdriver.support.ui import WebDriverWait
 from selenium.webdriver.support import expected_conditions as EC
-from selenium.common.exceptions import NoSuchElementException
+from selenium.common.exceptions import NoSuchElementException, TimeoutException
+from selenium.webdriver.common.action_chains import ActionChains
 from .base_page import BasePage
+import os
 
 class ChatPage(BasePage):
     """헬피챗 메시지 전송 및 응답 확인 클래스"""
@@ -41,7 +43,22 @@ class ChatPage(BasePage):
     # PPT 생성 결과 받기 버튼
     PPT_RESULT_BUTTON = (By.CSS_SELECTOR,"button.MuiLoadingButton-root[type='button']")
 
+    # 좌측 사이드바 대화 기록 더보기 아이콘
+    SIDEBAR_HISTORY_MORE_BUTTON = (By.CSS_SELECTOR, "aside button:has(svg[data-icon='ellipsis-vertical'])")
 
+    # 더보기 메뉴 항목들
+    MENU_ITEMS = (By.CSS_SELECTOR, "li[role='menuitem']")
+
+    # 삭제 확인 모달 버튼들
+    DIALOG_BUTTONS = (By.CSS_SELECTOR, "div[role='dialog'] button")
+
+    # 파일 업로드 input
+    FILE_UPLOAD_INPUT = (By.CSS_SELECTOR, "input[type='file']")
+
+    # 업로드된 파일명이 표시될 수 있는 후보 요소들
+    UPLOADED_FILE_NAME_CANDIDATES = (By.CSS_SELECTOR, "div, span, p, button")
+
+    
     def __init__(self, driver):
         super().__init__(driver)
         self.long_wait = WebDriverWait(driver, 200)
@@ -53,8 +70,10 @@ class ChatPage(BasePage):
 
     def wait_for_ai_response(self):
         """
-        AI의 응답이 화면에 완전히 노출될 때까지 대기하고, 해당 텍스트를 반환합니다.
-        스트리밍 생성이 완료된(data-status='complete') 메시지를 타겟팅합니다.
+        화면에 표시된 완료 상태의 AI 응답을 기다리고 텍스트를 반환합니다.
+
+        새 메시지 전송 이후 생성된 응답을 구분하지 않으므로,
+        채팅 전송 테스트에서는 wait_for_new_ai_response(before_count) 사용을 권장합니다.
         """
         # 생성 완료(data-status='complete')된 메시지가 화면에 노출될 때까지 대기
         response_element = self.long_wait.until(EC.visibility_of_element_located(self.AI_MESSAGE_CONTENT))
@@ -130,9 +149,7 @@ class ChatPage(BasePage):
 
     def wait_for_generated_image_count_increased(self, before_count):
         """AI 생성 이미지 개수가 증가할 때까지 대기합니다."""
-        self.long_wait.until(
-            lambda driver: len(driver.find_elements(*self.GENERATED_IMAGES)) > before_count
-        )
+        self.long_wait.until(lambda driver: len(driver.find_elements(*self.GENERATED_IMAGES)) > before_count)
 
     def is_latest_generated_image_loaded(self, driver):
         """가장 마지막 생성 이미지가 완전히 로딩됐는지 확인합니다."""
@@ -172,3 +189,139 @@ class ChatPage(BasePage):
                 None
             )
         )
+    
+    def get_completed_ai_response_count(self):
+        """생성 완료된 AI 응답 개수를 반환합니다."""
+        return len(self.driver.find_elements(*self.AI_MESSAGE_CONTENT))
+
+
+    def wait_for_new_ai_response(self, before_count):
+        """이전보다 생성 완료된 AI 응답 개수가 증가할 때까지 기다리고, 마지막 응답 텍스트를 반환합니다."""
+        self.long_wait.until(lambda driver: len(driver.find_elements(*self.AI_MESSAGE_CONTENT)) > before_count)
+
+        response_elements = self.driver.find_elements(*self.AI_MESSAGE_CONTENT)
+        latest_response = response_elements[-1]
+
+        self.long_wait.until(
+            lambda driver: latest_response.is_displayed()
+            and latest_response.text.strip() != ""
+        )
+
+        return latest_response.text
+    
+    def get_first_sidebar_history_href_or_none(self, timeout=3):
+        """좌측 사이드바 최신 대화 기록 href를 반환하고, 없으면 None을 반환합니다."""
+        short_wait = WebDriverWait(self.driver, timeout)
+
+        try:
+            history_items = short_wait.until(EC.presence_of_all_elements_located(self.SIDEBAR_HISTORY_ITEMS))
+
+            if not history_items:
+                return None
+
+            return history_items[0].get_attribute("href")
+
+        except TimeoutException:
+            return None
+
+
+    def click_element_by_text(self, locator, text):
+        """CSS locator로 찾은 요소 중 지정한 텍스트와 일치하는 요소를 클릭합니다."""
+        target = self.wait.until(
+            lambda driver: next(
+                (
+                    element for element in driver.find_elements(*locator)
+                    if element.is_displayed()
+                    and element.is_enabled()
+                    and element.text.strip() == text
+                ),
+                None
+            )
+        )
+
+        self.driver.execute_script("arguments[0].click();", target)
+
+
+    def delete_latest_chat_if_created(self, before_first_href):
+        """테스트로 새로 생성된 최신 대화 기록이 있으면 삭제합니다."""
+        current_first_href = self.get_first_sidebar_history_href_or_none()
+
+        if current_first_href is None:
+            return False
+
+        if current_first_href == before_first_href:
+            return False
+
+        history_items = self.wait.until(EC.presence_of_all_elements_located(self.SIDEBAR_HISTORY_ITEMS))
+
+        first_history = history_items[0]
+
+        self.driver.execute_script("arguments[0].scrollIntoView({block: 'center'});", first_history)
+
+        ActionChains(self.driver).move_to_element(first_history).perform()
+
+        more_button = self.wait.until(
+            lambda driver: next(
+                (
+                    button for button in driver.find_elements(*self.SIDEBAR_HISTORY_MORE_BUTTON)
+                    if button.is_displayed()
+                    and button.is_enabled()
+                ),
+                None
+            )
+        )
+
+        self.driver.execute_script("arguments[0].click();", more_button)
+
+        self.click_element_by_text(self.MENU_ITEMS, "삭제")
+
+        self.click_element_by_text(self.DIALOG_BUTTONS, "삭제")
+
+        self.wait.until(lambda driver: self.get_first_sidebar_history_href_or_none() != current_first_href)
+
+        return True
+    
+    def click_file_upload_menu(self):
+        """+ 버튼 클릭 후 노출되는 메뉴에서 '파일 업로드'를 클릭합니다."""
+        menu_items = self.wait.until(EC.visibility_of_all_elements_located(self.PLUS_MENU_ITEMS))
+
+        for item in menu_items:
+            menu_text = item.text.strip()
+
+            if menu_text in ["파일 업로드"]:
+                item.click()
+                return
+
+        raise NoSuchElementException("'파일 업로드' 메뉴를 찾을 수 없습니다.")
+    
+    def upload_file(self, file_path):
+        """채팅 입력창에 파일을 업로드합니다."""
+        # 파일 존재여부 확인
+        if not os.path.exists(file_path):
+            raise FileNotFoundError(f"업로드할 파일을 찾을 수 없습니다: {file_path}")
+
+        self.click_plus_button()
+        self.click_file_upload_menu()
+
+        file_input = self.wait.until(EC.presence_of_element_located(self.FILE_UPLOAD_INPUT))
+
+        file_input.send_keys(file_path)
+
+    def wait_for_uploaded_file_name(self, file_name):
+        """업로드된 파일명이 화면에 노출될 때까지 대기합니다."""
+
+        # WebDriverWait.until()에 전달할 조건 함수
+        # 파일명이 보이면 해당 element를 반환하고, 아직 없으면 False를 반환함
+        def find_uploaded_file_name(driver):
+            elements = driver.find_elements(*self.UPLOADED_FILE_NAME_CANDIDATES)
+
+            for element in elements:
+                try:
+                    if element.is_displayed() and file_name in element.text:
+                        return element
+                except Exception:
+                    continue
+
+            return False
+
+        return self.wait.until(find_uploaded_file_name)

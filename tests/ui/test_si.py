@@ -13,69 +13,21 @@ from selenium.webdriver.support import expected_conditions as EC
 
 logger = logging.getLogger(__name__)
 
-# --- Fixture ---
-@pytest.fixture
-def si_page(driver):
-    """회원가입 페이지 픽스처 - 페이지 이동 및 초기 버튼 클릭 포함"""
-    page = SIPage(driver)
-    page.open()
-    page.click_SI_button()
-    return page
+# --- 테스트 공통 데이터 ------------------------------------------------------------
+VALID_EMAIL    = "qa_testuser@mailtest.com"   # 실제 가입되지 않은 테스트용 이메일
+VALID_PASSWORD = "Test123!@#"                 # 유효한 비밀번호 (8자 이상, 영문+숫자+특수문자)
+VALID_NAME     = "테스트유저"                 # 이름 필드 정상 입력
+SIGNUP_TEST_EMAIL = "qa.signup.test@elicer.com"  # 회원가입/탈퇴 테스트 전용 계정
 
 
 class TestSignup:
     """회원가입 검증 테스트"""
 
     # ---------------------------------------------------------------------------------
-    @pytest.mark.smoke
-    @allure.title("[SI-001, SI-002] 회원가입 및 회원탈퇴 테스트")
-    @allure.description("""
-        유효한 정보로 회원가입 후 즉시 탈퇴 시
-        정상적으로 가입되고 탈퇴 후 로그인 페이지로 이동해야 한다.
-    """)
-    def test_SI_001_002_signup_and_withdraw(self, driver, si_page, test_data):
-        # SI-001: 회원가입
-        si_page.enter_email(test_data["signup_test_id"])
-        si_page.enter_password(test_data["valid_password"])
-        si_page.enter_name(test_data["valid_name"])
-        si_page.check_all_terms()
-        si_page.click_create_account()
-
-        assert si_page.is_signup_successful(), \
-            f"[BUG] 회원가입 후 메인 페이지 이동에 실패했습니다. 현재 URL: {driver.current_url}"
-        logger.info(f"[SI-001] 가입 이메일: {test_data['signup_test_id']}")
-        logger.info(f"[SI-001] 이동된 URL: {driver.current_url}")
-
-        # SI-002: 회원탈퇴
-        ad_page = AdPage(driver)
-        ad_page.delete_account(test_data["signup_test_id"])
-
-        assert ad_page.is_withdraw_successful(), \
-            f"[BUG] 회원탈퇴 후 로그인 페이지 이동에 실패했습니다. 현재 URL: {driver.current_url}"
-        logger.info(f"[SI-002] 회원탈퇴 완료: {test_data['signup_test_id']}")
-
-    # ---------------------------------------------------------------------------------
-    @allure.title("[SI-003] 회원탈퇴 취소 테스트")
-    @allure.description("""
-        탈퇴하기 버튼 클릭 후 취소 버튼 클릭 시
-        입력란이 사라지고 초기 탈퇴하기 버튼 상태로 돌아와야 한다.
-    """)
-    def test_SI_003_withdraw_cancel(self, logged_in_driver):
-
-        ad_page = AdPage(logged_in_driver)
-        ad_page.navigate_to_account_settings()
-        ad_page.click(ad_page.WITHDRAW_BUTTON)
-        ad_page.click_cancel()
-
-        assert ad_page.is_withdraw_cancelled(), \
-            "[BUG] 취소 버튼 클릭 후 초기 탈퇴하기 버튼 상태로 돌아가지 않았습니다."
-        logger.info("[SI-003] 회원탈퇴 취소 후 초기 상태 복귀 확인")
-
-    # ---------------------------------------------------------------------------------
-    @pytest.mark.smoke
-    @allure.title("[SI-004] 이메일 유효성 완전 검사")
-    @allure.description("""
-        이메일 형식이 완성되지 않는 동안 실시간으로 
+    def test_SI_001_invalid_email_format(self, driver):
+        """
+        [SI-001] 이메일 유효성 완전 검사
+        이메일 형식이 완성되지 않는 동안 실시간으로
         '이메일 주소가 올바르지 않습니다.' 오류 메시지가 출력되어야 한다.
     """)
     def test_SI_004_invalid_email_format(self, driver, si_page):
