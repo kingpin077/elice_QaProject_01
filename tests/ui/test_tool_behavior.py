@@ -62,8 +62,8 @@ def behavior_page_with_students(logged_in_driver, base_url):
 # =========================================================
 # [E2E 플로우 테스트]
 # =========================================================
-
-@allure.feature("행동특성 및 종합의견")
+@allure.feature("도구 기능")
+@allure.story("행동특성 및 종합의견")
 class TestBehaviorFlow:
     """
     행동특성 및 종합의견 전체 플로우 E2E 테스트.
@@ -71,7 +71,7 @@ class TestBehaviorFlow:
     """
 
     @pytest.mark.smoke
-    @allure.story("전체 플로우 - 해피케이스")
+    @allure.title("전체 플로우 - 해피케이스")
     @allure.severity(allure.severity_level.CRITICAL)
     def test_happy_case(self, logged_in_driver, base_url):
         """
@@ -141,7 +141,7 @@ class TestBehaviorFlow:
 
         logger.info("[E2E 완료] 해피케이스 전체 플로우 성공!")
 
-    @allure.story("전체 플로우 - 예외케이스")
+    @allure.title("전체 플로우 - 예외케이스")
     @allure.severity(allure.severity_level.NORMAL)
     def test_exception_case(self, logged_in_driver, base_url):
         """
@@ -200,7 +200,8 @@ class TestBehaviorFlow:
 # [개별 케이스 테스트]
 # =========================================================
 
-@allure.feature("행동특성 및 종합의견")
+@allure.feature("도구 기능")
+@allure.story("행동특성 및 종합의견")
 class TestBehaviorCases:
     """
     행동특성 및 종합의견 개별 테스트 케이스.
@@ -211,7 +212,7 @@ class TestBehaviorCases:
     # TB-001: 학교급 선택
     # -------------------------------------------------------
     @pytest.mark.smoke
-    @allure.story("학교급 선택")
+    @allure.title("학교급 선택")
     @allure.severity(allure.severity_level.CRITICAL)
     @pytest.mark.parametrize("level", ["초등학교", "중학교", "고등학교"])
     def test_TB001_select_school_level(self, behavior_page, level):
@@ -227,7 +228,7 @@ class TestBehaviorCases:
     # TB-002: 학생 추가 및 AI 생성
     # -------------------------------------------------------
     @pytest.mark.smoke
-    @allure.story("학생 추가 및 AI 생성")
+    @allure.title("학생 추가 및 AI 생성")
     @allure.severity(allure.severity_level.CRITICAL)
     def test_TB002_student_record_generation(self, behavior_page_with_level):
         """학생 추가 → 키워드 선택 → AI 결과 생성 검증"""
@@ -246,7 +247,7 @@ class TestBehaviorCases:
     # -------------------------------------------------------
     # TB-003: 키워드 미선택 시 학생 추가 차단
     # -------------------------------------------------------
-    @allure.story("키워드 미선택 시 학생 추가 차단")
+    @allure.title("키워드 미선택 시 학생 추가 차단")
     @allure.severity(allure.severity_level.NORMAL)
     def test_TB003_add_blocked_without_keyword(self, behavior_page_with_level):
         """키워드 없이 학생 추가 시 차단되는지 검증"""
@@ -265,7 +266,7 @@ class TestBehaviorCases:
     # -------------------------------------------------------
     # TB-004: 엑셀 업로드
     # -------------------------------------------------------
-    @allure.story("학생 정보 엑셀 업로드")
+    @allure.title("학생 정보 엑셀 업로드")
     @allure.severity(allure.severity_level.NORMAL)
     def test_TB004_upload_excel(self, behavior_page_with_level):
         """학생 정보 엑셀 업로드 후 목록에 추가되는지 검증"""
@@ -282,7 +283,7 @@ class TestBehaviorCases:
     # TB-005: 생성 결과 다운로드
     # -------------------------------------------------------
     @pytest.mark.smoke
-    @allure.story("생성 결과 다운로드")
+    @allure.title("생성 결과 다운로드")
     @allure.severity(allure.severity_level.CRITICAL)
     def test_TB005_download_result(self, behavior_page_with_students):
         """생성 결과 받기 버튼 클릭 시 xlsx 파일 다운로드 검증"""
@@ -299,7 +300,7 @@ class TestBehaviorCases:
     # TB-006: 학교급 변경
     # -------------------------------------------------------
     @pytest.mark.smoke
-    @allure.story("학교급 변경")
+    @allure.title("학교급 변경")
     @allure.severity(allure.severity_level.CRITICAL)
     @pytest.mark.parametrize("method", ["icon", "tab"])
     def test_TB006_change_school_level(self, behavior_page_with_students, method):
@@ -320,7 +321,7 @@ class TestBehaviorCases:
             assert ai_result and len(ai_result.strip()) > 5
         logger.info(f"[TB-006] 성공! 방법: {method}")
 
-    @allure.story("학교급 변경 취소")
+    @allure.title("학교급 변경 취소")
     @allure.severity(allure.severity_level.NORMAL)
     def test_TB006_cancel_school_level_change(self, behavior_page_with_students):
         """학교급 변경 팝업에서 취소 클릭 시 기존 학교급이 유지되는지 검증"""
@@ -353,7 +354,7 @@ class TestBehaviorCases:
     # -------------------------------------------------------
     # TB-007: 학생 이름 검색
     # -------------------------------------------------------
-    @allure.story("학생 이름 검색")
+    @allure.title("학생 이름 검색")
     @allure.severity(allure.severity_level.NORMAL)
     @pytest.mark.parametrize("keyword,expected_match_fn", [
         ("이", lambda names: len(names) > 0 and all("이" in n for n in names)),
@@ -382,7 +383,7 @@ class TestBehaviorCases:
     # -------------------------------------------------------
     # TB-008: 입력 내역 초기화
     # -------------------------------------------------------
-    @allure.story("입력 내역 초기화 취소")
+    @allure.title("입력 내역 초기화 취소")
     @allure.severity(allure.severity_level.NORMAL)
     def test_TB008_reset_cancel(self, behavior_page_with_students):
         """초기화 취소 시 기존 데이터 유지되는지 검증"""
@@ -403,7 +404,7 @@ class TestBehaviorCases:
     # -------------------------------------------------------
     # TB-009: 키워드 변경 후 AI 재생성
     # -------------------------------------------------------
-    @allure.story("키워드 변경 후 AI 재생성")
+    @allure.title("키워드 변경 후 AI 재생성")
     @allure.severity(allure.severity_level.NORMAL)
     def test_TB009_change_keyword_and_regenerate(self, behavior_page_with_students):
         """키워드 변경 후 AI 결과가 달라지는지 검증"""
@@ -427,7 +428,7 @@ class TestBehaviorCases:
     # -------------------------------------------------------
     # TB-010: 학생 선택
     # -------------------------------------------------------
-    @allure.story("학생 선택")
+    @allure.title("학생 선택")
     @allure.severity(allure.severity_level.NORMAL)
     @pytest.mark.parametrize("mode,expected_fn", [
         ("all", lambda page: page.get_checked_student_count() == page.get_total_student_count_in_table()),
@@ -455,7 +456,7 @@ class TestBehaviorCases:
     # -------------------------------------------------------
     # TB-011: 항목 삭제
     # -------------------------------------------------------
-    @allure.story("항목 삭제")
+    @allure.title("항목 삭제")
     @allure.severity(allure.severity_level.NORMAL)
     def test_TB011_delete_selected_students(self, behavior_page_with_students):
         """학생 선택 후 삭제 시 목록에서 제거되는지 검증"""
@@ -478,7 +479,7 @@ class TestBehaviorCases:
     # -------------------------------------------------------
     # TB-012: 결과 다시 생성
     # -------------------------------------------------------
-    @allure.story("결과 다시 생성")
+    @allure.title("결과 다시 생성")
     @allure.severity(allure.severity_level.NORMAL)
     def test_TB012_regenerate_ai_result(self, behavior_page_with_students):
         """학생 선택 후 결과 다시 생성 시 AI 결과가 바뀌는지 검증"""
@@ -500,7 +501,7 @@ class TestBehaviorCases:
     # -------------------------------------------------------
     # TB-013: 선택 취소
     # -------------------------------------------------------
-    @allure.story("선택 취소")
+    @allure.title("선택 취소")
     @allure.severity(allure.severity_level.MINOR)
     def test_TB013_deselect_students(self, behavior_page_with_students):
         """선택 취소 버튼 클릭 시 선택이 해제되는지 검증"""
@@ -523,7 +524,7 @@ class TestBehaviorCases:
     # -------------------------------------------------------
     # TB-014: 도구 목록으로 이동
     # -------------------------------------------------------
-    @allure.story("도구 목록으로 이동")
+    @allure.title("도구 목록으로 이동")
     @allure.severity(allure.severity_level.MINOR)
     def test_TB014_navigate_to_tool_list(self, behavior_page_with_students):
         """도구 목록 breadcrumb 클릭 시 도구 목록 페이지로 이동하는지 검증"""
