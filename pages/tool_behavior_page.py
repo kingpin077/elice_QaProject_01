@@ -201,7 +201,6 @@ class ToolBehaviorPage(BasePage):
         self.wait.until(EC.invisibility_of_element(modal_save))
 
     def verify_ai_generation_result(self, timeout=60):
-        from selenium.webdriver.support.ui import WebDriverWait
         long_wait = WebDriverWait(self.driver, timeout)
 
         # 스피너 대기 (없으면 패스 - 이미 완료됐을 수 있음)
@@ -386,7 +385,6 @@ class ToolBehaviorPage(BasePage):
  
     def is_initial_input_screen_displayed(self):
         """초기 입력 화면(수업 정보 입력 탭)으로 돌아왔는지 URL 해시로 확인합니다."""
-        from selenium.webdriver.support.ui import WebDriverWait
         try:
             WebDriverWait(self.driver, 10).until(
                 lambda d: "#class-info" in d.current_url
@@ -516,12 +514,6 @@ class ToolBehaviorPage(BasePage):
         return len(btns) > 0
   #[TB-012]--------------------------------------------------------------------------------------------
     def click_regenerate_button(self):
-        """결과 다시 생성 버튼을 클릭합니다."""
-        btn = self.wait.until(EC.element_to_be_clickable(self.REGENERATE_BUTTON))
-        self.driver.execute_script("arguments[0].click();", btn)
-        logger.info("[액션] 결과 다시 생성 버튼을 클릭했습니다.")
-
-    def click_regenerate_button(self):
         """결과 다시 생성 버튼을 클릭하고 확인 팝업에서 재생성하기를 클릭합니다."""
         btn = self.wait.until(EC.element_to_be_clickable(self.REGENERATE_BUTTON))
         self.driver.execute_script("arguments[0].click();", btn)
@@ -558,7 +550,6 @@ class ToolBehaviorPage(BasePage):
  
     def is_on_tool_list_page(self):
         """도구 목록 페이지로 이동했는지 확인합니다."""
-        from selenium.webdriver.support.ui import WebDriverWait
         try:
             WebDriverWait(self.driver, 10).until(
                 lambda d: "tools" in d.current_url and
