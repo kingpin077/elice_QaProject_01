@@ -187,33 +187,43 @@ class TestMainSettings:
           4. logout → relogin 후 프로필 메뉴 텍스트가 그대로인지 assert
              (세션·DB에 언어 설정이 저장됐는지 확인)
         """
-        self.page.open_profile_menu()
-        time.sleep(0.5)
+        try:
+            self.page.open_profile_menu()
+            time.sleep(0.5)
 
-        current_lang_name, current_label = self.page.detect_current_language()
-        assert current_lang_name is not None, "프로필 메뉴로 현재 언어를 판별하지 못했습니다."
+            current_lang_name, current_label = self.page.detect_current_language()
+            assert current_lang_name is not None, "프로필 메뉴로 현재 언어를 판별하지 못했습니다."
 
-        _, _, target_lang_name, target_label = self.page.change_to_random_other_language()
-        logger.info(f"언어 변경: {current_label} → {target_label}")
+            _, _, target_lang_name, target_label = self.page.change_to_random_other_language()
+            logger.info(f"언어 변경: {current_label} → {target_label}")
 
-        profile_texts = self.page.get_profile_menu_texts()
-        assert profile_texts == MainPage.LOCALE_PROFILE_MENUS[target_lang_name]["menu"], (
-            f"언어 변경 반영 실패: 기대 {target_lang_name}"
-        )
-        logger.info(f"언어 변경 확인: {target_label} UI 반영됨")
+            profile_texts = self.page.get_profile_menu_texts()
+            assert profile_texts == MainPage.LOCALE_PROFILE_MENUS[target_lang_name]["menu"], (
+                f"언어 변경 반영 실패: 기대 {target_lang_name}"
+            )
+            logger.info(f"언어 변경 확인: {target_label} UI 반영됨")
 
-        self.page.logout()
-        self.page.relogin(test_user["pw"])
+            self.page.logout()
+            self.page.relogin(test_user["pw"])
 
-        self.page.open_profile_menu()
-        time.sleep(0.5)
-        profile_texts = self.page.get_profile_menu_texts()
-        assert profile_texts == MainPage.LOCALE_PROFILE_MENUS[target_lang_name]["menu"], (
-            f"언어 설정 유지 실패: 기대 {target_lang_name}"
-        )
+            self.page.open_profile_menu()
+            time.sleep(0.5)
+            profile_texts = self.page.get_profile_menu_texts()
+            assert profile_texts == MainPage.LOCALE_PROFILE_MENUS[target_lang_name]["menu"], (
+                f"언어 설정 유지 실패: 기대 {target_lang_name}"
+            )
 
-        logger.info(f"재로그인 후 언어 유지 확인: {target_label}")
-        logger.info("언어 변경 유지 테스트 성공")
+            logger.info(f"재로그인 후 언어 유지 확인: {target_label}")
+            logger.info("언어 변경 유지 테스트 성공")
+        finally:
+            try:
+                restored = self.page.ensure_korean_language(password=test_user["pw"])
+                if restored:
+                    logger.info("테스트 종료: UI 언어를 한국어로 복원했습니다.")
+                else:
+                    logger.info("테스트 종료: UI 언어가 이미 한국어입니다.")
+            except Exception:
+                logger.warning("테스트 종료: 한국어 복원 실패", exc_info=True)
 
 
 @allure.severity(allure.severity_level.TRIVIAL)

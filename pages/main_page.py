@@ -286,6 +286,35 @@ class MainPage(BasePage):
 
         return current_lang_name, current_label, target_lang_name, target_label
 
+    KOREAN_LANG_NAME = "한국어(대한민국)"
+
+    def ensure_korean_language(self, password=None):
+        """
+        현재 UI 언어가 한국어가 아니면 한국어로 복원.
+        MN-003 등 공유 계정 언어 설정 테스트 후 후속 테스트를 위해 사용.
+        password: 로그인 화면에 있을 때 재로그인에 사용 (선택)
+        """
+        if password:
+            password_fields = self.driver.find_elements(*self.PASSWORD_INPUT)
+            if password_fields and password_fields[0].is_displayed():
+                self.relogin(password)
+
+        self.dismiss_overlays()
+        self.open_profile_menu()
+        time.sleep(0.5)
+
+        current_lang_name, _ = self.detect_current_language()
+        if current_lang_name == self.KOREAN_LANG_NAME:
+            self.close_profile_menu()
+            return False
+
+        self.open_language_settings()
+        self.select_language(self.KOREAN_LANG_NAME)
+        time.sleep(1.0)
+        self.dismiss_overlays()
+        self.close_profile_menu()
+        return True
+
     def logout(self):
         """
         프로필 메뉴 → 로그아웃 클릭 로그인 화면(비밀번호 입력)으로 이동
