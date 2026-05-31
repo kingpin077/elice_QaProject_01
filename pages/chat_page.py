@@ -8,8 +8,6 @@ from selenium.webdriver.support import expected_conditions as EC
 from selenium.common.exceptions import NoSuchElementException, TimeoutException
 from selenium.webdriver.common.action_chains import ActionChains
 from .base_page import BasePage
-from pathlib import Path
-from datetime import datetime
 import os
 
 class ChatPage(BasePage):
@@ -61,8 +59,6 @@ class ChatPage(BasePage):
     UPLOADED_FILE_NAME_CANDIDATES = (By.CSS_SELECTOR, "div, span, p, button")
 
     
-
-
     def __init__(self, driver):
         super().__init__(driver)
         self.long_wait = WebDriverWait(driver, 200)
@@ -193,56 +189,6 @@ class ChatPage(BasePage):
                 None
             )
         )
-    
-    def get_chat_screenshot_folder(self):
-        """채팅 스크린샷 저장 폴더 경로를 반환합니다."""
-        project_root = Path(__file__).resolve().parents[1]
-
-        screenshot_folder = project_root / "test_results_file" / "test_chat_screenshots"
-        screenshot_folder.mkdir(parents=True, exist_ok=True)
-
-        return screenshot_folder
-
-    def save_full_page_screenshot(self, file_name):
-        """채팅 화면 전체 스크린샷을 시간 표시가 포함된 파일명으로 저장합니다."""
-        screenshot_folder = self.get_chat_screenshot_folder()
-
-        # 파일명과 확장자 분리
-        file_path = Path(file_name)
-
-        # 현재 시간 문자열 생성
-        timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
-
-        # 확장자가 없으면 기본 확장자를 .png로 지정
-        suffix = file_path.suffix if file_path.suffix else ".png"
-
-        # 기존 파일명 뒤에 시간 추가
-        screenshot_name = f"{file_path.stem}_{timestamp}{suffix}"
-
-        screenshot_path = screenshot_folder / screenshot_name
-
-        # 기존 브라우저 크기 저장
-        original_size = self.driver.get_window_size()
-
-        # 페이지 전체 너비와 높이 가져오기
-        full_width = self.driver.execute_script("return Math.max(document.body.scrollWidth, document.documentElement.scrollWidth);")
-        full_height = self.driver.execute_script("return Math.max(document.body.scrollHeight, document.documentElement.scrollHeight);")
-
-        try:
-            # 브라우저 창을 전체 페이지 크기로 변경
-            self.driver.set_window_size(full_width, full_height)
-
-            # 스크린샷 저장
-            self.driver.save_screenshot(str(screenshot_path))
-
-        finally:
-            # 스크린샷 저장 중 오류가 나도 브라우저 크기는 복구
-            self.driver.set_window_size(
-                original_size["width"],
-                original_size["height"]
-            )
-
-        return screenshot_path
     
     def get_completed_ai_response_count(self):
         """생성 완료된 AI 응답 개수를 반환합니다."""
