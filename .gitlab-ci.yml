@@ -46,10 +46,12 @@ full-test:
   stage: full-test
   allow_failure: true  # 실패해도 파이프라인은 계속 진행
   script:
-      # smoke 테스트만 실행
-    - C:\Users\ksj42\AppData\Local\Programs\Python\Python314\python.exe -m pytest -m smoke --tb=short
-    # # 전체 테스트 실행
-    # - C:\Users\ksj42\AppData\Local\Programs\Python\Python314\python.exe -m pytest -v --tb=short
+    #   # smoke 테스트만 실행
+    # - C:\Users\ksj42\AppData\Local\Programs\Python\Python314\python.exe -m pytest -m smoke --tb=short
+
+    # 전체 테스트 실행
+    - C:\Users\ksj42\AppData\Local\Programs\Python\Python314\python.exe -m pytest -v --tb=short
+    
   interruptible: true
   only:
     - develop  # develop에 머지 완료 시 실행
