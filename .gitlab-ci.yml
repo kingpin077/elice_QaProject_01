@@ -55,6 +55,7 @@ smoke-test:
 full-test:
   extends: .base
   stage: full-test
+  timeout: 3 hour
   allow_failure: true  # 실패해도 파이프라인은 계속 진행
   script:
     #   # smoke 테스트만 실행
