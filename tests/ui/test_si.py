@@ -22,6 +22,34 @@ def si_page(driver):
     page.click_SI_button()
     return page
 
+@pytest.fixture(autouse=False)
+def ensure_account_withdrawn(driver, test_data):
+    """테스트 전 계정이 탈퇴 상태인지 확인하고 가입된 상태면 탈퇴 처리"""
+
+    li_page = LIPage(driver)
+    
+    # 로그인 시도
+    li_page.open()
+    li_page.enter_id(test_data["signup_test_id"])
+    li_page.enter_password(test_data["valid_password"])
+    li_page.click_login()
+    
+    # 로그인 성공 시 탈퇴 처리
+    if li_page.is_login_successful():
+        ad_page = AdPage(driver)
+        ad_page.delete_account(test_data["signup_test_id"])
+        logger.info("[사전 정리] signup_test_id 계정 탈퇴 완료")
+    else:
+        logger.info("[사전 정리] signup_test_id 계정 이미 탈퇴 상태")
+    
+    # 탈퇴 후 회원가입 페이지로 이동
+    from pages.si_page import SIPage
+    si_page = SIPage(driver)
+    si_page.open()
+    si_page.click_SI_button()
+    
+    yield
+
 
 class TestSignup:
     """회원가입 검증 테스트"""
@@ -33,8 +61,9 @@ class TestSignup:
         유효한 정보로 회원가입 후 즉시 탈퇴 시
         정상적으로 가입되고 탈퇴 후 로그인 페이지로 이동해야 한다.
     """)
-    def test_SI_001_002_signup_and_withdraw(self, driver, si_page, test_data):
+    def test_SI_001_002_signup_and_withdraw(self, driver, test_data, ensure_account_withdrawn):
         # SI-001: 회원가입
+        si_page = SIPage(driver)
         si_page.enter_email(test_data["signup_test_id"])
         si_page.enter_password(test_data["valid_password"])
         si_page.enter_name(test_data["valid_name"])
