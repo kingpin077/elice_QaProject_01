@@ -16,6 +16,7 @@ import zipfile
 from datetime import datetime
 from xml.etree import ElementTree as ET
 
+import allure
 import pytest
 
 from pages.tool_detail_page import ToolDetailPage
@@ -86,6 +87,8 @@ def _ai_texts_match(ui_text, excel_text):
         return True
     return False
 
+
+@allure.severity(allure.severity_level.TRIVIAL)
 
 class TestToolDetail:
     """
