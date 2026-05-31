@@ -5,6 +5,10 @@ from selenium.common.exceptions import TimeoutException
 from selenium.webdriver.common.keys import Keys
 from .base_page import BasePage
 from .tool_page import ToolPage
+import os
+import logging
+
+logger = logging.getLogger(__name__)
 
 
 class ToolPptPage(BasePage):
@@ -162,7 +166,55 @@ class ToolPptPage(BasePage):
         self.driver.execute_script("arguments[0].scrollIntoView({block: 'center'});", result_button)
 
         result_button.click()
+#--------------------
+    def set_download_directory(self, download_dir):
+        """브라우저 다운로드 경로를 지정합니다."""
+        os.makedirs(download_dir, exist_ok=True)
 
+        self.driver.execute_cdp_cmd(
+            "Page.setDownloadBehavior",
+            {
+                "behavior": "allow",
+                "downloadPath": download_dir
+            }
+        )
+
+        logger.info(f"[설정] PPT 다운로드 경로 설정 완료: {download_dir}")
+
+    def verify_ppt_file_downloaded(self, download_dir, before_files):
+        """다운로드 폴더에 새 pptx 파일이 생성될 때까지 대기하고 검증합니다."""
+        def is_download_complete(_):
+            current_files = set(os.listdir(download_dir))
+            new_files = current_files - before_files
+
+            ppt_files = [
+                file for file in new_files
+                if file.endswith(".pptx")
+            ]
+
+            temp_files = [
+                file for file in current_files
+                if file.endswith(".crdownload")
+            ]
+
+            if ppt_files and not temp_files:
+                return max(
+                    ppt_files,
+                    key=lambda file: os.path.getmtime(os.path.join(download_dir, file))
+                )
+
+            return False
+
+        file_name = self.long_wait.until(is_download_complete)
+        file_path = os.path.join(download_dir, file_name)
+
+        assert os.path.exists(file_path), f"[실패] PPT 파일이 존재하지 않습니다: {file_path}"
+        assert os.path.getsize(file_path) > 0, f"[실패] PPT 파일 크기가 0입니다: {file_path}"
+
+        logger.info(f"[검증 성공] 다운로드된 PPT 파일 확인: {file_path}")
+
+        return file_name
+# ----------------------------
     def get_limit_message_or_none(self, expected_message, timeout=3):
         """입력 제한 메시지가 있으면 반환하고, 없으면 None을 반환합니다."""
         short_wait = WebDriverWait(self.driver, timeout)
