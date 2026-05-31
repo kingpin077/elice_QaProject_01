@@ -166,7 +166,7 @@ class ToolPptPage(BasePage):
         self.driver.execute_script("arguments[0].scrollIntoView({block: 'center'});", result_button)
 
         result_button.click()
-#--------------------
+
     def set_download_directory(self, download_dir):
         """브라우저 다운로드 경로를 지정합니다."""
         os.makedirs(download_dir, exist_ok=True)
@@ -214,7 +214,7 @@ class ToolPptPage(BasePage):
         logger.info(f"[검증 성공] 다운로드된 PPT 파일 확인: {file_path}")
 
         return file_name
-# ----------------------------
+
     def get_limit_message_or_none(self, expected_message, timeout=3):
         """입력 제한 메시지가 있으면 반환하고, 없으면 None을 반환합니다."""
         short_wait = WebDriverWait(self.driver, timeout)
