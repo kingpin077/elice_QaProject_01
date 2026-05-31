@@ -63,6 +63,8 @@ pages:
     - $env:PYTHONIOENCODING = "utf-8"
     - $env:PYTHONUTF8 = "1"
     - $env:PATH = "$env:PATH;C:\Users\ksj42\scoop\shims"  # ← 추가
+    - $env:JAVA_HOME = "C:\Users\ksj42\scoop\apps\openjdk\current"  # ← 추가
+    - $env:PATH = "$env:PATH;C:\Users\ksj42\scoop\apps\openjdk\current\bin"  # ← 추가
     - C:\Users\ksj42\AppData\Local\Programs\Python\Python314\python.exe -m pip install allure-combine
   script:
     - mkdir public -Force
