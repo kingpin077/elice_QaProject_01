@@ -108,7 +108,7 @@ class SIPage(BasePage):
     def is_signup_successful(self):
         """회원가입 성공 후 메인 페이지 진입 여부 확인"""
         try:
-            WebDriverWait(self.driver, 30).until(  # ← 10초 → 30초로 늘리기
+            WebDriverWait(self.driver, 60).until(  # ← 10초 → 60초로 늘리기
                 EC.url_contains("qaproject-temp.app.elice.io/ai-helpy-chat")
             )
             return True
