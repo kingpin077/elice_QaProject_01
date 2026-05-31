@@ -39,7 +39,8 @@ def ts_page(logged_in_driver, base_url):
     page.open()
     return page
 
-
+@allure.feature("도구 기능")
+@allure.story("수업지도안 도구")
 class TestLessonPlan:
     """수업지도안 도구 기능 검증 테스트"""
 
