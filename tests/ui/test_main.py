@@ -86,6 +86,14 @@ def chat_hrefs():
     finally:
         driver.quit()
 
+def _is_last_mn002_case(request):
+    """MN-002 parametrize 중 이번 실행의 마지막 케이스인지"""
+    mn002_items = [
+        item for item in request.session.items
+        if "test_MN_002[" in item.nodeid
+    ]
+    return mn002_items and request.node is mn002_items[-1]
+
 
 @allure.severity(allure.severity_level.TRIVIAL)
 @allure.feature("메인 화면")
@@ -148,31 +156,43 @@ class TestMainSettings:
         MN-002: 시스템 언어 변경 및 반영 (4개 언어 parametrize)
 
         흐름:
-          1. 프로필 → 언어 설정 → lang_name 선택
-          2. dismiss_overlays()로 MUI backdrop·팝업 정리
-          3. 사이드바 4개 항목 텍스트를 expected_text["sidebar"]와 인덱스별 assert
-          4. 프로필 메뉴 5개 항목 텍스트를 expected_text["profile_menu"]와 인덱스별 assert
-             (UI가 해당 언어로 바뀌었는지 문자열 일치로 감지)
-          5. close_profile_menu()로 ESC 정리 (열린 메뉴 닫기)
+          
+        프로필 → 언어 설정 → lang_name 선택
+        dismiss_overlays()로 MUI backdrop·팝업 정리
+        사이드바 4개 항목 텍스트를 expected_text["sidebar"]와 인덱스별 assert
+        프로필 메뉴 5개 항목 텍스트를 expected_text["profile_menu"]와 인덱스별 assert
+        close_profile_menu()로 ESC 정리
+        MN-002 마지막 케이스 종료 시에만 한국어 복원
         """
-        self.page.open_profile_menu()
-        self.page.open_language_settings()
-        self.page.select_language(lang_name)
-        time.sleep(1.5)
+        try:
+            self.page.open_profile_menu()
+            self.page.open_language_settings()
+            self.page.select_language(lang_name)
 
-        self.page.dismiss_overlays()
+            self.page.dismiss_overlays()
+            self.page.wait_for_sidebar_texts(expected_text["sidebar"])
 
-        sidebar_texts = self.page.get_sidebar_texts()
-        for i, expected_sidebar_text in enumerate(expected_text["sidebar"]):
-            assert sidebar_texts[i] == expected_sidebar_text, f"{lang_name} 사이드바 [{i}] 텍스트 불일치"
+            sidebar_texts = self.page.get_sidebar_texts()
+            for i, expected_sidebar_text in enumerate(expected_text["sidebar"]):
+                assert sidebar_texts[i] == expected_sidebar_text, f"{lang_name} 사이드바 [{i}] 텍스트 불일치"
 
-        self.page.open_profile_menu()
-        profile_texts = self.page.get_profile_menu_texts()
-        for j, expected_profile_text in enumerate(expected_text["profile_menu"]):
-            assert profile_texts[j] == expected_profile_text, f"{lang_name} 프로필 메뉴 [{j}] 텍스트 불일치"
+            self.page.open_profile_menu()
+            profile_texts = self.page.get_profile_menu_texts()
+            for j, expected_profile_text in enumerate(expected_text["profile_menu"]):
+                assert profile_texts[j] == expected_profile_text, f"{lang_name} 프로필 메뉴 [{j}] 텍스트 불일치"
 
-        self.page.close_profile_menu()
-        logger.info(f"{request.node.callspec.id} 테스트 성공")
+            self.page.close_profile_menu()
+            logger.info(f"{request.node.callspec.id} 테스트 성공")
+        finally:
+            if _is_last_mn002_case(request):
+                try:
+                    restored = self.page.ensure_korean_language()
+                    if restored:
+                        logger.info("MN-002 종료: UI 언어를 한국어로 복원했습니다.")
+                    else:
+                        logger.info("MN-002 종료: UI 언어가 이미 한국어입니다.")
+                except Exception:
+                    logger.warning("MN-002 종료: 한국어 복원 실패", exc_info=True)
 
     @allure.title("[MN-003] 언어 설정 유지 테스트")
     def test_MN_003(self, test_user):
