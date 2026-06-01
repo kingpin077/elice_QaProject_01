@@ -67,6 +67,7 @@ pages:
     - $env:PATH = "$env:PATH;C:\Users\ksj42\scoop\apps\openjdk\current\bin"  # ← 추가
     - C:\Users\ksj42\AppData\Local\Programs\Python\Python314\python.exe -m pip install allure-combine
   script:
+    - echo $env:CI_PAGES_URL
     - mkdir public -Force
     - C:\Users\ksj42\scoop\shims\allure.cmd generate allure-results -o allure-report --clean  # ← 전체 경로로
     - Copy-Item -Recurse -Force allure-report\* public\
