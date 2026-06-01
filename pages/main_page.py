@@ -658,3 +658,13 @@ class MainPage(BasePage):
             if self.delete_chat_by_href(href):
                 deleted += 1    # 실제로 삭제한 개수만 카운트
         return deleted
+
+    def wait_for_sidebar_texts(self, expected_texts):
+        """언어 변경 후 사이드바 항목 텍스트가 기대값과 일치할 때까지 대기"""
+        def sidebar_matches(_driver):
+            texts = self.get_sidebar_texts()
+            if len(texts) < len(expected_texts):
+                return False
+            return texts[: len(expected_texts)] == expected_texts
+
+        self.wait.until(sidebar_matches)
