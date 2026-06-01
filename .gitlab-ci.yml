@@ -1,0 +1,85 @@
+# =========================================================
+# GitLab CI/CD 파이프라인 설정
+# =========================================================
+stages:
+  - test
+  - full-test
+  - pages
+
+# =========================================================
+# 전역 환경변수 설정
+# =========================================================
+variables:
+  PYTHONIOENCODING: "utf-8"
+  PYTHONUTF8: "1"
+
+# =========================================================
+# 공통 설정 (smoke-test, full-test에서 상속)
+# =========================================================
+.base:
+  before_script:
+    - $env:PYTHONIOENCODING = "utf-8"
+    - $env:PYTHONUTF8 = "1"
+    - C:\Users\ksj42\AppData\Local\Programs\Python\Python314\python.exe -m pip install -r requirements.txt
+  artifacts:
+    when: always
+    paths:
+      - allure-results/
+    expire_in: 7 days
+
+# =========================================================
+# 머지 리퀘스트 생성 시 실행
+# =========================================================
+smoke-test:
+  extends: .base
+  stage: test
+  allow_failure: true
+  script:
+    - C:\Users\ksj42\AppData\Local\Programs\Python\Python314\python.exe -m pytest -m "smoke and not slow" -v --tb=short
+  only:
+    - merge_requests
+
+# =========================================================
+# develop/main 머지 완료 후 실행
+# =========================================================
+full-test:
+  extends: .base
+  stage: full-test
+  timeout: 3 hours
+  allow_failure: true
+  script:
+    - C:\Users\ksj42\AppData\Local\Programs\Python\Python314\python.exe -m pytest -v --tb=short
+  interruptible: true
+  only:
+    - develop
+    - main
+
+# =========================================================
+# Allure 리포트 GitLab Pages 배포
+# =========================================================
+pages:
+  stage: pages
+  before_script:
+    - $env:PYTHONIOENCODING = "utf-8"
+    - $env:PYTHONUTF8 = "1"
+    - $env:PATH = "$env:PATH;C:\Users\ksj42\scoop\shims"  # ← 추가
+    - $env:JAVA_HOME = "C:\Users\ksj42\scoop\apps\openjdk\current"  # ← 추가
+    - $env:PATH = "$env:PATH;C:\Users\ksj42\scoop\apps\openjdk\current\bin"  # ← 추가
+    - C:\Users\ksj42\AppData\Local\Programs\Python\Python314\python.exe -m pip install allure-combine
+  script:
+    - mkdir public -Force
+    - C:\Users\ksj42\scoop\shims\allure.cmd generate allure-results -o allure-report --clean  # ← 전체 경로로
+    - Copy-Item -Recurse -Force allure-report\* public\
+  artifacts:
+    paths:
+      - public
+    expire_in: 7 days
+  only:
+    - merge_requests
+    - develop
+    - main
+  needs:
+    - job: full-test
+      optional: true
+    - job: smoke-test
+      optional: true
