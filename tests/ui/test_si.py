@@ -50,11 +50,12 @@ def ensure_account_withdrawn(driver, test_data):
     
     yield
 
-
+@allure.feature("회원가입")
 class TestSignup:
     """회원가입 검증 테스트"""
 
     # ---------------------------------------------------------------------------------
+    @allure.story("회원가입 및 탈퇴")
     @pytest.mark.smoke
     @allure.title("[SI-001, SI-002] 회원가입 및 회원탈퇴 테스트")
     @allure.description("""
@@ -84,6 +85,7 @@ class TestSignup:
         logger.info(f"[SI-002] 회원탈퇴 완료: {test_data['signup_test_id']}")
 
     # ---------------------------------------------------------------------------------
+    @allure.story("회원탈퇴 취소")
     @allure.title("[SI-003] 회원탈퇴 취소 테스트")
     @allure.description("""
         탈퇴하기 버튼 클릭 후 취소 버튼 클릭 시
@@ -101,6 +103,7 @@ class TestSignup:
         logger.info("[SI-003] 회원탈퇴 취소 후 초기 상태 복귀 확인")
 
     # ---------------------------------------------------------------------------------
+    @allure.story("이메일 검사")
     @pytest.mark.smoke
     @allure.title("[SI-004] 이메일 유효성 완전 검사")
     @allure.description("""
@@ -153,6 +156,7 @@ class TestSignup:
         logger.info("[SI-004] 5단계: xxx@xxx.xx.xx 형식 오류 메시지 정상 제거")
 
     # ---------------------------------------------------------------------------------
+    @allure.story("이메일 검사")
     @pytest.mark.smoke
     @allure.title("[SI-005] 가입한 이메일 중복 검사")
     @allure.description("""
@@ -170,6 +174,7 @@ class TestSignup:
         logger.info(f"[SI-005] 출력된 오류 메시지 목록: {error_messages}")
 
     # ---------------------------------------------------------------------------------
+    @allure.story("이메일 검사")
     @pytest.mark.smoke
     @allure.title("[SI-006] 이메일 공백 입력 검사")
     @allure.description(""" 
@@ -200,6 +205,7 @@ class TestSignup:
         logger.info(f"[SI-006] 케이스 2 공백 제거 후 값: '{actual_value}'")
 
     # ---------------------------------------------------------------------------------
+    @allure.story("회원가입 필수 필드")
     @pytest.mark.smoke
     @allure.title("[SI-007] 회원가입 필수 입력 필드 누락 검증")
     @allure.description("""
@@ -232,6 +238,7 @@ class TestSignup:
 
     # ---------------------------------------------------------------------------------
     @pytest.mark.smoke
+    @allure.story("회원가입 비밀번호")
     @allure.title("[SI-008] 회원가입 비밀번호 유효성 확인")
     @allure.description("""
         8자 미만 또는 영문/숫자/특수문자 조합이 아닌 비밀번호 입력 시
@@ -274,6 +281,7 @@ class TestSignup:
 
     # ---------------------------------------------------------------------------------
     @pytest.mark.smoke
+    @allure.story("회원가입 필수 필드")
     @allure.title("[SI-009] 필수 약관 동의 확인")
     @allure.description("""
         필수 약관에 동의하지 않은 채 [회원가입] 버튼이 비활성화 상태여야 한다.
@@ -293,6 +301,7 @@ class TestSignup:
 
     # ---------------------------------------------------------------------------------
     @pytest.mark.smoke
+    @allure.story("회원가입 필수 필드")
     @allure.title("[SI-010] 연령 미달 시 보호자 인증 전환 확인")
     @allure.description("""
         14세 미만의 사용자가 [14세 이상] 항목을 체크 해제할 경우
@@ -317,6 +326,7 @@ class TestSignup:
         비밀번호 입력란 아래 ⓘ 아이콘에 마우스 커서를 올렸을 때
         사용 가능한 특수문자 목록이 포함된 툴팁 박스가 노출되어야 한다.
     """)
+    @allure.story("회원가입 비밀번호")
     def test_SI_011_password_tooltip(self, driver, si_page):
 
         si_page.hover_password_info_icon()
@@ -332,6 +342,7 @@ class TestSignup:
         이름 입력칸에서 아무 문자열이나 썼다가 지웠을 시
         '이름을 입력해주세요.' 알림창이 노출되어야 한다.
     """)
+    @allure.story("회원가입 필수 필드")
     def test_SI_012_name_empty(self, driver, si_page, test_data):
 
         si_page.enter_name("아무거나")
@@ -348,6 +359,7 @@ class TestSignup:
     @allure.description("""
         이메일 입력칸에 대문자를 입력하면 자동으로 소문자로 변환되어야 한다.
     """)
+    @allure.story("이메일 검사")
     def test_SI_013_email_uppercase_auto_convert(self, driver, si_page):
 
         si_page.enter_email("TESTUSER@EXAMPLE.COM")
@@ -362,7 +374,7 @@ class TestSignup:
     @allure.description("""
         회원가입 페이지의 로그인 링크 클릭 시 로그인 페이지로 이동해야 한다.
     """)
-
+    @allure.story("회원가입")
     def test_SI_014_login_link_navigation(self, driver, si_page):
 
         si_page.click_login_link()
@@ -378,6 +390,7 @@ class TestSignup:
         길이 관련 오류 메시지가 표시되어야 한다.
     """)
     @pytest.mark.xfail(reason="이메일 최대 길이 초과 시 길이 관련 오류 메시지 출력을 안 함", strict=True)
+    @allure.story("이메일 검사")
     def test_SI_015_email_max_length(self, driver, test_data):
         si_page = SIPage(driver)
         long_email = "a" * 490 + "@test.com"
@@ -417,6 +430,7 @@ class TestSignup:
         비밀번호 입력칸에 최대 길이를 초과하는 문자열을 입력하면
         길이 관련 오류 메시지가 표시되어야 한다.
     """)
+    @allure.story("회원기입 비밀번호")
     @pytest.mark.xfail(reason="비밀번호 최대 길이 초과 시 회원 가입이 되는 문제", strict=True)
     def test_SI_015_password_max_length(self, driver, test_data):
         si_page = SIPage(driver)
@@ -457,6 +471,7 @@ class TestSignup:
         이름 입력칸에 최대 길이를 초과하는 문자열을 입력하면
         길이 관련 오류 메시지가 표시되어야 한다.
     """)
+    @allure.story("회원가입 필수 필드")
     @pytest.mark.xfail(reason="이름 최대 길이 초과 시 길이 관련 오류 메시지 출력을 안 함", strict=True)
     def test_SI_015_name_max_length(self, driver, test_data):
         si_page = SIPage(driver)

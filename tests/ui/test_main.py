@@ -13,6 +13,7 @@ Helpy Chat 메인 화면 UI 테스트 (MN-001~008)
 
 import logging
 import time
+import allure
 
 import pytest
 from selenium import webdriver
@@ -86,6 +87,9 @@ def chat_hrefs():
         driver.quit()
 
 
+@allure.severity(allure.severity_level.TRIVIAL)
+@allure.feature("메인 화면")
+@allure.story("설정 변경")
 class TestMainSettings:
     """
     MN-001~003: 설정 변경 (모델·언어) 테스트
@@ -98,6 +102,7 @@ class TestMainSettings:
         """logged_in_driver → MainPage 래핑"""
         self.page = MainPage(logged_in_driver)
 
+    @allure.title("[MN-001] 채팅 모델 변경 및 적용 테스트")
     def test_MN_001(self):
         """
         MN-001: 채팅 모델 변경 및 적용
@@ -137,6 +142,7 @@ class TestMainSettings:
             "profile_menu": ["アカウント管理", "決済履歴", "言語設定", "カスタマーセンター", "ログアウト"]
         })
     ], ids=["영어", "한국어", "태국어", "일본어"])
+    @allure.title("[MN-002] 시스템 언어 변경 및 반영 테스트")
     def test_MN_002(self, lang_name, expected_text, request):
         """
         MN-002: 시스템 언어 변경 및 반영 (4개 언어 parametrize)
@@ -168,6 +174,7 @@ class TestMainSettings:
         self.page.close_profile_menu()
         logger.info(f"{request.node.callspec.id} 테스트 성공")
 
+    @allure.title("[MN-003] 언어 설정 유지 테스트")
     def test_MN_003(self, test_user):
         """
         MN-003: 언어 변경 유지 (로그아웃·재로그인 후에도 유지)
@@ -180,35 +187,48 @@ class TestMainSettings:
           4. logout → relogin 후 프로필 메뉴 텍스트가 그대로인지 assert
              (세션·DB에 언어 설정이 저장됐는지 확인)
         """
-        self.page.open_profile_menu()
-        time.sleep(0.5)
+        try:
+            self.page.open_profile_menu()
+            time.sleep(0.5)
 
-        current_lang_name, current_label = self.page.detect_current_language()
-        assert current_lang_name is not None, "프로필 메뉴로 현재 언어를 판별하지 못했습니다."
+            current_lang_name, current_label = self.page.detect_current_language()
+            assert current_lang_name is not None, "프로필 메뉴로 현재 언어를 판별하지 못했습니다."
 
-        _, _, target_lang_name, target_label = self.page.change_to_random_other_language()
-        logger.info(f"언어 변경: {current_label} → {target_label}")
+            _, _, target_lang_name, target_label = self.page.change_to_random_other_language()
+            logger.info(f"언어 변경: {current_label} → {target_label}")
 
-        profile_texts = self.page.get_profile_menu_texts()
-        assert profile_texts == MainPage.LOCALE_PROFILE_MENUS[target_lang_name]["menu"], (
-            f"언어 변경 반영 실패: 기대 {target_lang_name}"
-        )
-        logger.info(f"언어 변경 확인: {target_label} UI 반영됨")
+            profile_texts = self.page.get_profile_menu_texts()
+            assert profile_texts == MainPage.LOCALE_PROFILE_MENUS[target_lang_name]["menu"], (
+                f"언어 변경 반영 실패: 기대 {target_lang_name}"
+            )
+            logger.info(f"언어 변경 확인: {target_label} UI 반영됨")
 
-        self.page.logout()
-        self.page.relogin(test_user["pw"])
+            self.page.logout()
+            self.page.relogin(test_user["pw"])
 
-        self.page.open_profile_menu()
-        time.sleep(0.5)
-        profile_texts = self.page.get_profile_menu_texts()
-        assert profile_texts == MainPage.LOCALE_PROFILE_MENUS[target_lang_name]["menu"], (
-            f"언어 설정 유지 실패: 기대 {target_lang_name}"
-        )
+            self.page.open_profile_menu()
+            time.sleep(0.5)
+            profile_texts = self.page.get_profile_menu_texts()
+            assert profile_texts == MainPage.LOCALE_PROFILE_MENUS[target_lang_name]["menu"], (
+                f"언어 설정 유지 실패: 기대 {target_lang_name}"
+            )
 
-        logger.info(f"재로그인 후 언어 유지 확인: {target_label}")
-        logger.info("언어 변경 유지 테스트 성공")
+            logger.info(f"재로그인 후 언어 유지 확인: {target_label}")
+            logger.info("언어 변경 유지 테스트 성공")
+        finally:
+            try:
+                restored = self.page.ensure_korean_language(password=test_user["pw"])
+                if restored:
+                    logger.info("테스트 종료: UI 언어를 한국어로 복원했습니다.")
+                else:
+                    logger.info("테스트 종료: UI 언어가 이미 한국어입니다.")
+            except Exception:
+                logger.warning("테스트 종료: 한국어 복원 실패", exc_info=True)
 
 
+@allure.severity(allure.severity_level.TRIVIAL)
+@allure.feature("메인 화면")
+@allure.story("사이드탭 대화 기능")
 class TestMainChatHistory:
     """
     MN-004~008: 사이드탭 대화 기록 기능 테스트
@@ -228,6 +248,7 @@ class TestMainChatHistory:
         self.page = MainPage(logged_in_driver)
         assert len(chat_hrefs) >= 3, "사전조건 실패: 대화 기록 3개 미만"
 
+    @allure.title("[MN-004] 대화 제목 수정 테스트")
     def test_MN_004(self):
         """
         MN-004: 대화 제목 수정
@@ -251,6 +272,7 @@ class TestMainChatHistory:
         logger.info(f"대화 제목 수정 확인: {MainPage.CHAT_MESSAGE} → {MainPage.NEW_CHAT_TITLE}")
         logger.info("대화 제목 수정 테스트 성공")
 
+    @allure.title("[MN-005] 대화 제목(비정상 입력값) 테스트")
     def test_MN_005(self):
         """
         MN-005: 대화 제목 비정상 입력값 (공백)
@@ -271,6 +293,7 @@ class TestMainChatHistory:
         self.page.close_rename_with_escape()
         logger.info("대화 제목(비정상 입력값) 테스트 성공")
 
+    @allure.title("[MN-006] 대화 제목 수정 취소 테스트")
     def test_MN_006(self):
         """
         MN-006: 대화 제목 수정 취소
@@ -294,6 +317,7 @@ class TestMainChatHistory:
         logger.info(f"대화 제목 수정 취소 확인: 제목 유지 '{MainPage.CHAT_MESSAGE}'")
         logger.info("대화 제목 수정 취소 테스트 성공")
 
+    @allure.title("[MN-007] 대화 삭제 기능 테스트")
     def test_MN_007(self):
         """
         MN-007: 대화 삭제
@@ -324,6 +348,7 @@ class TestMainChatHistory:
         logger.info(f"대화 삭제 확인: 알림 표시 및 목록에서 제거됨 ({chat_href})")
         logger.info("대화 삭제 테스트 성공")
 
+    @allure.title("[MN-008] 대화 삭제 확인 팝업의 취소 기능 테스트")
     def test_MN_008(self):
         """
         MN-008: 대화 삭제 취소
