@@ -16,6 +16,7 @@ import zipfile
 from datetime import datetime
 from xml.etree import ElementTree as ET
 
+import allure
 import pytest
 
 from pages.tool_detail_page import ToolDetailPage
@@ -86,7 +87,8 @@ def _ai_texts_match(ui_text, excel_text):
         return True
     return False
 
-
+@allure.feature("도구 기능")
+@allure.story("세부 특기사항")
 class TestToolDetail:
     """
     TD-001~: 세부 특기사항 도구 기능 테스트
@@ -242,7 +244,9 @@ class TestToolDetail:
         logger.info(
             f"세부 특기사항 도구 페이지 진입 확인 — {self.driver.current_url}"
         )
-
+    
+    @allure.title("돌아가기 테스트")
+    @allure.severity(allure.severity_level.CRITICAL)
     def test_TD_001(self):
         """
         TD-001: 돌아가기 테스트
@@ -273,6 +277,8 @@ class TestToolDetail:
         logger.info("TD-001 돌아가기 테스트 성공")
 
     @pytest.mark.smoke
+    @allure.title("수업 정보 입력 후 학생 정보 탭 표시값 검증")
+    @allure.severity(allure.severity_level.CRITICAL)
     def test_TD_002(self):
         """
         TD-002: 수업 정보 입력 후 학생 정보 탭 표시값 검증
@@ -315,6 +321,8 @@ class TestToolDetail:
 
         logger.info("TD-002 수업 정보 입력 및 표시값 검증 테스트 성공")
 
+    @allure.title("수업 정보 편집 이동 경로 비교 테스트")
+    @allure.severity(allure.severity_level.CRITICAL)
     def test_TD_003(self, td_class_info_saved):
         """
         TD-003: 수업 정보 편집 이동 경로 비교 테스트
@@ -362,6 +370,8 @@ class TestToolDetail:
         logger.info("TD-003 수업 정보 편집 이동 경로 비교 테스트 성공")
 
     @pytest.mark.smoke
+    @allure.title("학생 정보 입력 해피케이스")
+    @allure.severity(allure.severity_level.CRITICAL)
     def test_TD_004(self, td_class_info_saved):
         """
         TD-004: 학생 정보 입력 해피케이스
@@ -423,6 +433,8 @@ class TestToolDetail:
 
         logger.info("TD-004 학생 정보 입력 해피케이스 테스트 성공")
 
+    @allure.title("추가 요청사항 글자 수 제한 검사")
+    @allure.severity(allure.severity_level.CRITICAL)
     def test_TD_005(self, td_student_added):
         """
         TD-005: 추가 요청사항 글자 수 제한 검사
@@ -453,7 +465,9 @@ class TestToolDetail:
         logger.info(f"글자수 카운터 확인: {counter}")
 
         logger.info("TD-005 추가 요청사항 글자 수 제한 검사 성공")
-        
+
+    @allure.title("세부 특기사항 - 입력 취소")
+    @allure.severity(allure.severity_level.CRITICAL)  
     def test_TD_006(self, td_student_added):
         """
         TD-006: 세부 특기사항 - 입력 취소
@@ -478,6 +492,9 @@ class TestToolDetail:
 
         logger.info("TD-006 입력 취소 테스트 성공")
 
+
+    @allure.title("학교급과 학년 정보의 일치 여부 확인")
+    @allure.severity(allure.severity_level.CRITICAL)
     @pytest.mark.parametrize("school_level", TD_007_SCHOOL_LEVELS)
     def test_TD_007(self, school_level):
         """
@@ -519,6 +536,8 @@ class TestToolDetail:
         logger.info(f"TD-007 {school_level} 학교급-학년 일치 여부 검증 완료")
 
     # TD_008_010_CASES 값마다 TD-008 / TD-009 / TD-010 독립 실행
+    @allure.title("008~010: 학생 검색")
+    @allure.severity(allure.severity_level.CRITICAL)
     @pytest.mark.parametrize("case", TD_008_010_CASES, ids=["TD-008", "TD-009", "TD-010"])
     def test_TD_008_010(self, td_search_students, case):
         """
@@ -551,6 +570,8 @@ class TestToolDetail:
         logger.info(case["success_label"])
 
     @pytest.mark.smoke
+    @allure.title("학생 추가 버튼 정상 동작 확인")
+    @allure.severity(allure.severity_level.CRITICAL)
     def test_TD_011(self, td_student_added):
         """
         TD-011: 학생 추가 버튼 정상 동작 확인
@@ -584,6 +605,8 @@ class TestToolDetail:
         logger.info("추가된 학생 행 — 이름, 키워드 팝업, 요청사항 입력 가능 확인")
         logger.info("TD-011 학생 추가 버튼 정상 동작 테스트 성공")
 
+    @allure.title("학생 정보 엑셀 업로드")
+    @allure.severity(allure.severity_level.CRITICAL)
     def test_TD_012(self, td_class_info_saved):
         """
         TD-012: 학생 정보 엑셀 업로드
@@ -646,6 +669,8 @@ class TestToolDetail:
         logger.info("TD-012 학생 정보 엑셀 업로드 테스트 성공")
 
     @pytest.mark.smoke
+    @allure.title("학생 생성 결과 받기 테스트")
+    @allure.severity(allure.severity_level.CRITICAL)
     def test_TD_013(self, td_search_students):
         """
         TD-013: 학생 생성 결과 받기 테스트
@@ -727,6 +752,8 @@ class TestToolDetail:
 
         logger.info("TD-013 학생 생성 결과 받기 테스트 성공")
 
+    @allure.title("입력 내역 초기화 테스트")
+    @allure.severity(allure.severity_level.CRITICAL)
     def test_TD_014(self, td_search_students):
         """
         TD-014: 입력 내역 초기화 테스트
@@ -779,6 +806,8 @@ class TestToolDetail:
         logger.info("재입력 후 학생 목록 초기 상태(0명, placeholder 1행) 확인")
         logger.info("TD-014 입력 내역 초기화 테스트 성공")
 
+    @allure.title("학생 삭제 테스트")
+    @allure.severity(allure.severity_level.CRITICAL)
     def test_TD_015(self, td_search_students):
         """
         TD-015: 학생 삭제 테스트
@@ -855,6 +884,8 @@ class TestToolDetail:
         logger.info("TD-015 학생 삭제 테스트 성공")
 
     @pytest.mark.smoke
+    @allure.title("학생 선택 취소 테스트")
+    @allure.severity(allure.severity_level.CRITICAL)
     def test_TD_016(self, td_search_students):
         """
         TD-016: 학생 선택 취소 테스트
